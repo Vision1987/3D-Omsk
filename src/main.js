@@ -1,0 +1,108 @@
+/**
+ * Точка входа приложения.
+ * Загружает OSM-выгрузку, строит реальный город, подключает интерактивность и UI.
+ */
+import { SceneManager } from './core/SceneManager.js';
+import { loadCityData, loadOptionalGeoJSON, ROADS_URL, WATER_URL } from './data/OsmLoader.js';
+import { derivePoi } from './data/landmarks.js';
+import { CityBuilder } from './city/CityBuilder.js';
+import { DayNightCycle } from './environment/DayNightCycle.js';
+import { CameraController } from './interaction/CameraController.js';
+import { Picker } from './interaction/Picker.js';
+import { LayerManager } from './interaction/LayerManager.js';
+import { SidePanel } from './ui/SidePanel.js';
+import { SearchFilter } from './ui/SearchFilter.js';
+import { Markers } from './ui/Markers.js';
+
+async function bootstrap() {
+  const canvas = document.getElementById('renderCanvas');
+  const loader = document.getElementById('loader');
+  const loaderText = loader.querySelector('span');
+
+  try {
+    // 1. Сцена
+    const sceneManager = new SceneManager(canvas);
+    const scene = sceneManager.scene;
+
+    // 2. Данные: реальная выгрузка OSM (дороги/вода опциональны)
+    loaderText.textContent = 'Загрузка данных Омска…';
+    const [cityData, roads, water] = await Promise.all([
+      loadCityData(),
+      loadOptionalGeoJSON(ROADS_URL),
+      loadOptionalGeoJSON(WATER_URL),
+    ]);
+    const data = { ...cityData, roads, water };
+
+    // 3. Постройка города (chunked, с прогрессом)
+    const cityBuilder = new CityBuilder(scene, data);
+    const city = await cityBuilder.build((p) => {
+      loaderText.textContent = `Построение города… ${Math.round(p * 100)}%`;
+    });
+
+    // 4. Окружение: день/ночь
+    const dayNight = new DayNightCycle(scene, city);
+    dayNight.init();
+
+    // 5. POI из именованных зданий выгрузки
+    const poi = derivePoi(city.allObjects);
+    const markers = new Markers(scene, poi, city.layers.markers);
+    markers.create();
+
+    // 6. Слои
+    const layerManager = new LayerManager(scene, city);
+
+    // 7. Камера: пресеты на реальные места
+    const theater = poi.find((r) => r.name === 'Омский государственный академический театр драмы');
+    const cameraController = new CameraController(scene, canvas, city.center, {
+      streetTarget: theater ? theater.centroid : city.center,
+    });
+    scene.activeCamera = cameraController.camera;
+
+    // 8. Интерактивность: picking на слитых тайлах
+    const sidePanel = new SidePanel(layerManager, (record) => cameraController.flyTo(record));
+    const picker = new Picker(scene, city, {
+      onClick: (record) => {
+        sidePanel.show(record);
+        cameraController.flyTo(record);
+      },
+      onDeselect: () => sidePanel.hide(),
+    });
+    picker.attach();
+
+    // 9. UI: поиск по адресу/имени
+    const searchFilter = new SearchFilter(city.allObjects, (filtered) => {
+      picker.setSelectableObjects(filtered);
+      markers.setVisible(filtered);
+    });
+
+    document.querySelectorAll('#camera-presets button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#camera-presets button').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        cameraController.applyPreset(btn.dataset.preset);
+      });
+    });
+
+    // 10. Логарифмический depth на всех материалах: городской масштаб (~10 км)
+    // с обычным буфером даёт z-fighting между землёй, водой и дорогами.
+    scene.materials.forEach((m) => {
+      m.unfreeze();
+      m.useLogarithmicDepth = true;
+      m.freeze();
+    });
+
+    // 11. Рендер-цикл
+    sceneManager.start();
+    loader.classList.add('hidden');
+
+  } catch (err) {
+    console.error('Ошибка инициализации:', err);
+    if (loaderText) loaderText.textContent = 'Не удалось загрузить сцену';
+    const errDiv = document.createElement('div');
+    errDiv.className = 'error';
+    errDiv.textContent = err.message || 'Неизвестная ошибка. Проверьте консоль.';
+    loader.appendChild(errDiv);
+  }
+}
+
+document.addEventListener('DOMContentLoaded', bootstrap);

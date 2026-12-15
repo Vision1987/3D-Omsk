@@ -1,0 +1,66 @@
+/**
+ * Проверка задач 1.3/1.4: проекция и модель зданий на реальной выгрузке.
+ * Запуск: node scripts/verify-data.mjs
+ */
+import { readFileSync } from 'node:fs';
+import assert from 'node:assert/strict';
+import { createProjection } from '../src/data/projection.js';
+import { buildBuildingRecords } from '../src/data/buildingModel.js';
+import { curatedNameSet } from '../src/data/landmarks.js';
+
+const geojson = JSON.parse(
+  readFileSync(new URL('../public/data/omsk_buildings.geojson', import.meta.url), 'utf8')
+);
+
+const proj = createProjection(geojson.features);
+console.log('extent, м:', proj.extent.width.toFixed(0), 'x', proj.extent.depth.toFixed(0));
+assert.ok(Math.abs(proj.extent.width - 9810) < 60, 'протяжённость по X ~9.8 км');
+assert.ok(Math.abs(proj.extent.depth - 7940) < 60, 'протяжённость по Z ~7.9 км');
+
+const curated = curatedNameSet();
+const records = buildBuildingRecords(geojson, proj, curated);
+const buildingFeatures = geojson.features.filter(
+  (f) => f.geometry?.type === 'Polygon' || f.geometry?.type === 'MultiPolygon'
+);
+assert.equal(records.length, buildingFeatures.length, 'каждая Polygon/MultiPolygon-фича стала записью');
+console.log('записей:', records.length);
+
+const multi = records.filter((r) => r.polygons.length > 1);
+assert.equal(multi.length, 3, '3 MultiPolygon-здания представлены одной записью с частями');
+
+const byId = new Map(records.map((r) => [r.id, r]));
+const withLevels9 = geojson.features.filter((f) => f.properties['building:levels'] === '9');
+assert.ok(withLevels9.length > 0);
+for (const f of withLevels9.slice(0, 20)) {
+  const r = byId.get(String(f.properties['@id']));
+  assert.ok(r.height >= 24.3 && r.height <= 29.7, `levels=9 -> ~27 м (получено ${r.height})`);
+}
+
+const detachedNoLevels = geojson.features.filter(
+  (f) => f.properties.building === 'detached' && !f.properties['building:levels'] && !f.properties.height
+);
+assert.ok(detachedNoLevels.length > 0);
+for (const f of detachedNoLevels.slice(0, 20)) {
+  const r = byId.get(String(f.properties['@id']));
+  assert.ok(r.height >= 5.4 && r.height <= 6.6, `detached без levels -> ~6 м (получено ${r.height})`);
+}
+
+const records2 = buildBuildingRecords(geojson, proj, curated);
+for (let i = 0; i < records.length; i += 97) {
+  assert.equal(records[i].height, records2[i].height, 'высоты детерминированы');
+  assert.ok(records[i].centroid.equals(records2[i].centroid), 'координаты детерминированы');
+}
+
+const theater = records.find((r) => r.name === 'Омский государственный академический театр драмы');
+const cathedral = records.find((r) => r.name === 'Успенский собор');
+assert.ok(theater && theater.category === 'landmark', 'театр драмы найден и помечен как лендмарк');
+assert.ok(cathedral && cathedral.category === 'landmark', 'Успенский собор найден и помечен как лендмарк');
+
+const holes = records.filter((r) => r.polygons.some((p) => p.holes.length > 0));
+console.log('зданий с дырками:', holes.length);
+assert.equal(holes.length, 39);
+
+const withAddr = records.filter((r) => r.address).length;
+console.log('с адресом:', withAddr, '| с именем:', records.filter((r) => r.name).length);
+
+console.log('OK: проекция и модель зданий прошли проверку');

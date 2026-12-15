@@ -1,0 +1,223 @@
+/**
+ * Headless-проверка сцены на NullEngine (задачи 2.1, 2.2, 3.1–3.4, 4.1).
+ * Запуск: node scripts/verify-scene.mjs
+ */
+import { readFileSync } from 'node:fs';
+import assert from 'node:assert/strict';
+import { NullEngine, Scene, Vector3, Ray, Matrix } from '@babylonjs/core';
+import { createProjection } from '../src/data/projection.js';
+import { buildBuildingRecords, buildingLabel } from '../src/data/buildingModel.js';
+import { curatedNameSet, derivePoi } from '../src/data/landmarks.js';
+import { CityBuilder } from '../src/city/CityBuilder.js';
+import { filterRecords } from '../src/ui/SearchFilter.js';
+import { Markers } from '../src/ui/Markers.js';
+import { DayNightCycle } from '../src/environment/DayNightCycle.js';
+
+const geojson = JSON.parse(
+  readFileSync(new URL('../public/data/omsk_buildings.geojson', import.meta.url), 'utf8')
+);
+
+const engine = new NullEngine();
+const scene = new Scene(engine);
+
+const projection = createProjection(geojson.features);
+const records = buildBuildingRecords(geojson, projection, curatedNameSet());
+const builder = new CityBuilder(scene, { records, projection });
+
+let progressCalls = 0;
+const city = await builder.build(() => progressCalls++);
+console.log('тайлов-мешей:', city.tileMeshes.length, '| шагов прогресса:', progressCalls);
+assert.ok(progressCalls > 10, 'chunked-сборка вызывает прогресс');
+assert.ok(city.tileMeshes.length < 500, 'draw calls ограничены тайлами, не зданиями');
+
+// 2.2: все здания присутствуют в тайлах (лендмарки — отдельными моделями)
+const inTiles = city.tileMeshes.reduce((s, m) => s + m.metadata.records.length, 0);
+assert.equal(inTiles + city.landmarkMeshes.length, records.length, 'все здания распределены: тайлы + лендмарки');
+
+const tilePredicate = (m) => m.isPickable && (m.metadata?.buildingTile || m.metadata?.landmark);
+const pickDown = (x, z) => {
+  const ray = new Ray(new Vector3(x, 2000, z), new Vector3(0, -1, 0), 5000);
+  const pick = scene.pickWithRay(ray, tilePredicate);
+  if (!pick?.hit) return null;
+  if (pick.pickedMesh.metadata?.landmark) return pick.pickedMesh.metadata.record;
+  return CityBuilder.resolveFace(pick.pickedMesh, pick.faceId);
+};
+
+// 3.1: picking resolving — луч сверху в центроид здания возвращает это здание.
+// Центроид вогнутого футпринта может лежать вне здания — такие записи пропускаем.
+function pip(x, z, ring) {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const xi = ring[i].x, zi = ring[i].z, xj = ring[j].x, zj = ring[j].z;
+    if ((zi > z) !== (zj > z) && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) inside = !inside;
+  }
+  return inside;
+}
+const insideOwn = (r, x, z) =>
+  r.polygons.some((p) => pip(x, z, p.outer) && !p.holes.some((h) => pip(x, z, h)));
+
+let matched = 0, sampled = 0, skipped = 0;
+for (let i = 0; i < records.length; i += 137) {
+  const r = records[i];
+  if (!insideOwn(r, r.centroid.x, r.centroid.z)) { skipped++; continue; }
+  sampled++;
+  const hit = pickDown(r.centroid.x, r.centroid.z);
+  if (hit && hit.id === r.id) matched++;
+}
+console.log(`picking: ${matched}/${sampled} лучей разрешили своё здание (пропущено вогнутых центроидов: ${skipped})`);
+assert.ok(matched / sampled >= 0.98, 'picking разрешает здания корректно');
+
+// 2.1: дырки — луч через центр дырки НЕ попадает в это здание,
+// луч через внешний контур попадает.
+const holeBuilding = records.find(
+  (r) => r.polygons.some((p) => p.holes.length > 0) && insideOwn(r, r.centroid.x, r.centroid.z)
+);
+assert.ok(holeBuilding, 'есть здание с дыркой');
+const part = holeBuilding.polygons.find((p) => p.holes.length > 0);
+const hole = part.holes[0];
+let hx = 0, hz = 0;
+for (const v of hole) { hx += v.x; hz += v.z; }
+hx /= hole.length; hz /= hole.length;
+const throughHole = pickDown(hx, hz);
+assert.ok(!throughHole || throughHole.id !== holeBuilding.id, 'луч сквозь дырку не попадает в здание');
+const atOuter = pickDown(holeBuilding.centroid.x, holeBuilding.centroid.z);
+assert.ok(atOuter && atOuter.id === holeBuilding.id, 'луч через контур попадает в здание');
+console.log('дырки: сквозной проём подтверждён лучом');
+
+// 4.1: зелень не внутри футпринтов (независимая PIP-проверка на выборке)
+const vegPositions = city.vegetation.positions;
+assert.ok(vegPositions.length >= 3000, 'деревьев достаточно');
+let violations = 0;
+for (let i = 0; i < vegPositions.length; i += 12) {
+  const { x, z } = vegPositions[i];
+  for (const r of records) {
+    const c = r.centroid;
+    if (Math.abs(c.x - x) > 300 || Math.abs(c.z - z) > 300) continue;
+    for (const p of r.polygons) {
+      if (pip(x, z, p.outer) && !p.holes.some((h) => pip(x, z, h))) { violations++; break; }
+    }
+  }
+}
+assert.equal(violations, 0, 'ни одно дерево не внутри футпринта');
+console.log('зелень:', vegPositions.length, 'деревьев, коллизий нет');
+
+// 3.3: поиск
+const byStreet = filterRecords(records, 'Валиханова', 'all');
+assert.ok(byStreet.length > 0);
+assert.ok(byStreet.every((r) => r.street && r.street.toLowerCase().includes('валиханова')));
+const byAddr = filterRecords(records, 'Валиханова 17', 'all');
+assert.ok(byAddr.some((r) => r.street.toLowerCase().includes('валиханова') && r.houseNumber === '17'));
+const byName = filterRecords(records, 'театр драмы', 'all');
+assert.ok(byName.some((r) => r.name === 'Омский государственный академический театр драмы'));
+console.log('поиск: улица', byStreet.length, '| улица+дом', byAddr.length, '| театр драмы найден');
+
+// 3.2: подписи карточек
+const named = records.find((r) => r.name);
+const unnamedAddr = records.find((r) => !r.name && r.address);
+const unnamedNoAddr = records.find((r) => !r.name && !r.address);
+assert.equal(buildingLabel(named), named.name);
+assert.ok(buildingLabel(unnamedAddr).includes(unnamedAddr.address));
+assert.ok(/эт\.$/.test(buildingLabel(unnamedNoAddr)));
+console.log('карточки:', buildingLabel(unnamedAddr), '|', buildingLabel(unnamedNoAddr));
+
+// 3.4: POI из данных
+const poi = derivePoi(records);
+assert.ok(poi.some((r) => r.name === 'Омский государственный академический театр драмы'));
+assert.ok(poi.some((r) => r.name === 'Успенский собор'));
+const markers = new Markers(scene, poi, city.layers.markers);
+markers.create();
+assert.equal(markers.markers.length, poi.length);
+const theaterMarker = markers.markers.find((m) => m.mesh.metadata.record.name === 'Омский государственный академический театр драмы');
+const theaterRec = poi.find((r) => r.name === 'Омский государственный академический театр драмы');
+assert.ok(Math.abs(theaterMarker.mesh.position.x - theaterRec.centroid.x) < 0.01);
+markers.setVisible(byName);
+assert.ok(theaterMarker.mesh.isEnabled(), 'маркер театра видим при фильтре «театр драмы»');
+console.log('POI:', poi.length, 'маркеров на реальных позициях');
+
+// 3.7: день/ночь без ошибок
+const dayNight = new DayNightCycle(scene, city);
+dayNight.init();
+dayNight.setTimeOfDay(0.1);
+dayNight.setTimeOfDay(0.65);
+dayNight.cycle();
+console.log('день/ночь: без ошибок');
+
+// 3.5: слои
+city.layers.buildings.setEnabled(false);
+assert.ok(city.tileMeshes.every((m) => !m.isEnabled()));
+city.layers.buildings.setEnabled(true);
+assert.ok(city.tileMeshes.every((m) => m.isEnabled()));
+console.log('слои: переключение работает');
+
+// 3.6: камера городского масштаба (fake canvas для attachControl)
+const { CameraController } = await import('../src/interaction/CameraController.js');
+engine.setSize(1280, 720);
+const fakeCanvas = {
+  addEventListener() {}, removeEventListener() {},
+  getBoundingClientRect: () => ({ left: 0, top: 0, width: 1280, height: 720 }),
+  clientWidth: 1280, clientHeight: 720, width: 1280, height: 720,
+  style: {}, focus() {}, setPointerCapture() {}, releasePointerCapture() {},
+  ownerDocument: { addEventListener() {}, removeEventListener() {} },
+};
+const camCtl = new CameraController(scene, fakeCanvas, city.center, { streetTarget: theaterRec.centroid });
+scene.activeCamera = camCtl.camera;
+assert.equal(camCtl.camera.maxZ, 20000);
+assert.equal(camCtl.camera.upperRadiusLimit, 15000);
+
+camCtl.applyPreset('overview');
+camCtl.camera.alpha = -Math.PI / 2;
+camCtl.camera.beta = 0.6;
+camCtl.camera.radius = 12000;
+camCtl.camera.target.copyFrom(city.center);
+camCtl.camera.getViewMatrix(true);
+camCtl.camera.getProjectionMatrix(true);
+scene.updateTransformMatrix();
+const { Frustum } = await import('@babylonjs/core');
+const planes = Frustum.GetPlanes(scene.getTransformMatrix());
+const visibleTiles = city.tileMeshes.filter((m) =>
+  m.getBoundingInfo().boundingBox.isInFrustum(planes)
+);
+assert.equal(visibleTiles.length, city.tileMeshes.length, 'при обзоре всего города все тайлы в фрустуме');
+
+// 6.3: стандартная ориентация карты — север сверху, восток справа
+const viewport = camCtl.camera.viewport.toGlobal(engine.getRenderWidth(), engine.getRenderHeight());
+const toScreen = (p) => Vector3.Project(p, Matrix.Identity(), scene.getTransformMatrix(), viewport);
+const cS = toScreen(city.center);
+const nS = toScreen(new Vector3(city.center.x, 0, city.center.z + 1000));
+const eS = toScreen(new Vector3(city.center.x + 1000, 0, city.center.z));
+assert.ok(nS.y < cS.y, 'север выше центра на экране (карта не перевёрнута)');
+assert.ok(eS.x > cS.x, 'восток правее центра на экране (карта не зеркальна)');
+console.log('ориентация: север сверху, восток справа');
+
+// 6.3: стены здания смотрят наружу (тестовый квадрат с положительным обходом)
+const v3 = (x, z) => new Vector3(x, 0, z);
+const squareRecord = {
+  id: 'test_square', category: 'residential', height: 10,
+  centroid: new Vector3(0, 0, 0),
+  polygons: [{ outer: [v3(-5, -5), v3(5, -5), v3(5, 5), v3(-5, 5)], holes: [] }],
+};
+const sqMesh = city.factory.createBuildingMesh(squareRecord);
+const pos = sqMesh.getVerticesData('position');
+const nrm = sqMesh.getVerticesData('normal');
+let sideVerts = 0, outward = 0;
+for (let i = 0; i < pos.length; i += 3) {
+  if (Math.abs(nrm[i + 1]) > 0.5) continue; // пропускаем крышу/дно
+  sideVerts++;
+  const dot = nrm[i] * pos[i] + nrm[i + 2] * pos[i + 2];
+  if (dot > 0) outward++;
+}
+assert.ok(sideVerts > 0 && outward / sideVerts > 0.9, 'нормали стен направлены наружу');
+sqMesh.dispose();
+console.log('стены: нормали наружу', outward + '/' + sideVerts);
+
+camCtl.applyPreset('street');
+// Пресет анимируется ~1.2 с — даём анимации завершиться в реальном времени.
+for (let i = 0; i < 30; i++) {
+  scene.render();
+  await new Promise((r) => setTimeout(r, 60));
+}
+assert.ok(Math.abs(camCtl.camera.target.x - theaterRec.centroid.x) < 50, 'уличный пресет целится в реальный театр');
+console.log('камера: far plane 20000, все', visibleTiles.length, 'тайлов в фрустуме, пресеты на реальных местах');
+
+engine.dispose();
+console.log('OK: сцена прошла headless-проверку');

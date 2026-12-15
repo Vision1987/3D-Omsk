@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Омск 3D — интерактивная модель города</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { overflow: hidden; font-family: 'Segoe UI', system-ui, sans-serif; }
+    #renderCanvas { width: 100vw; height: 100vh; display: block; touch-action: none; }
+    #ui-root { position: fixed; inset: 0; pointer-events: none; }
+    #ui-root > * { pointer-events: auto; }
+
+    /* Боковая панель */
+    #side-panel {
+      position: absolute; top: 16px; right: 16px; width: 340px;
+      background: rgba(18, 24, 32, 0.92); backdrop-filter: blur(12px);
+      border: 1px solid rgba(255,255,255,0.08); border-radius: 16px;
+      color: #e8edf2; padding: 20px; display: none;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.5);
+    }
+    #side-panel.visible { display: block; }
+    #side-panel h2 { font-size: 1.15rem; margin-bottom: 4px; }
+    #side-panel .type { font-size: 0.8rem; color: #7aa2c4; text-transform: uppercase; letter-spacing: 0.5px; }
+    #side-panel .desc { font-size: 0.88rem; line-height: 1.5; color: #b0c0d0; margin: 12px 0; }
+    #side-panel .metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0; }
+    #side-panel .metric { background: rgba(255,255,255,0.04); border-radius: 8px; padding: 8px 10px; }
+    #side-panel .metric .label { font-size: 0.7rem; color: #7a8a9a; }
+    #side-panel .metric .value { font-size: 0.95rem; font-weight: 600; }
+    #side-panel .actions { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+    #side-panel button {
+      flex: 1; min-width: 100px; padding: 8px 12px; border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.06);
+      color: #e8edf2; cursor: pointer; font-size: 0.82rem; transition: background 0.2s;
+    }
+    #side-panel button:hover { background: rgba(255,255,255,0.14); }
+    #side-panel .close-btn { position: absolute; top: 12px; right: 12px; width: 28px; height: 28px;
+      border-radius: 50%; border: none; background: rgba(255,255,255,0.08); color: #fff;
+      font-size: 1rem; cursor: pointer; line-height: 1; }
+
+    /* Панель поиска и фильтров */
+    #top-bar {
+      position: absolute; top: 16px; left: 16px; display: flex; gap: 12px;
+      align-items: center; flex-wrap: wrap; max-width: calc(100vw - 400px);
+    }
+    #search-input {
+      width: 280px; padding: 10px 14px 10px 38px; border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.12); background: rgba(18,24,32,0.9);
+      color: #e8edf2; font-size: 0.9rem; outline: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='%237a8a9a' viewBox='0 0 16 16'%3E%3Cpath d='M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z'/%3E%3C/svg%3E");
+      background-repeat: no-repeat; background-position: 12px center;
+    }
+    .filter-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+    .filter-chip {
+      padding: 6px 12px; border-radius: 20px; border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(18,24,32,0.9); color: #a0b0c0; font-size: 0.78rem; cursor: pointer;
+      transition: all 0.2s; user-select: none;
+    }
+    .filter-chip.active { background: #2a6cb8; color: #fff; border-color: #2a6cb8; }
+
+    /* Панель пресетов камеры */
+    #camera-presets {
+      position: absolute; bottom: 24px; left: 50%; transform: translateX(-50%);
+      display: flex; gap: 8px; background: rgba(18,24,32,0.9);
+      border-radius: 12px; padding: 6px; border: 1px solid rgba(255,255,255,0.08);
+    }
+    #camera-presets button {
+      padding: 8px 16px; border-radius: 8px; border: none;
+      background: transparent; color: #a0b0c0; font-size: 0.82rem; cursor: pointer;
+      transition: background 0.2s;
+    }
+    #camera-presets button:hover, #camera-presets button.active { background: rgba(255,255,255,0.1); color: #fff; }
+
+    /* Индикатор загрузки */
+    #loader {
+      position: fixed; inset: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; background: #0a0e14;
+      color: #e8edf2; z-index: 999; transition: opacity 0.5s;
+    }
+    #loader.hidden { opacity: 0; pointer-events: none; }
+    .spinner { width: 40px; height: 40px; border: 3px solid rgba(255,255,255,0.1);
+      border-top-color: #4a9eff; border-radius: 50%; animation: spin 0.8s linear infinite; margin-bottom: 16px; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    #loader .error { color: #ff6b6b; margin-top: 12px; font-size: 0.85rem; max-width: 400px; text-align: center; }
+  </style>
+</head>
+<body>
+  <canvas id="renderCanvas"></canvas>
+  <div id="ui-root">
+    <div id="loader"><div class="spinner"></div><span>Загрузка модели Омска…</span></div>
+
+    <div id="top-bar">
+      <input id="search-input" type="text" placeholder="Поиск по адресу или названию…" />
+      <div class="filter-chips" id="filter-chips">
+        <span class="filter-chip active" data-cat="all">Все</span>
+        <span class="filter-chip" data-cat="residential">Жилые</span>
+        <span class="filter-chip" data-cat="commercial">Коммерческие</span>
+        <span class="filter-chip" data-cat="transport">Транспорт</span>
+        <span class="filter-chip" data-cat="landmark">Достопримечательности</span>
+      </div>
+    </div>
+
+    <div id="side-panel">
+      <button class="close-btn" id="panel-close">×</button>
+      <div class="type" id="panel-type"></div>
+      <h2 id="panel-title"></h2>
+      <div class="desc" id="panel-desc"></div>
+      <div class="metrics" id="panel-metrics"></div>
+      <div class="actions">
+        <button id="panel-isolate">Изолировать слой</button>
+        <button id="panel-fly">Перелёт к объекту</button>
+      </div>
+    </div>
+
+    <div id="camera-presets">
+      <button data-preset="overview" class="active">Обзор</button>
+      <button data-preset="birdseye">С высоты птичьего полёта</button>
+      <button data-preset="street">Уличный ракурс</button>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
