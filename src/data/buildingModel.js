@@ -154,6 +154,26 @@ function ringCentroid(ring) {
 }
 
 /**
+ * Пересчитывает площадь и центроид записи после правок геометрии
+ * (тем же алгоритмом, что при построении модели).
+ */
+export function recomputeGeometry(record) {
+  let area = 0;
+  let cx = 0, cz = 0;
+  for (const p of record.polygons) {
+    const partArea = ringArea(p.outer) - p.holes.reduce((s, h) => s + ringArea(h), 0);
+    const c = ringCentroid(p.outer);
+    area += partArea;
+    cx += c.x * partArea;
+    cz += c.z * partArea;
+  }
+  record.area = area;
+  record.centroid = area > 0
+    ? new Vector3(cx / area, 0, cz / area)
+    : ringCentroid(record.polygons[0].outer);
+}
+
+/**
  * Подпись здания для UI: имя, либо тип + адрес, либо тип + этажность.
  */
 export function buildingLabel(record) {
@@ -219,6 +239,8 @@ export function buildBuildingRecords(geojson, projection, curatedNames) {
     records.push({
       id,
       osmId: id,
+      // Исходная фича для экспорта правок без потерь (все теги и геометрия).
+      feature: f,
       name,
       type,
       category,

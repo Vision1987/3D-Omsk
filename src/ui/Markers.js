@@ -49,6 +49,17 @@ export class Markers {
     });
   }
 
+  /**
+   * Маркер следует за зданием, перемещённым в режиме редактирования.
+   * Высота парения (baseY) не меняется.
+   */
+  updatePosition(record) {
+    const entry = this.markers.find((m) => m.mesh.metadata.record.id === record.id);
+    if (!entry) return;
+    entry.mesh.position.x = record.centroid.x;
+    entry.mesh.position.z = record.centroid.z;
+  }
+
   setVisible(filteredRecords) {
     const visibleIds = new Set(filteredRecords.map((r) => r.id));
     this.markers.forEach(({ mesh }) => {

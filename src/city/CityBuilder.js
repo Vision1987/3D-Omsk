@@ -98,6 +98,8 @@ export class CityBuilder {
     this.vegetation = vegetation;
 
     return {
+      builder: this,
+      projection,
       layers: this.layers,
       allObjects: records,
       tileMeshes: this.tileMeshes,
@@ -116,28 +118,65 @@ export class CityBuilder {
 
   _buildTile(factory, byCat, key) {
     for (const [cat, recs] of byCat) {
-      const meshes = recs.map((r) => factory.createBuildingMesh(r));
-
-      // Карта диапазонов треугольников: faceId -> запись здания.
-      // MergeMeshes сохраняет порядок исходных мешей.
-      const starts = new Uint32Array(meshes.length);
-      let acc = 0;
-      for (let i = 0; i < meshes.length; i++) {
-        starts[i] = acc;
-        acc += meshes[i].getTotalIndices() / 3;
-      }
-
-      const merged = Mesh.MergeMeshes(meshes, true, true, undefined, false, false);
-      if (!merged) continue;
-      merged.name = `tile_${key}_${cat}`;
-      merged.material = factory.materials[cat] || factory.materials.other;
-      merged.parent = this.layers.buildings;
-      merged.metadata = { buildingTile: true, starts, records: recs };
-      merged.receiveShadows = true;
-      merged.doNotSyncBoundingInfo = true;
-      merged.freezeWorldMatrix();
-      this.tileMeshes.push(merged);
+      this._mergeCategory(factory, cat, recs, `tile_${key}_${cat}`);
     }
+  }
+
+  _mergeCategory(factory, cat, recs, name) {
+    const meshes = recs.map((r) => factory.createBuildingMesh(r));
+
+    // Карта диапазонов треугольников: faceId -> запись здания.
+    // MergeMeshes сохраняет порядок исходных мешей.
+    const starts = new Uint32Array(meshes.length);
+    let acc = 0;
+    for (let i = 0; i < meshes.length; i++) {
+      starts[i] = acc;
+      acc += meshes[i].getTotalIndices() / 3;
+    }
+
+    const merged = Mesh.MergeMeshes(meshes, true, true, undefined, false, false);
+    if (!merged) return null;
+    merged.name = name;
+    merged.material = factory.materials[cat] || factory.materials.other;
+    merged.parent = this.layers.buildings;
+    merged.metadata = { buildingTile: true, starts, records: recs };
+    merged.receiveShadows = true;
+    merged.doNotSyncBoundingInfo = true;
+    merged.freezeWorldMatrix();
+    this.tileMeshes.push(merged);
+    return merged;
+  }
+
+  /**
+   * Пересобирает тайл без исключённых записей (извлечение здания для правок).
+   * Все записи одного тайла-меша принадлежат одной категории.
+   * Возвращает новый тайл-меш или null, если записей не осталось.
+   */
+  rebuildTileWithout(tileMesh, excludeIds) {
+    const exclude = excludeIds instanceof Set ? excludeIds : new Set(excludeIds);
+    const remaining = tileMesh.metadata.records.filter((r) => !exclude.has(r.id));
+    const name = tileMesh.name;
+    const idx = this.tileMeshes.indexOf(tileMesh);
+    if (idx >= 0) this.tileMeshes.splice(idx, 1);
+    tileMesh.dispose();
+    if (remaining.length === 0) return null;
+    return this._mergeCategory(this.factory, remaining[0].category, remaining, name);
+  }
+
+  /**
+   * Извлекает запись для редактирования: тайл пересобирается без неё,
+   * создаётся отдельный меш с metadata.editable. Лендмарк уже отдельный —
+   * возвращается его детальная модель.
+   */
+  detachRecord(record) {
+    if (LANDMARK_MODELS[record.id]) {
+      return this.landmarkMeshes.find((m) => m.metadata.record.id === record.id) || null;
+    }
+    const tile = this.tileMeshes.find((m) => m.metadata.records.includes(record));
+    if (tile) this.rebuildTileWithout(tile, [record.id]);
+    const mesh = this.factory.createEditableMesh(record);
+    mesh.parent = this.layers.buildings;
+    return mesh;
   }
 
   _createGround(projection) {

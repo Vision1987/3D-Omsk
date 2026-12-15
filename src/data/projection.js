@@ -36,6 +36,9 @@ export function createProjection(features) {
     z: (lat - lat0) * kz,
   });
 
+  // Обратное преобразование на тех же константах: round-trip точен до машинного эпсилон.
+  const unproject = (x, z) => [lon0 + x / kx, lat0 + z / kz];
+
   const sw = project(minLon, minLat);
   const ne = project(maxLon, maxLat);
   const bounds = {
@@ -47,8 +50,11 @@ export function createProjection(features) {
 
   return {
     project,
+    unproject,
     lon0,
     lat0,
+    kx,
+    kz,
     bounds,
     center: { x: (bounds.minX + bounds.maxX) / 2, z: (bounds.minZ + bounds.maxZ) / 2 },
     extent: { width: bounds.maxX - bounds.minX, depth: bounds.maxZ - bounds.minZ },

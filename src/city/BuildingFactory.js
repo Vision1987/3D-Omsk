@@ -58,6 +58,27 @@ export class BuildingFactory {
   }
 
   /**
+   * Редактируемый меш: геометрия относительно центроида, позиция = центроид.
+   * Центрирование нужно, чтобы поворот гизмо вокруг Y шёл вокруг центра
+   * здания, а не начала координат (центра города).
+   */
+  createEditableMesh(record) {
+    const c = record.centroid;
+    const shift = (v) => new Vector3(v.x - c.x, 0, v.z - c.z);
+    const rel = {
+      ...record,
+      polygons: record.polygons.map((p) => ({
+        outer: p.outer.map(shift),
+        holes: p.holes.map((h) => h.map(shift)),
+      })),
+    };
+    const mesh = this.createBuildingMesh(rel);
+    mesh.position.set(c.x, record.height, c.z);
+    mesh.metadata = { record, editable: true };
+    return mesh;
+  }
+
+  /**
    * Подсветка здания (hover/selection): слегка расширенный контур, эмиссия.
    */
   createOverlay(record, color, alpha = 0.4) {

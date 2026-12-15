@@ -13,6 +13,8 @@ import { LayerManager } from './interaction/LayerManager.js';
 import { SidePanel } from './ui/SidePanel.js';
 import { SearchFilter } from './ui/SearchFilter.js';
 import { Markers } from './ui/Markers.js';
+import { MapEditorManager } from './edit/MapEditorManager.js';
+import { EditPanel } from './edit/EditPanel.js';
 
 async function bootstrap() {
   const canvas = document.getElementById('renderCanvas');
@@ -60,14 +62,47 @@ async function bootstrap() {
 
     // 8. Интерактивность: picking на слитых тайлах
     const sidePanel = new SidePanel(layerManager, (record) => cameraController.flyTo(record));
+    let manager;
+    let editPanel;
     const picker = new Picker(scene, city, {
       onClick: (record) => {
-        sidePanel.show(record);
-        cameraController.flyTo(record);
+        if (manager.mode === 'edit') {
+          if (manager.tool !== 'draw') manager.selectRecord(record);
+        } else {
+          sidePanel.show(record);
+          cameraController.flyTo(record);
+        }
       },
-      onDeselect: () => sidePanel.hide(),
+      onDeselect: () => {
+        if (manager.mode === 'edit') manager.selectRecord(null);
+        else sidePanel.hide();
+      },
     });
     picker.attach();
+
+    // 8a. Режим редактирования зданий (Edit Mode)
+    manager = new MapEditorManager(scene, city, cameraController, {
+      picker,
+      markers,
+      callbacks: {
+        onModeChange: (editing) => {
+          document.getElementById('edit-toggle').classList.toggle('active', editing);
+          editPanel.setMode(editing);
+          if (editing) sidePanel.hide();
+        },
+        onSelect: (record) => editPanel.show(record),
+        onDeselect: () => editPanel.hide(),
+        onRecordsChanged: () => {
+          editPanel.updateStatus();
+          searchFilter.refresh();
+        },
+      },
+    });
+    editPanel = new EditPanel(manager);
+    document.getElementById('edit-toggle').addEventListener('click', () => {
+      if (manager.mode === 'edit') manager.exitEdit();
+      else manager.enterEdit();
+    });
 
     // 9. UI: поиск по адресу/имени
     const searchFilter = new SearchFilter(city.allObjects, (filtered) => {

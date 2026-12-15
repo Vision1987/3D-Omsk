@@ -19,6 +19,18 @@ export class Picker {
     this.selected = null;
     this.hoverOverlay = null;
     this.selectionOverlay = null;
+    this.overlaysEnabled = true;
+  }
+
+  /**
+   * В режиме редактирования подсветкой владеет MapEditorManager.
+   */
+  setOverlaysEnabled(enabled) {
+    this.overlaysEnabled = enabled;
+    if (!enabled) {
+      if (this.hoverOverlay) { this.hoverOverlay.dispose(); this.hoverOverlay = null; }
+      if (this.selectionOverlay) { this.selectionOverlay.dispose(); this.selectionOverlay = null; }
+    }
   }
 
   attach() {
@@ -34,21 +46,33 @@ export class Picker {
     });
   }
 
-  _pickRecord() {
-    const pick = this.scene.pick(this.scene.pointerX, this.scene.pointerY, (mesh) => {
-      return mesh.isPickable && (mesh.metadata?.buildingTile || mesh.metadata?.poiMarker || mesh.metadata?.landmark);
-    });
+  static isSelectableMesh(mesh) {
+    return mesh.isPickable && (
+      mesh.metadata?.buildingTile || mesh.metadata?.poiMarker ||
+      mesh.metadata?.landmark || mesh.metadata?.editable
+    );
+  }
+
+  /**
+   * Разрешает результат pick в запись здания (тестируемо без указателя).
+   */
+  resolvePick(pick) {
     if (!pick?.hit || !pick.pickedMesh) return null;
 
     const mesh = pick.pickedMesh;
     if (mesh.metadata?.poiMarker) return mesh.metadata.record;
-    if (mesh.metadata?.landmark) {
+    if (mesh.metadata?.landmark || mesh.metadata?.editable) {
       const record = mesh.metadata.record;
       return this.selectableIds.has(record.id) ? record : null;
     }
 
     const record = CityBuilder.resolveFace(mesh, pick.faceId);
     return this.selectableIds.has(record.id) ? record : null;
+  }
+
+  _pickRecord() {
+    const pick = this.scene.pick(this.scene.pointerX, this.scene.pointerY, Picker.isSelectableMesh);
+    return this.resolvePick(pick);
   }
 
   _onMove() {
@@ -60,7 +84,7 @@ export class Picker {
       this.hoverOverlay = null;
     }
     this.hovered = record;
-    if (record && record !== this.selected) {
+    if (this.overlaysEnabled && record && record !== this.selected) {
       this.hoverOverlay = this.city.factory.createOverlay(record, HOVER_COLOR, 0.35);
       this.hoverOverlay.parent = this.city.layers.buildings;
     }
@@ -82,8 +106,10 @@ export class Picker {
     this.selected = record;
 
     if (record) {
-      this.selectionOverlay = this.city.factory.createOverlay(record, SELECT_COLOR, 0.45);
-      this.selectionOverlay.parent = this.city.layers.buildings;
+      if (this.overlaysEnabled) {
+        this.selectionOverlay = this.city.factory.createOverlay(record, SELECT_COLOR, 0.45);
+        this.selectionOverlay.parent = this.city.layers.buildings;
+      }
       if (this.callbacks.onClick) this.callbacks.onClick(record);
     } else if (this.callbacks.onDeselect) {
       this.callbacks.onDeselect();

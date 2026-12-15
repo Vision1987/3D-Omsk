@@ -71,6 +71,73 @@
     }
     #camera-presets button:hover, #camera-presets button.active { background: rgba(255,255,255,0.1); color: #fff; }
 
+    /* Режим редактирования */
+    #edit-toggle.active { background: #2a6cb8; color: #fff; border-color: #2a6cb8; }
+    #edit-toolbar {
+      position: absolute; bottom: 84px; left: 50%; transform: translateX(-50%);
+      display: flex; gap: 6px; align-items: center; background: rgba(18,24,32,0.9);
+      border-radius: 12px; padding: 6px; border: 1px solid rgba(255,255,255,0.08);
+    }
+    #edit-toolbar button {
+      padding: 8px 14px; border-radius: 8px; border: none;
+      background: transparent; color: #a0b0c0; font-size: 0.82rem; cursor: pointer;
+      transition: background 0.2s;
+    }
+    #edit-toolbar button:hover { background: rgba(255,255,255,0.1); color: #fff; }
+    #edit-toolbar button.active { background: #2a6cb8; color: #fff; }
+    #edit-toolbar button:disabled { opacity: 0.4; cursor: default; }
+    #edit-toolbar .sep { width: 1px; height: 22px; background: rgba(255,255,255,0.12); }
+    #edit-status { font-size: 0.75rem; color: #7a8a9a; padding: 0 8px; white-space: nowrap; }
+
+    #edit-panel {
+      position: absolute; top: 16px; right: 16px; width: 340px;
+      background: rgba(18,24,32,0.92); backdrop-filter: blur(12px);
+      border: 1px solid rgba(255,255,255,0.08); border-radius: 16px;
+      color: #e8edf2; padding: 20px; display: none;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.5);
+    }
+    #edit-panel.visible { display: block; }
+    #edit-panel h2 { font-size: 1.05rem; margin-bottom: 8px; }
+    #edit-panel label { display: block; font-size: 0.72rem; color: #7a8a9a; margin: 10px 0 2px; }
+    #edit-panel input, #edit-panel select {
+      width: 100%; padding: 7px 10px; border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.06);
+      color: #e8edf2; font-size: 0.85rem; outline: none;
+    }
+    #edit-panel input:disabled, #edit-panel select:disabled { opacity: 0.45; }
+    #edit-panel input[type="range"] { padding: 0; margin-top: 6px; }
+    #edit-panel .desc { font-size: 0.8rem; color: #b0c0d0; margin: 8px 0; line-height: 1.4; }
+    #edit-panel .type { font-size: 0.75rem; color: #7aa2c4; text-transform: uppercase; letter-spacing: 0.5px; margin-top: 12px; }
+    #edit-panel .actions { display: flex; gap: 8px; margin-top: 12px; }
+    #edit-panel button {
+      flex: 1; padding: 8px 12px; border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.06);
+      color: #e8edf2; cursor: pointer; font-size: 0.82rem; transition: background 0.2s;
+    }
+    #edit-panel button:hover { background: rgba(255,255,255,0.14); }
+    #draw-panel {
+      position: absolute; top: 16px; right: 16px; width: 340px;
+      background: rgba(18,24,32,0.92); backdrop-filter: blur(12px);
+      border: 1px solid rgba(255,255,255,0.08); border-radius: 16px;
+      color: #e8edf2; padding: 20px; display: none;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.5);
+    }
+    #draw-panel label { display: block; font-size: 0.72rem; color: #7a8a9a; margin: 10px 0 2px; }
+    #draw-panel input, #draw-panel select {
+      width: 100%; padding: 7px 10px; border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.06);
+      color: #e8edf2; font-size: 0.85rem; outline: none;
+    }
+    #draw-panel .desc { font-size: 0.8rem; color: #b0c0d0; margin: 8px 0; line-height: 1.4; }
+    #draw-panel .type { font-size: 0.75rem; color: #7aa2c4; text-transform: uppercase; letter-spacing: 0.5px; }
+    #draw-panel .actions { display: flex; gap: 8px; margin-top: 12px; }
+    #draw-panel button {
+      flex: 1; padding: 8px 12px; border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.06);
+      color: #e8edf2; cursor: pointer; font-size: 0.82rem; transition: background 0.2s;
+    }
+    #draw-panel button:hover { background: rgba(255,255,255,0.14); }
+
     /* Индикатор загрузки */
     #loader {
       position: fixed; inset: 0; display: flex; flex-direction: column;
@@ -98,6 +165,7 @@
         <span class="filter-chip" data-cat="transport">Транспорт</span>
         <span class="filter-chip" data-cat="landmark">Достопримечательности</span>
       </div>
+      <button id="edit-toggle" class="filter-chip" type="button">Редактировать</button>
     </div>
 
     <div id="side-panel">
@@ -110,6 +178,39 @@
         <button id="panel-isolate">Изолировать слой</button>
         <button id="panel-fly">Перелёт к объекту</button>
       </div>
+    </div>
+
+    <div id="edit-toolbar" style="display: none;">
+      <button data-tool="select" class="active" type="button">Выбор</button>
+      <button data-tool="vertex" type="button">Вершины</button>
+      <button data-tool="transform" type="button">Перемещение/поворот</button>
+      <button data-tool="draw" type="button">Рисовать</button>
+      <span class="sep"></span>
+      <button id="edit-export" type="button">Экспорт GeoJSON</button>
+      <button id="edit-exit" type="button">Выйти</button>
+      <span id="edit-status"></span>
+    </div>
+
+    <div id="edit-panel">
+      <h2 id="edit-title"></h2>
+      <div class="desc" id="edit-hint"></div>
+      <label>ID (только чтение)<input id="edit-id" type="text" readonly /></label>
+      <label>Тип застройки (building)<select id="edit-building"></select></label>
+      <label>Высота, м (height)<input id="edit-height" type="number" min="1" max="300" step="0.5" /></label>
+      <input id="edit-height-range" type="range" min="1" max="150" step="0.5" />
+      <label>Этажность (building:levels)<input id="edit-levels" type="number" min="1" max="100" step="1" /></label>
+      <label>Имя (name)<input id="edit-name" type="text" /></label>
+    </div>
+
+    <div id="draw-panel" style="display: none;">
+      <div class="type">Новое здание</div>
+      <label>Тип застройки (building)<select id="draw-building"></select></label>
+      <label>Высота, м<input id="draw-height" type="number" min="1" max="300" step="0.5" value="6" /></label>
+      <div class="actions">
+        <button id="draw-finish" type="button">Завершить контур</button>
+        <button id="draw-cancel" type="button">Отмена (Esc)</button>
+      </div>
+      <div class="desc">Кликайте по земле, чтобы ставить вершины. Двойной клик или кнопка — завершить контур (минимум 3 вершины).</div>
     </div>
 
     <div id="camera-presets">

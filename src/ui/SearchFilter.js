@@ -19,7 +19,9 @@ export class SearchFilter {
     this.query = '';
 
     this.searchInput = document.getElementById('search-input');
-    this.chips = document.querySelectorAll('.filter-chip');
+    // Только чипы категорий: кнопка «Редактировать» тоже имеет класс filter-chip
+    // (для стиля), но не является фильтром и не должна сбрасывать выбираемость.
+    this.chips = document.querySelectorAll('#filter-chips .filter-chip');
 
     this._bindEvents();
     this._apply();
@@ -39,6 +41,13 @@ export class SearchFilter {
         this._apply();
       });
     });
+  }
+
+  /**
+   * Повторно применяет текущий фильтр (например, после добавления новых зданий).
+   */
+  refresh() {
+    this._apply();
   }
 
   _apply() {
