@@ -27,7 +27,9 @@ export class WaterLayer {
     this.waterMat.freeze();
   }
 
-  build(geojson, projection, win) {
+  build(geojson, projection, win, terrainData = null) {
+    const waterY = terrainData && Number.isFinite(terrainData.waterLevel)
+      ? terrainData.waterLevel : WATER_Y;
     const parts = [];
 
     for (const f of geojson.features) {
@@ -54,7 +56,7 @@ export class WaterLayer {
           holes,
           depth: 0.3,
         }, this.scene, earcut);
-        mesh.position.y = WATER_Y;
+        mesh.position.y = waterY;
         parts.push(mesh);
       }
     }

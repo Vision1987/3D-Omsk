@@ -24,7 +24,7 @@ export class Vegetation {
     this.positions = [];
   }
 
-  populate(index, bounds, { target = 6000, seed = 20261213 } = {}) {
+  populate(index, bounds, { target = 6000, seed = 20261213, terrainData = null } = {}) {
     const trunk = MeshBuilder.CreateCylinder('tree_trunk', {
       height: 3, diameterTop: 0.25, diameterBottom: 0.45, tessellation: 6,
     }, this.scene);
@@ -56,10 +56,11 @@ export class Vegetation {
       if (index.contains(x, z)) continue;
 
       const scale = 0.8 + rand() * 0.7;
+      const y = terrainData ? terrainData.getElevationAt(x, z) : 0;
       const matrix = Matrix.Compose(
         new Vector3(scale, scale, scale),
         Quaternion.Identity(),
-        new Vector3(x, 0, z)
+        new Vector3(x, y, z)
       );
       matrices.push(...matrix.toArray());
       this.positions.push({ x, z });

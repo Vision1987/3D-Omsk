@@ -61,7 +61,7 @@ const tertiaryMesh = scene1.getMeshByName('roads_tertiary');
 const bbT = tertiaryMesh.getBoundingInfo().boundingBox;
 const ribbonWidth = bbT.maximumWorld.x - bbT.minimumWorld.x;
 assert.ok(Math.abs(ribbonWidth - 5) < 0.2, `ширина tertiary ~5 м (получено ${ribbonWidth.toFixed(2)})`);
-assert.ok(Math.abs(bbT.minimumWorld.y - 0.15) < 0.01, 'дороги приподняты над землёй (y=0.15)');
+assert.ok(Math.abs(bbT.minimumWorld.y - 0.25) < 0.01, 'дороги приподняты над землёй (y=0.25)');
 const bbP = scene1.getMeshByName('roads_primary').getBoundingInfo().boundingBox;
 assert.ok(bbP.maximumWorld.x <= win.maxX + 1, 'дальняя дорога обрезана по границе города');
 assert.ok(fixtureCity.streetLights.count > 0, 'фонари размещены');

@@ -14,7 +14,7 @@ const WIDTHS = {
 };
 // Спека roads-water: только магистрали; service/footway/residential и пр. — позже.
 const ALLOWED_CLASSES = new Set(Object.keys(WIDTHS));
-const ROAD_Y = 0.15;
+const ROAD_Y = 0.25;
 
 export class RoadNetwork {
   constructor(scene, parentNode) {
@@ -30,7 +30,8 @@ export class RoadNetwork {
     this.roadMat.freeze();
   }
 
-  build(geojson, projection, win) {
+  build(geojson, projection, win, terrainData = null) {
+    this.terrainData = terrainData;
     const byClass = new Map();
     // Лента шириной w выходит за центрлайн на w/2 — сдвигаем окно внутрь,
     // чтобы дороги целиком помещались в границах города.
@@ -76,6 +77,14 @@ export class RoadNetwork {
     }
   }
 
+  _roadY(x, z) {
+    if (!this.terrainData) return ROAD_Y;
+    const terrain = this.terrainData.getElevationAt(x, z);
+    const water = Number.isFinite(this.terrainData.waterLevel)
+      ? this.terrainData.waterLevel : -Infinity;
+    return Math.max(terrain, water) + ROAD_Y;
+  }
+
   _appendRibbon(acc, pts, halfW) {
     for (let i = 0; i < pts.length - 1; i++) {
       const a = pts[i], b = pts[i + 1];
@@ -83,16 +92,26 @@ export class RoadNetwork {
       const len = Math.hypot(dx, dz);
       if (len < 0.01) continue;
       const px = (-dz / len) * halfW, pz = (dx / len) * halfW;
-
-      const base = acc.positions.length / 3;
-      acc.positions.push(
-        a.x + px, ROAD_Y, a.z + pz,
-        a.x - px, ROAD_Y, a.z - pz,
-        b.x + px, ROAD_Y, b.z + pz,
-        b.x - px, ROAD_Y, b.z - pz
-      );
-      acc.normals.push(0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0);
-      acc.indices.push(base, base + 2, base + 1, base + 1, base + 2, base + 3);
+      const steps = Math.max(1, Math.ceil(len / 10));
+      for (let s = 0; s < steps; s++) {
+        const t0 = s / steps, t1 = (s + 1) / steps;
+        const ax = a.x + dx * t0, az = a.z + dz * t0;
+        const bx = a.x + dx * t1, bz = a.z + dz * t1;
+        // Высоты по углам ленты — дорога повторяет и продольный, и поперечный уклон.
+        const yaL = this._roadY(ax + px, az + pz);
+        const yaR = this._roadY(ax - px, az - pz);
+        const ybL = this._roadY(bx + px, bz + pz);
+        const ybR = this._roadY(bx - px, bz - pz);
+        const base = acc.positions.length / 3;
+        acc.positions.push(
+          ax + px, yaL, az + pz,
+          ax - px, yaR, az - pz,
+          bx + px, ybL, bz + pz,
+          bx - px, ybR, bz - pz
+        );
+        acc.normals.push(0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0);
+        acc.indices.push(base, base + 2, base + 1, base + 1, base + 2, base + 3);
+      }
     }
   }
 }

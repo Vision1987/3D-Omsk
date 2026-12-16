@@ -8,6 +8,7 @@ import { Color3, Vector3, Matrix, Plane, GizmoManager, MeshBuilder, StandardMate
 import { LANDMARK_MODELS } from '../city/landmarks/models.js';
 import { recomputeGeometry, categorize, buildingDescription } from '../data/buildingModel.js';
 import { resolveBuildingMaterials } from '../city/materialResolver.js';
+import { computeFootprintBaseElevation } from '../data/terrain/TerrainData.js';
 import { signedArea, isSimpleRing } from './ringUtils.js';
 import { exportBuildings } from './geojsonExport.js';
 
@@ -146,6 +147,11 @@ export class MapEditorManager {
    * Отдельный редактируемый меш записи (извлечение из тайла при первой правке).
    * Лендмарк уже отдельный — возвращается его детальная модель.
    */
+  _baseElevationFor(record) {
+    const terrain = this.city?.terrainData || this.city?.terrain?.data || null;
+    return terrain ? computeFootprintBaseElevation(record, terrain) : 0;
+  }
+
   _ensureStandalone(record) {
     const existing = this.standalone.get(record.id);
     if (existing && !existing.isDisposed()) return existing;
@@ -163,6 +169,7 @@ export class MapEditorManager {
     const old = this.standalone.get(record.id);
     const gizmoAttached = this.gizmoManager && old && this.gizmoManager.attachedMesh === old;
     if (old) old.dispose();
+    record.baseElevation = this._baseElevationFor(record);
     const mesh = this.factory.createEditableMesh(record);
     mesh.parent = this.city.layers.buildings;
     this.standalone.set(record.id, mesh);
@@ -304,9 +311,11 @@ export class MapEditorManager {
       recognizedFacadeMaterial: null,
       recognizedFacadeConfidence: 0,
       recognizedFacadeBasis: null,
+      baseElevation: 0,
     };
     record.description = buildingDescription(record);
     recomputeGeometry(record);
+    record.baseElevation = this._baseElevationFor(record);
     resolveBuildingMaterials(record, this.catalog);
     this.city.allObjects.push(record);
     const mesh = this.factory.createEditableMesh(record);
@@ -538,8 +547,6 @@ export class MapEditorManager {
     const dx = mesh.position.x - base.position.x;
     const dz = mesh.position.z - base.position.z;
     const dAngle = mesh.rotation.y - base.rotationY;
-    mesh.position.y = base.position.y; // без отрыва от земли
-
     if (dx !== 0 || dz !== 0) {
       for (const p of record.polygons) {
         for (const ring of [p.outer, ...p.holes]) {
@@ -565,10 +572,12 @@ export class MapEditorManager {
         }
       }
     }
+    record.baseElevation = this._baseElevationFor(record);
+    mesh.position.y = record.baseElevation; // без отрыва от рельефа
     this._transformBaseline = { position: mesh.position.clone(), rotationY: mesh.rotation.y };
     this._markDirty(record);
     this._refreshOverlay();
-    if (this.isLandmark(record) && this.markers) this.markers.updatePosition(record);
+    if (this.markers) this.markers.updatePosition(record);
   }
 
   /**

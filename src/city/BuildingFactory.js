@@ -157,11 +157,15 @@ export class BuildingFactory {
    * Геометрия стен: квады по всем рёбрам колец, нормали наружу/в двор,
    * u накапливается по периметру в метрах / tileWidth, v по высоте / tileHeight.
    */
-  _buildWallData(record, centered = false) {
+  _buildWallData(record, centered = false, includeBase = true) {
     const height = Number(record.height) > 0 ? Number(record.height) : 6;
     const { w: tileW, h: tileH } = this.tileOf(record, 'facade');
     const cx = centered ? record.centroid.x : 0;
     const cz = centered ? record.centroid.z : 0;
+    const baseY = includeBase ? (Number(record.baseElevation) || 0) : 0;
+    const foundation = baseY > 0 ? 1.5 : 0;
+    const bottomY = baseY - foundation;
+    const topY = baseY + height;
     const data = { positions: [], normals: [], uvs: [], indices: [] };
 
     for (const part of record.polygons || []) {
@@ -183,12 +187,12 @@ export class BuildingFactory {
           const nz = -dx / len;
           const u0 = perimeter / tileW;
           const u1 = (perimeter + len) / tileW;
-          const vTop = height / tileH;
+          const vTop = (topY - bottomY) / tileH;
           // Порядок вершин и индексов как у ExtrudePolygon: лицевая сторона наружу.
-          const iA = pushVertex(data, a.x - cx, 0, a.z - cz, nx, 0, nz, u0, 0);
-          const iB = pushVertex(data, b.x - cx, 0, b.z - cz, nx, 0, nz, u1, 0);
-          const iC = pushVertex(data, b.x - cx, height, b.z - cz, nx, 0, nz, u1, vTop);
-          const iD = pushVertex(data, a.x - cx, height, a.z - cz, nx, 0, nz, u0, vTop);
+          const iA = pushVertex(data, a.x - cx, bottomY, a.z - cz, nx, 0, nz, u0, 0);
+          const iB = pushVertex(data, b.x - cx, bottomY, b.z - cz, nx, 0, nz, u1, 0);
+          const iC = pushVertex(data, b.x - cx, topY, b.z - cz, nx, 0, nz, u1, vTop);
+          const iD = pushVertex(data, a.x - cx, topY, a.z - cz, nx, 0, nz, u0, vTop);
           data.indices.push(iD, iA, iC, iA, iB, iC);
           perimeter += len;
         }
@@ -283,11 +287,13 @@ export class BuildingFactory {
    * Геометрия крыши: плоские части — триангуляция с дырками на y=height,
    * подходящие части с распознанной скатной кровлей — вальмовая крыша.
    */
-  _buildRoofData(record, centered = false) {
+  _buildRoofData(record, centered = false, includeBase = true) {
     const height = Number(record.height) > 0 ? Number(record.height) : 6;
     const { w: tileW, h: tileH } = this.tileOf(record, 'roof');
     const cx = centered ? record.centroid.x : 0;
     const cz = centered ? record.centroid.z : 0;
+    const baseY = includeBase ? (Number(record.baseElevation) || 0) : 0;
+    const eaveY = baseY + height;
     const data = { positions: [], normals: [], uvs: [], indices: [] };
     const pitched = isPitchedRoofRecord(record);
 
@@ -296,7 +302,7 @@ export class BuildingFactory {
       if (outer.length < 3) continue;
       const holes = (part.holes || []).map((h) => ringWithWinding(h, false)).filter((h) => h.length >= 3);
       if (pitched && outer.length === 4 && holes.length === 0
-        && this._appendHipRoof(data, outer, height, tileW, tileH, cx, cz)) {
+        && this._appendHipRoof(data, outer, eaveY, tileW, tileH, cx, cz)) {
         continue;
       }
       const flat = [];
@@ -317,7 +323,7 @@ export class BuildingFactory {
         for (const k of [ia, ib, ic]) {
           const x = flat[k * 2], z = flat[k * 2 + 1];
           idx.push(pushVertex(
-            data, x - cx, height, z - cz, 0, 1, 0, x / tileW, z / tileH
+            data, x - cx, eaveY, z - cz, 0, 1, 0, x / tileW, z / tileH
           ));
         }
         data.indices.push(idx[0], idx[1], idx[2]);
@@ -326,9 +332,9 @@ export class BuildingFactory {
     return data;
   }
 
-  createWallMesh(record, { centered = false, material = null } = {}) {
+  createWallMesh(record, { centered = false, material = null, includeBase = true } = {}) {
     const mesh = createMeshFromData(
-      `b_${record.id}_wall`, this.scene, this._buildWallData(record, centered), material
+      `b_${record.id}_wall`, this.scene, this._buildWallData(record, centered, includeBase), material
     );
     mesh.material = material || this.getFacadeMaterial(record);
     mesh.metadata = { record, part: 'wall' };
@@ -336,9 +342,9 @@ export class BuildingFactory {
     return mesh;
   }
 
-  createRoofMesh(record, { centered = false, material = null } = {}) {
+  createRoofMesh(record, { centered = false, material = null, includeBase = true } = {}) {
     const mesh = createMeshFromData(
-      `b_${record.id}_roof`, this.scene, this._buildRoofData(record, centered), material
+      `b_${record.id}_roof`, this.scene, this._buildRoofData(record, centered, includeBase), material
     );
     mesh.material = material || this.getRoofMaterial(record);
     mesh.metadata = { record, part: 'roof' };
@@ -370,12 +376,12 @@ export class BuildingFactory {
    * позиция = центроид) с дочерним мешем крыши. Крыша наследует трансформ стен.
    */
   createEditableMesh(record) {
-    const wall = this.createWallMesh(record, { centered: true });
-    const roof = this.createRoofMesh(record, { centered: true });
+    const wall = this.createWallMesh(record, { centered: true, includeBase: false });
+    const roof = this.createRoofMesh(record, { centered: true, includeBase: false });
     roof.parent = wall;
     wall.metadata = { record, editable: true, part: 'wall', roofMesh: roof };
     roof.metadata = { record, editable: true, part: 'roof' };
-    wall.position.set(record.centroid.x, 0, record.centroid.z);
+    wall.position.set(record.centroid.x, Number(record.baseElevation) || 0, record.centroid.z);
     return wall;
   }
 
@@ -385,12 +391,14 @@ export class BuildingFactory {
   createOverlay(record, color, alpha = 0.4) {
     const expand = 1.03;
     const c = record.centroid;
+    const baseElevation = Number(record.baseElevation) || 0;
+    const foundation = baseElevation > 0 ? 1.5 : 0;
     const grow = (v) => new Vector3(c.x + (v.x - c.x) * expand, 0, c.z + (v.z - c.z) * expand);
     const parts = record.polygons.map((p, i) =>
       MeshBuilder.ExtrudePolygon(`overlay_${record.id}_${i}`, {
         shape: p.outer.map(grow),
         holes: p.holes.map((h) => h.map(grow)),
-        depth: record.height + 0.5,
+        depth: record.height + 0.5 + foundation,
       }, this.scene, earcut)
     );
 
@@ -400,7 +408,7 @@ export class BuildingFactory {
     } else {
       mesh = Mesh.MergeMeshes(parts, true, true, undefined, false, false);
     }
-    mesh.position.y = record.height + 0.5;
+    mesh.position.y = baseElevation + record.height + 0.5;
 
     const mat = new StandardMaterial(`overlayMat_${record.id}`, this.scene);
     mat.emissiveColor = color;

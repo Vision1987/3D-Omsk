@@ -17,6 +17,8 @@ import { StreetLights } from './StreetLights.js';
 import { Vegetation } from './Vegetation.js';
 import { FootprintIndex } from './FootprintIndex.js';
 import { resolveAllBuildingMaterials } from './materialResolver.js';
+import { Terrain } from './Terrain.js';
+import { computeFootprintBaseElevation } from '../data/terrain/TerrainData.js';
 
 const TILE_SIZE = 1000;
 
@@ -29,6 +31,8 @@ export class CityBuilder {
     this.scene = scene;
     this.data = data; // { records, projection, materialCatalog? }
     this.materialCatalog = data.materialCatalog || null;
+    this.terrainData = data.terrain || null;
+    this.terrain = null;
     this.layers = {
       roads: new TransformNode('layer_roads', scene),
       buildings: new TransformNode('layer_buildings', scene),
@@ -45,7 +49,13 @@ export class CityBuilder {
     const { records, projection } = this.data;
     if (this.materialCatalog) resolveAllBuildingMaterials(records, this.materialCatalog);
 
-    this._createGround(projection);
+    if (this.terrainData) {
+      for (const r of records) r.baseElevation = computeFootprintBaseElevation(r, this.terrainData);
+      this.terrain = new Terrain(this.scene, null, this.terrainData);
+    } else {
+      for (const r of records) r.baseElevation = 0;
+      this._createGround(projection);
+    }
 
     const factory = new BuildingFactory(this.scene, this.layers.buildings, this.materialCatalog);
     this.factory = factory;
@@ -96,23 +106,23 @@ export class CityBuilder {
     let roadNetwork = null;
     if (this.data.roads?.features?.length) {
       roadNetwork = new RoadNetwork(this.scene, this.layers.roads);
-      roadNetwork.build(this.data.roads, projection, win);
+      roadNetwork.build(this.data.roads, projection, win, this.terrainData);
     }
     if (this.data.water?.features?.length) {
       const waterLayer = new WaterLayer(this.scene, this.layers.water);
-      waterLayer.build(this.data.water, projection, win);
+      waterLayer.build(this.data.water, projection, win, this.terrainData);
       this.waterLayer = waterLayer;
     }
     if (roadNetwork && roadNetwork.paths.length > 0) {
       const lights = new StreetLights(this.scene, this.layers.streetLights);
-      lights.populate(roadNetwork.paths);
+      lights.populate(roadNetwork.paths, { terrainData: this.terrainData });
       this.streetLights = lights;
     }
     this.roadNetwork = roadNetwork;
 
     const index = new FootprintIndex(records, this.waterLayer ? this.waterLayer.polygons : []);
     const vegetation = new Vegetation(this.scene, this.layers.vegetation);
-    vegetation.populate(index, projection.bounds);
+    vegetation.populate(index, projection.bounds, { terrainData: this.terrainData });
     this.vegetation = vegetation;
 
     return {
@@ -129,7 +139,13 @@ export class CityBuilder {
       roadNetwork,
       waterLayer: this.waterLayer || null,
       streetLights: this.streetLights || null,
-      center: new Vector3(projection.center.x, 0, projection.center.z),
+      terrain: this.terrain,
+      terrainData: this.terrainData,
+      center: new Vector3(
+        projection.center.x,
+        this.terrainData ? this.terrainData.getElevationAt(projection.center.x, projection.center.z) : 0,
+        projection.center.z
+      ),
       bounds: projection.bounds,
       extent: projection.extent,
     };

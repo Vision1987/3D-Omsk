@@ -5,12 +5,14 @@ import { LoadingManager } from '../core/LoadingManager.js';
 import { createProjection } from './projection.js';
 import { buildBuildingRecords } from './buildingModel.js';
 import { curatedNameSet } from './landmarks.js';
+import { TerrainData } from './terrain/TerrainData.js';
 
 export const BUILDINGS_URL = '/data/omsk_buildings.geojson';
 export const ROADS_URL = '/data/omsk_roads.geojson';
 export const WATER_URL = '/data/omsk_water.geojson';
 export const ROOFS_URL = '/data/omsk_roofs.json';
 export const FACADES_URL = '/data/omsk_facades.json';
+export const TERRAIN_URL = '/data/omsk_terrain.json';
 
 /**
  * Опциональная выгрузка: отсутствие/пустой файл = null (пустой слой), не ошибка.
@@ -50,6 +52,19 @@ export async function loadFacadeRecognition(url = FACADES_URL) {
       return data;
     }
     return null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Опциональный локальный DEM-рельеф. При отсутствии/ошибке возвращает null —
+ * город строится на плоской подложке.
+ */
+export async function loadTerrainData(url = TERRAIN_URL) {
+  try {
+    const json = await LoadingManager.loadJSON(url);
+    return TerrainData.fromJSON(json);
   } catch {
     return null;
   }

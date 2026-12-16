@@ -52,7 +52,7 @@ export class CameraController {
         alpha: -Math.PI / 2,
         beta: Math.PI / 2.4,
         radius: 90,
-        target: new Vector3(this.streetTarget.x, 10, this.streetTarget.z),
+        target: new Vector3(this.streetTarget.x, this.streetTarget.y || 10, this.streetTarget.z),
       },
     };
 
@@ -65,7 +65,7 @@ export class CameraController {
   flyTo(record) {
     if (!record) return;
     const target = record.centroid.clone();
-    target.y = record.height || 20;
+    target.y = (Number(record.baseElevation) || 0) + (record.height || 20);
     const radius = Math.max(80, (record.height || 20) * 3.5);
 
     this._animateCamera(this.camera.alpha, Math.PI / 3.2, radius, target);

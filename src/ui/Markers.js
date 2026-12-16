@@ -23,7 +23,7 @@ export class Markers {
   create() {
     this.poiRecords.forEach((record, index) => {
       const marker = MeshBuilder.CreateSphere(`marker_${index}`, { diameter: 8, segments: 8 }, this.scene);
-      const baseY = record.height + 14;
+      const baseY = (Number(record.baseElevation) || 0) + record.height + 14;
       marker.position = new Vector3(record.centroid.x, baseY, record.centroid.z);
 
       const cat = record.category;
@@ -58,6 +58,8 @@ export class Markers {
     if (!entry) return;
     entry.mesh.position.x = record.centroid.x;
     entry.mesh.position.z = record.centroid.z;
+    entry.baseY = (Number(record.baseElevation) || 0) + record.height + 14;
+    entry.mesh.position.y = entry.baseY;
   }
 
   setVisible(filteredRecords) {

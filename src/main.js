@@ -2,10 +2,11 @@
  * Точка входа приложения.
  * Загружает OSM-выгрузку, строит реальный город, подключает интерактивность и UI.
  */
+import { Vector3 } from '@babylonjs/core';
 import { SceneManager } from './core/SceneManager.js';
 import {
-  loadCityData, loadOptionalGeoJSON, loadRoofRecognition, loadFacadeRecognition,
-  ROADS_URL, WATER_URL, ROOFS_URL, FACADES_URL,
+  loadCityData, loadOptionalGeoJSON, loadRoofRecognition, loadFacadeRecognition, loadTerrainData,
+  ROADS_URL, WATER_URL, ROOFS_URL, FACADES_URL, TERRAIN_URL,
 } from './data/OsmLoader.js';
 import { applyRoofRecognition, applyFacadeRecognition } from './data/buildingModel.js';
 import { derivePoi } from './data/landmarks.js';
@@ -33,18 +34,19 @@ async function bootstrap() {
 
     // 2. Данные: реальная выгрузка OSM (дороги/вода опциональны)
     loaderText.textContent = 'Загрузка данных Омска…';
-    const [cityData, roads, water, roofRecognition, facadeRecognition] = await Promise.all([
+    const [cityData, roads, water, roofRecognition, facadeRecognition, terrainData] = await Promise.all([
       loadCityData(),
       loadOptionalGeoJSON(ROADS_URL),
       loadOptionalGeoJSON(WATER_URL),
       loadRoofRecognition(ROOFS_URL),
       loadFacadeRecognition(FACADES_URL),
+      loadTerrainData(TERRAIN_URL),
     ]);
     if (roofRecognition) applyRoofRecognition(cityData.records, roofRecognition);
     if (facadeRecognition) applyFacadeRecognition(cityData.records, facadeRecognition);
     loaderText.textContent = 'Загрузка текстур…';
     const materialCatalog = await MaterialCatalog.load(scene);
-    const data = { ...cityData, roads, water, materialCatalog };
+    const data = { ...cityData, roads, water, materialCatalog, terrain: terrainData };
 
     // 3. Постройка города (chunked, с прогрессом)
     const cityBuilder = new CityBuilder(scene, data);
@@ -63,7 +65,9 @@ async function bootstrap() {
     // 7. Камера: пресеты на реальные места
     const theater = poi.find((r) => r.name === 'Омский государственный академический театр драмы');
     const cameraController = new CameraController(scene, canvas, city.center, {
-      streetTarget: theater ? theater.centroid : city.center,
+      streetTarget: theater
+        ? new Vector3(theater.centroid.x, (Number(theater.baseElevation) || 0) + 10, theater.centroid.z)
+        : city.center,
     });
     scene.activeCamera = cameraController.camera;
 

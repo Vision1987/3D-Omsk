@@ -14,7 +14,7 @@ export class StreetLights {
     this.count = 0;
   }
 
-  populate(paths, { spacing = 40, cap = 10000 } = {}) {
+  populate(paths, { spacing = 40, cap = 10000, terrainData = null } = {}) {
     const pole = MeshBuilder.CreateCylinder('light_pole', {
       height: 8, diameterTop: 0.18, diameterBottom: 0.3, tessellation: 6,
     }, this.scene);
@@ -50,9 +50,12 @@ export class StreetLights {
         const px = (-dz / segLen) * offset, pz = (dx / segLen) * offset;
         while (next <= acc + segLen && matrices.length / 16 < cap) {
           const t = (next - acc) / segLen;
+          const lx = a.x + dx * t + px;
+          const lz = a.z + dz * t + pz;
+          const ly = terrainData ? terrainData.getElevationAt(lx, lz) + 0.15 : 0;
           const matrix = Matrix.Compose(
             Vector3.One(), Quaternion.Identity(),
-            new Vector3(a.x + dx * t + px, 0, a.z + dz * t + pz)
+            new Vector3(lx, ly, lz)
           );
           matrices.push(...matrix.toArray());
           next += spacing;

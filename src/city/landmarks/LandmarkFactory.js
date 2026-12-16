@@ -59,7 +59,7 @@ export class LandmarkFactory {
     merged.rotation.y = -angle;
     // Центр футпринта (не вершинный центроид записи — он смещён
     // у неправильных полигонов).
-    merged.position = new Vector3(cx, 0, cz);
+    merged.position = new Vector3(cx, Number(record.baseElevation) || 0, cz);
     merged.metadata = { landmark: true, record };
     merged.parent = this.parent;
     merged.receiveShadows = true;
