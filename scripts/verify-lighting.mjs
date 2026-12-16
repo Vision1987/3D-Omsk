@@ -1,0 +1,174 @@
+/**
+ * Headless-проверка фотореалистичного освещения (photoreal-lighting).
+ * Запуск: node scripts/verify-lighting.mjs
+ */
+import assert from 'node:assert/strict';
+import {
+  NullEngine, Scene, FreeCamera, Vector3, Color3, MeshBuilder, StandardMaterial,
+  Light, ShadowGenerator, ImageProcessingConfiguration,
+} from '@babylonjs/core';
+import { computeSunPosition } from '../src/environment/solarPosition.js';
+import { LightingManager } from '../src/environment/LightingManager.js';
+import { DayNightCycle } from '../src/environment/DayNightCycle.js';
+
+const LAT = 54.98;
+const LON = 73.37;
+const nearly = (a, b, eps = 1e-5) => Math.abs(a - b) < eps;
+
+// --- 1. Солнечная геометрия Omsk ---
+const noonDate = new Date(Date.UTC(2026, 5, 21, 7, 10, 0));
+const goldenDate = new Date(Date.UTC(2026, 5, 21, 14, 30, 0));
+const nightDate = new Date(Date.UTC(2026, 5, 20, 19, 0, 0));
+const noon = computeSunPosition(noonDate, LAT, LON);
+const golden = computeSunPosition(goldenDate, LAT, LON);
+const night = computeSunPosition(nightDate, LAT, LON);
+for (const [name, s] of [['noon', noon], ['golden', golden], ['night', night]]) {
+  assert.ok(Number.isFinite(s.azimuthDeg) && Number.isFinite(s.elevationDeg), `${name}: конечные углы`);
+  assert.ok(s.azimuthDeg >= 0 && s.azimuthDeg < 360, `${name}: азимут 0..360`);
+  const len = Math.hypot(s.vector.x, s.vector.y, s.vector.z);
+  assert.ok(nearly(len, 1, 1e-5), `${name}: единичный ENU-вектор (${len})`);
+}
+assert.ok(noon.elevationDeg > 45, `полдень Omsk высоко (${noon.elevationDeg.toFixed(1)}°)`);
+assert.ok(noon.azimuthDeg > 150 && noon.azimuthDeg < 210, `полдень на юге (${noon.azimuthDeg.toFixed(1)}°)`);
+assert.ok(golden.elevationDeg > 0 && golden.elevationDeg < 20, `золотой час низко (${golden.elevationDeg.toFixed(1)}°)`);
+assert.ok(night.elevationDeg < -1, `ночь ниже горизонта (${night.elevationDeg.toFixed(1)}°)`);
+assert.ok(noon.vector.y > 0 && night.vector.y < 0, 'ENU Y — вверх');
+console.log(`солнце Omsk: полдень ${noon.elevationDeg.toFixed(1)}°/${noon.azimuthDeg.toFixed(1)}°, золотой час ${golden.elevationDeg.toFixed(1)}°, ночь ${night.elevationDeg.toFixed(1)}°`);
+
+// --- 2. LightingManager на NullEngine ---
+const engine = new NullEngine();
+const scene = new Scene(engine);
+const camera = new FreeCamera('verifyCam', new Vector3(0, 20, -50), scene);
+camera.setTarget(Vector3.Zero());
+scene.activeCamera = camera;
+
+const ground = MeshBuilder.CreateGround('ground', { width: 200, height: 200 }, scene);
+const tile = MeshBuilder.CreateBox('tile', { size: 10 }, scene);
+const landmark = MeshBuilder.CreateBox('landmark', { size: 15 }, scene);
+const lampMat = new StandardMaterial('mat_lamp', scene);
+const city = { center: Vector3.Zero(), tileMeshes: [tile], landmarkMeshes: [landmark] };
+
+const manager = new LightingManager(scene, { city, camera, quality: 'balanced' });
+manager.init();
+assert.ok(manager.sunLight, 'создан DirectionalLight');
+assert.equal(manager.sunLight.intensityMode, Light.INTENSITYMODE_ILLUMINANCE, 'физический режим интенсивности (люксы)');
+assert.ok(manager.hemiLight, 'создан/найден HemisphericLight');
+assert.ok(manager.skyMesh && manager.skyMaterial, 'создано небо');
+assert.equal(manager.skyFallback, false, 'используется SkyMaterial');
+assert.equal(manager.skyMesh.infiniteDistance, true, 'скайбокс бесконечный');
+assert.equal(manager.skyMaterial.fogEnabled, false, 'туман не применяется к небу');
+assert.ok(manager.environmentTexture || manager.environmentProbe, 'создан IBL probe/environmentTexture');
+assert.ok(manager.shadowGenerator, 'создан генератор теней');
+// NullEngine не поддерживает CSM render target — проверяем fallback и полную конфигурацию;
+// в браузере WebGL2 создаётся CascadedShadowGenerator с теми же параметрами.
+assert.equal(manager.isCascadedShadows, false, 'NullEngine использует fallback теней');
+assert.equal(manager.shadowConfig.numCascades, 2, 'balanced: 2 каскада (производительность)');
+assert.ok(nearly(manager.shadowConfig.lambda, 0.85), 'lambda ≈ 0.85');
+assert.equal(manager.shadowConfig.shadowMaxZ, 5000, 'shadowMaxZ 5000 м');
+assert.equal(manager.shadowConfig.stabilizeCascades, true, 'стабилизация каскадов');
+assert.equal(manager.shadowConfig.filter, 'pcf', 'фильтрация PCF');
+assert.ok(manager.shadowGenerator instanceof ShadowGenerator, 'fallback ShadowGenerator создан');
+if (manager.isCascadedShadows) {
+  assert.equal(manager.shadowGenerator.numCascades, 2, 'CSM: 2 каскада');
+  assert.ok(nearly(manager.shadowGenerator.lambda, 0.85), 'CSM lambda');
+  assert.equal(manager.shadowGenerator.shadowMaxZ, 5000, 'CSM shadowMaxZ');
+}
+assert.equal(ground.receiveShadows, true, 'земля принимает тени');
+assert.equal(tile.receiveShadows, true, 'здания принимают тени');
+assert.equal(scene.fogMode, Scene.FOGMODE_EXP2, 'экспоненциальный туман EXP2');
+assert.ok(scene.fogDensity >= 0.00012 && scene.fogDensity <= 0.00022, `плотность тумана в метрическом диапазоне (${scene.fogDensity})`);
+assert.ok(manager.pipeline, 'создан DefaultRenderingPipeline');
+assert.equal(manager.pipeline.imageProcessing.toneMappingEnabled, true, 'tone mapping включён');
+assert.equal(manager.pipeline.imageProcessing.toneMappingType, ImageProcessingConfiguration.TONEMAPPING_ACES, 'ACES tone mapping');
+assert.equal(manager.pipeline.bloomEnabled, false, 'balanced: bloom отключён (производительность)');
+assert.equal(manager.config.ssao, false, 'balanced: SSAO2 отключён');
+assert.equal(manager.config.msaa, 1, 'balanced: MSAA отключён, остаётся FXAA');
+assert.equal(manager.ssaoPipeline, null, 'balanced: SSAO2 pipeline не создаётся');
+assert.equal(manager.pipeline.fxaaEnabled, true, 'FXAA включён');
+assert.ok(manager.pipeline.imageProcessing.vignetteEnabled, 'виньетка включена');
+assert.ok(manager.ssaoConfig.radius >= 1.5 && manager.ssaoConfig.radius <= 2.5, 'SSAO2 radius в метрах');
+assert.ok(manager.ssaoConfig.totalStrength >= 0.7 && manager.ssaoConfig.totalStrength <= 1.0, 'SSAO2 strength');
+assert.equal(manager.ssaoConfig.samples, 16, 'SSAO2 samples 16');
+assert.ok(manager.ssaoConfig.maxZ <= 600, 'SSAO2 maxZ ограничен');
+if (manager.ssaoPipeline) {
+  assert.ok(manager.ssaoPipeline.radius >= 1.5 && manager.ssaoPipeline.radius <= 2.5, 'SSAO2 pipeline radius');
+  assert.ok(manager.ssaoPipeline.totalStrength >= 0.7 && manager.ssaoPipeline.totalStrength <= 1.0, 'SSAO2 pipeline strength');
+  assert.equal(manager.ssaoPipeline.samples, 16, 'SSAO2 pipeline samples');
+  assert.ok(manager.ssaoPipeline.maxZ <= 600, 'SSAO2 pipeline maxZ');
+} else {
+  console.log('примечание: NullEngine не создаёт SSAO2 render targets; проверена конфигурация');
+}
+console.log('менеджер: небо/IBL, CSM, туман, ACES/bloom/vignette/FXAA, SSAO2 настроены');
+
+// --- 3. Пресеты и физические величины ---
+const day = manager.setTimeOfDay(0.65);
+const meshesBefore = scene.meshes.length;
+const materialsBefore = scene.materials.length;
+assert.ok(day.illuminanceLux > 20000, `день: физическая освещённость (${Math.round(day.illuminanceLux)} лк)`);
+assert.ok(day.intensity > 1.2 && day.intensity < 3.0, `день: сцена откалибрована под ACES (${day.intensity.toFixed(2)})`);
+assert.equal(manager.sunLight.intensity, day.intensity, 'sunLight.intensity = калиброванная интенсивность');
+assert.ok(day.elevationDeg > 20, 'день: солнце высоко');
+const dayFog = scene.fogColor.clone();
+const dayEnv = scene.environmentIntensity;
+const dayLamp = lampMat.emissiveColor.r;
+
+const goldenRes = manager.applyPreset('goldenHour');
+assert.ok(goldenRes.elevationDeg > 0 && goldenRes.elevationDeg < 20, 'золотой час: низкое солнце');
+assert.ok(goldenRes.intensity > 0 && goldenRes.intensity < day.intensity, 'золотой час: интенсивность ниже полудня');
+assert.ok(goldenRes.colorTemperatureK < day.colorTemperatureK, 'золотой час: теплее полудня');
+assert.equal(manager.sunLight.isEnabled(), true, 'на золотом часе солнце включено');
+
+const nightRes = manager.applyPreset('night');
+assert.ok(nightRes.elevationDeg < 0, 'ночь: солнце ниже горизонта');
+assert.equal(nightRes.intensity, 0, 'ночь: прямой солнечный свет 0');
+assert.equal(manager.sunLight.isEnabled(), false, 'ночь: солнце отключено');
+assert.ok(manager.sunLight.intensity === 0, 'ночь: интенсивность 0');
+assert.ok(lampMat.emissiveColor.r > dayLamp + 0.3, 'ночью фонари ярче');
+assert.ok(scene.fogColor.r !== dayFog.r || scene.fogColor.b !== dayFog.b, 'цвет тумана меняется по времени суток');
+assert.ok(scene.environmentIntensity < dayEnv, 'ночью environmentIntensity снижается');
+assert.equal(scene.meshes.length, meshesBefore, 'смена времени не создаёт меши');
+assert.equal(scene.materials.length, materialsBefore, 'смена времени не создаёт материалы');
+
+// Пресет «яркий солнечный день без тумана»
+const sunny = manager.applyPreset('brightSunnyDay');
+assert.equal(sunny.preset, 'brightSunnyDay');
+assert.equal(scene.fogEnabled, false, 'brightSunnyDay: туман полностью отключён');
+assert.equal(scene.fogMode, Scene.FOGMODE_NONE, 'brightSunnyDay: FOGMODE_NONE');
+assert.equal(scene.fogDensity, 0, 'brightSunnyDay: плотность тумана 0');
+assert.ok(sunny.intensity > day.intensity, 'brightSunnyDay ярче обычного дня');
+assert.equal(manager.sunLight.isEnabled(), true, 'brightSunnyDay: солнце включено');
+// Другой пресет возвращает атмосферный туман
+manager.applyPreset('noon');
+assert.equal(scene.fogEnabled, true, 'noon снова включает туман');
+assert.equal(scene.fogMode, Scene.FOGMODE_EXP2, 'noon возвращает EXP2');
+
+assert.ok(manager.setQuality('low'), 'setQuality(low)');
+assert.equal(manager.config.ssao, false, 'low: SSAO отключён');
+assert.equal(manager.ssaoPipeline, null, 'low: SSAO pipeline удалён');
+assert.equal(manager.quality, 'low');
+console.log('пресеты: день > золотой час > ночь; фонари/туман/IBL синхронизированы, геометрия не пересоздаётся');
+
+// --- 4. Fallback неба и совместимость DayNightCycle ---
+const scene2 = new Scene(engine);
+const cam2 = new FreeCamera('verifyCam2', new Vector3(0, 10, -30), scene2);
+scene2.activeCamera = cam2;
+const fallbackManager = new LightingManager(scene2, {
+  city, camera: cam2, forceSkyFallback: true, quality: 'low',
+});
+fallbackManager.init();
+assert.equal(fallbackManager.skyFallback, true, 'fallback неба сработал');
+assert.ok(fallbackManager.skyMesh && fallbackManager.skyMaterial, 'fallback-небо создано');
+fallbackManager.dispose();
+
+const scene3 = new Scene(engine);
+const dn = new DayNightCycle(scene3, city);
+dn.init();
+dn.setTimeOfDay(0.1);
+dn.setTimeOfDay(0.65);
+assert.ok(dn.sunLight && dn.shadowGenerator, 'DayNightCycle сохраняет sunLight/shadowGenerator');
+assert.equal(dn.timeOfDay, 0.65, 'DayNightCycle timeOfDay сохраняется');
+dn.dispose();
+
+manager.dispose();
+engine.dispose();
+console.log('OK: освещение прошло headless-проверку');

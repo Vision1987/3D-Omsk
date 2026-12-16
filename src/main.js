@@ -52,10 +52,6 @@ async function bootstrap() {
       loaderText.textContent = `Построение города… ${Math.round(p * 100)}%`;
     });
 
-    // 4. Окружение: день/ночь
-    const dayNight = new DayNightCycle(scene, city);
-    dayNight.init();
-
     // 5. POI из именованных зданий выгрузки
     const poi = derivePoi(city.allObjects);
     const markers = new Markers(scene, poi, city.layers.markers);
@@ -70,6 +66,15 @@ async function bootstrap() {
       streetTarget: theater ? theater.centroid : city.center,
     });
     scene.activeCamera = cameraController.camera;
+
+    // 7a. Освещение: небо/IBL/солнце/CSM/туман/пост-обработка после создания камеры
+    // и до заморозки материалов на шаге 10.
+    const dayNight = new DayNightCycle(scene, city, {
+      camera: cameraController.camera,
+      preset: 'brightSunnyDay',
+    });
+    dayNight.init();
+    sceneManager.pipeline = dayNight.lighting?.pipeline || null;
 
     // 8. Интерактивность: picking на слитых тайлах
     const sidePanel = new SidePanel(layerManager, (record) => cameraController.flyTo(record));
@@ -126,6 +131,15 @@ async function bootstrap() {
         document.querySelectorAll('#camera-presets button').forEach((b) => b.classList.remove('active'));
         btn.classList.add('active');
         cameraController.applyPreset(btn.dataset.preset);
+      });
+    });
+
+    document.querySelectorAll('#lighting-presets button[data-lighting-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        dayNight.applyPreset(btn.dataset.lightingPreset);
+        document.querySelectorAll('#lighting-presets button').forEach((b) => {
+          b.classList.toggle('active', b === btn);
+        });
       });
     });
 

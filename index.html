@@ -58,6 +58,25 @@
     }
     .filter-chip.active { background: #2a6cb8; color: #fff; border-color: #2a6cb8; }
 
+    /* Переключатель пресетов освещения */
+    #lighting-presets {
+      position: absolute; bottom: 24px; left: 16px;
+      display: flex; gap: 4px; align-items: center;
+      background: rgba(18,24,32,0.9); border-radius: 12px; padding: 6px;
+      border: 1px solid rgba(255,255,255,0.08); flex-wrap: wrap; max-width: calc(100vw - 32px);
+    }
+    #lighting-presets .label {
+      font-size: 0.7rem; color: #7a8a9a; padding: 0 6px;
+      text-transform: uppercase; letter-spacing: 0.4px;
+    }
+    #lighting-presets button {
+      padding: 8px 12px; border-radius: 8px; border: none;
+      background: transparent; color: #a0b0c0; font-size: 0.8rem; cursor: pointer;
+      transition: background 0.2s;
+    }
+    #lighting-presets button:hover { background: rgba(255,255,255,0.1); color: #fff; }
+    #lighting-presets button.active { background: #2a6cb8; color: #fff; }
+
     /* Панель пресетов камеры */
     #camera-presets {
       position: absolute; bottom: 24px; left: 50%; transform: translateX(-50%);
@@ -213,6 +232,14 @@
         <button id="draw-cancel" type="button">Отмена (Esc)</button>
       </div>
       <div class="desc">Кликайте по земле, чтобы ставить вершины. Двойной клик или кнопка — завершить контур (минимум 3 вершины).</div>
+    </div>
+
+    <div id="lighting-presets" aria-label="Пресеты освещения">
+      <span class="label">Свет</span>
+      <button data-lighting-preset="brightSunnyDay" class="active" type="button">Ясный день</button>
+      <button data-lighting-preset="noon" type="button">Полдень</button>
+      <button data-lighting-preset="goldenHour" type="button">Золотой час</button>
+      <button data-lighting-preset="night" type="button">Ночь</button>
     </div>
 
     <div id="camera-presets">
