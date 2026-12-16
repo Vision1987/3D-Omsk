@@ -1,0 +1,1 @@
+добавить возможносьб текстурирования зданий с помощью текстур и панорам домов из открытых источников: streetlevel,MapillaryJS,YandexMaps API,ambientCG,Textures.com

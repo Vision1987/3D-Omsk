@@ -61,11 +61,24 @@ function validateGeometry(geometry, recordId) {
  * @param {object[]} records записи зданий (включая новые)
  * @param {object} projection проекция с unproject
  * @param {Set<string>} dirty id отредактированных записей
+ * @param {object|null} [catalog] каталог материалов для osmTag
  * @returns {object} GeoJSON FeatureCollection
  * @throws Error с id записи, если отредактированная геометрия невалидна
  */
-export function exportBuildings(records, projection, dirty = new Set()) {
+export function exportBuildings(records, projection, dirty = new Set(), catalog = null) {
   const features = [];
+
+  const applyMaterialOverride = (props, record, tagKey, exactKey, overrideKey) => {
+    const id = record[overrideKey];
+    if (id) {
+      const def = catalog?.getDefinition?.(id);
+      if (def?.osmTag) props[tagKey] = def.osmTag;
+      props[exactKey] = id;
+    } else {
+      delete props[exactKey];
+    }
+  };
+
   for (const record of records) {
     const edited = dirty.has(record.id) || record.isNew;
     let properties;
@@ -82,6 +95,8 @@ export function exportBuildings(records, projection, dirty = new Set()) {
       properties.building = record.type;
       if (record.name) properties.name = record.name;
       else delete properties.name;
+      applyMaterialOverride(properties, record, 'building:material', 'omsk3d:facade_material', 'facadeOverride');
+      applyMaterialOverride(properties, record, 'roof:material', 'omsk3d:roof_material', 'roofOverride');
       geometry = geometryFromRecord(record, projection);
       validateGeometry(geometry, record.id);
     }

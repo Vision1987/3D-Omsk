@@ -44,12 +44,18 @@ console.log('детализация:', city.landmarkMeshes.map((m) => `${m.metad
 
 // 3.1: нет дублей в тайлах, баланс записей
 const landmarkIds = new Set(Object.keys(LANDMARK_MODELS));
-const inTiles = city.tileMeshes.reduce((s, m) => s + m.metadata.records.length, 0);
-assert.equal(inTiles + city.landmarkMeshes.length, records.length, 'тайлы + лендмарки = всего записей');
+const inWallTiles = city.tileMeshes
+  .filter((m) => m.metadata.part === 'wall')
+  .reduce((s, m) => s + m.metadata.records.length, 0);
+const inRoofTiles = city.tileMeshes
+  .filter((m) => m.metadata.part === 'roof')
+  .reduce((s, m) => s + m.metadata.records.length, 0);
+assert.equal(inWallTiles + city.landmarkMeshes.length, records.length, 'стены в тайлах + лендмарки = всего записей');
+assert.equal(inRoofTiles, inWallTiles, 'крыши в тайлах = стены в тайлах');
 for (const m of city.tileMeshes) {
   assert.ok(m.metadata.records.every((r) => !landmarkIds.has(r.id)), 'лендмарки не экструдированы в тайлы');
 }
-console.log('баланс: тайлы', inTiles, '+ лендмарки 12 =', records.length);
+console.log('баланс: стены в тайлах', inWallTiles, '+ крыши', inRoofTiles, '+ лендмарки 12 =', records.length);
 
 // 2.2: размещение — центр футпринта, база на земле, высота
 function footprintCenter(rec) {

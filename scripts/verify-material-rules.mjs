@@ -1,0 +1,208 @@
+/**
+ * Headless-проверка автоназначения материалов (задачи 2.1–2.2).
+ * Запуск: node scripts/verify-material-rules.mjs
+ */
+import { readFileSync } from 'node:fs';
+import assert from 'node:assert/strict';
+import { NullEngine, Scene, Texture } from '@babylonjs/core';
+import { MaterialCatalog } from '../src/city/MaterialCatalog.js';
+import {
+  resolveBuildingMaterials, resolveAllBuildingMaterials, resolveAutoChannelMaterial,
+} from '../src/city/materialResolver.js';
+import { LANDMARK_MODELS } from '../src/city/landmarks/models.js';
+import { createProjection } from '../src/data/projection.js';
+import { buildBuildingRecords, categorize } from '../src/data/buildingModel.js';
+import { curatedNameSet } from '../src/data/landmarks.js';
+
+const manifest = JSON.parse(readFileSync(new URL('../public/textures/manifest.json', import.meta.url), 'utf8'));
+const engine = new NullEngine();
+const scene = new Scene(engine);
+const catalog = await MaterialCatalog.load(scene, {
+  manifest,
+  createTexture: async () => new Texture(null, scene, false, true),
+});
+
+function record(type, extra = {}) {
+  return {
+    id: extra.id || 'test/way/1',
+    type,
+    category: categorize(type, extra.name || null),
+    feature: { properties: extra.props || {} },
+    facadeMaterial: null,
+    roofMaterial: null,
+    facadeOverride: null,
+    roofOverride: null,
+    recognizedRoofMaterial: null,
+    recognizedRoofConfidence: 0,
+    recognizedRoofColor: null,
+    ...extra.overrides,
+  };
+}
+
+// Правила по типам: фасад — точное правило, кровля — палитра Esri (выбор по id)
+const PRIVATE = [
+  'roof_tiles', 'roof_tiles_dark', 'roof_tiles_red', 'roof_tiles_terracotta',
+  'roof_tiles_brown', 'roof_metal', 'roof_metal_blue', 'roof_metal_green', 'roof_metal_dark_green',
+];
+const FLAT = [
+  'roof_flat', 'roof_flat_light', 'roof_flat_dark', 'roof_tiles_red',
+  'roof_tiles_terracotta', 'roof_metal_green', 'roof_metal_dark_green', 'roof_metal_blue',
+];
+const LIGHT_FLAT = [
+  'roof_flat_light', 'roof_flat', 'roof_flat_dark', 'roof_tiles_red',
+  'roof_tiles_terracotta', 'roof_metal_green', 'roof_metal_dark_green', 'roof_metal_blue',
+];
+const INDUSTRIAL = ['roof_metal', 'roof_flat_light', 'roof_metal_blue', 'roof_flat', 'roof_flat_dark', 'roof_tiles_red', 'roof_metal_green', 'roof_metal_dark_green'];
+const OTHER = ['roof_flat', 'roof_flat_light', 'roof_flat_dark', 'roof_metal', 'roof_metal_green'];
+const cases = [
+  ['detached', 'facade_plaster', PRIVATE],
+  ['house', 'facade_plaster', PRIVATE],
+  ['yes', 'facade_plaster', PRIVATE],
+  ['apartments', 'facade_panel', FLAT],
+  ['retail', 'facade_panel', LIGHT_FLAT],
+  ['office', 'facade_glass', LIGHT_FLAT],
+  ['garages', 'facade_metal', INDUSTRIAL],
+  ['industrial', 'facade_metal', INDUSTRIAL],
+  ['shed', 'facade_wood', ['roof_metal', 'roof_metal_blue', 'roof_flat', 'roof_tiles_dark']],
+];
+for (const [type, facade, roofs] of cases) {
+  const r = resolveBuildingMaterials(record(type), catalog);
+  assert.equal(r.facadeMaterial, facade, `${type}: фасад`);
+  assert.ok(roofs.includes(r.roofMaterial), `${type}: кровля ${r.roofMaterial} из палитры ${roofs.join('/')}`);
+  assert.ok(catalog.hasMaterial(r.roofMaterial, 'roof'));
+  assert.equal(r.facadeOverride, null);
+  assert.equal(r.roofOverride, null);
+}
+console.log('правила типов:', cases.length, 'проверено');
+
+// Неизвестный тип → категория «прочее» → default
+const unknown = resolveBuildingMaterials(record('space_station'), catalog);
+assert.equal(unknown.category, 'other');
+assert.equal(unknown.facadeMaterial, 'facade_concrete', 'неизвестный тип → default фасад');
+assert.ok(OTHER.includes(unknown.roofMaterial), 'неизвестный тип → палитра категории «прочее»');
+assert.equal(unknown.facadeMaterial, manifest.rules.facade.default);
+console.log('неизвестный тип → fallback «прочее»');
+
+// Детерминированность и разнообразие кровельной палитры по id
+const varied = new Set();
+for (let i = 0; i < 40; i++) {
+  const r1 = resolveBuildingMaterials(record('detached', { id: `test/roof/${i}` }), catalog);
+  const r2 = resolveBuildingMaterials(record('detached', { id: `test/roof/${i}` }), catalog);
+  assert.equal(r1.roofMaterial, r2.roofMaterial, 'выбор кровли детерминирован по id');
+  varied.add(r1.roofMaterial);
+}
+assert.ok(varied.size >= 3, `палитра частного сектора даёт разнообразие (${[...varied].join(', ')})`);
+console.log('палитра кровель: детерминирована по id, вариантов', [...varied].join(', '));
+
+// Приоритет OSM-тега
+const brickApt = resolveBuildingMaterials(
+  record('apartments', { props: { 'building:material': 'Brick' } }), catalog
+);
+assert.equal(brickApt.facadeMaterial, 'facade_brick', 'building:material=brick важнее типа');
+const roofMetalHouse = resolveBuildingMaterials(
+  record('house', { props: { 'roof:material': 'metal' } }), catalog
+);
+assert.equal(roofMetalHouse.roofMaterial, 'roof_metal', 'roof:material=metal важнее типа');
+const unknownTag = resolveBuildingMaterials(
+  record('apartments', { props: { 'building:material': 'unobtainium' } }), catalog
+);
+assert.equal(unknownTag.facadeMaterial, 'facade_panel', 'неизвестный тег → правило типа');
+console.log('OSM-теги: brick/metal учтены, неизвестный тег проигнорирован');
+
+// Распознанная по снимкам кровля важнее OSM-тега и типа, но уступает ручному выбору
+const recognized = resolveBuildingMaterials(record('house', {
+  props: { 'roof:material': 'metal' },
+  overrides: { recognizedRoofMaterial: 'roof_metal_blue', recognizedRoofConfidence: 0.8 },
+}), catalog);
+assert.equal(recognized.roofMaterial, 'roof_metal_blue', 'распознанная кровля важнее roof:material и типа');
+const recognizedOverridden = resolveBuildingMaterials(record('house', {
+  overrides: {
+    recognizedRoofMaterial: 'roof_metal_blue',
+    roofOverride: 'roof_metal_green',
+  },
+}), catalog);
+assert.equal(recognizedOverridden.roofMaterial, 'roof_metal_green', 'ручной выбор важнее распознанной кровли');
+const recognizedInvalid = resolveBuildingMaterials(record('house', {
+  overrides: { recognizedRoofMaterial: 'no_such_roof' },
+}), catalog);
+assert.ok(PRIVATE.includes(recognizedInvalid.roofMaterial), 'неизвестный распознанный id → правило типа');
+console.log('распознанная кровля: приоритет над OSM/типом и подчинение ручному выбору');
+
+// Ручное переопределение важнее тега и типа
+const overridden = resolveBuildingMaterials(record('house', {
+  props: { 'building:material': 'brick' },
+  overrides: { facadeOverride: 'facade_brick_dark', roofOverride: 'roof_tiles' },
+}), catalog);
+assert.equal(overridden.facadeMaterial, 'facade_brick_dark');
+assert.equal(overridden.roofMaterial, 'roof_tiles');
+
+// Смена типа пересчитывает только канал без переопределения
+const changing = record('house');
+resolveBuildingMaterials(changing, catalog);
+changing.roofOverride = 'roof_metal';
+resolveBuildingMaterials(changing, catalog);
+changing.type = 'office';
+changing.category = categorize(changing.type, null);
+resolveBuildingMaterials(changing, catalog);
+assert.equal(changing.facadeMaterial, 'facade_glass', 'незафиксированный канал получил новый авто-материал');
+assert.equal(changing.roofMaterial, 'roof_metal', 'ручное переопределение сохранилось');
+assert.equal(resolveAutoChannelMaterial(changing, 'facade', catalog), 'facade_glass', 'авто-подсказка учитывает тип');
+console.log('переопределения: приоритет и сохранение при смене типа');
+
+// Лендмарки исключены из массового текстурирования
+const landmarkId = Object.keys(LANDMARK_MODELS)[0];
+const landmark = resolveBuildingMaterials({
+  id: landmarkId,
+  type: 'cathedral',
+  category: 'landmark',
+  feature: { properties: {} },
+  facadeOverride: 'facade_brick',
+  roofOverride: 'roof_metal',
+}, catalog);
+assert.equal(landmark.facadeMaterial, null, 'лендмарк без фасадного материала');
+assert.equal(landmark.roofMaterial, null, 'лендмарк без кровельного материала');
+assert.equal(landmark.facadeOverride, null, 'переопределение лендмарка сброшено');
+assert.equal(landmark.roofOverride, null, 'переопределение кровли лендмарка сброшено');
+console.log('лендмарки: массовые материалы не назначаются');
+
+// Реальная выгрузка: у всех обычных зданий материалы заполнены
+const geojson = JSON.parse(readFileSync(new URL('../public/data/omsk_buildings.geojson', import.meta.url), 'utf8'));
+const projection = createProjection(geojson.features);
+const records = buildBuildingRecords(geojson, projection, curatedNameSet());
+resolveAllBuildingMaterials(records, catalog);
+let regular = 0;
+let landmarks = 0;
+for (const r of records) {
+  if (LANDMARK_MODELS[r.id]) {
+    landmarks++;
+    assert.equal(r.facadeMaterial, null, `лендмарк ${r.id}: без фасада`);
+    assert.equal(r.roofMaterial, null, `лендмарк ${r.id}: без кровли`);
+    continue;
+  }
+  regular++;
+  assert.ok(catalog.hasMaterial(r.facadeMaterial, 'facade'), `${r.id}: facadeMaterial валиден (${r.facadeMaterial})`);
+  assert.ok(catalog.hasMaterial(r.roofMaterial, 'roof'), `${r.id}: roofMaterial валиден (${r.roofMaterial})`);
+  assert.equal(r.facadeOverride, null);
+  assert.equal(r.roofOverride, null);
+}
+const brickTagged = records.filter((r) => !LANDMARK_MODELS[r.id] && r.feature?.properties?.['building:material'] === 'brick');
+assert.ok(brickTagged.length > 0, 'в выгрузке есть building:material=brick');
+assert.ok(brickTagged.every((r) => r.facadeMaterial === 'facade_brick'), 'все brick-теги получили facade_brick');
+const roofUsage = new Map();
+for (const r of records) {
+  if (LANDMARK_MODELS[r.id]) continue;
+  roofUsage.set(r.roofMaterial, (roofUsage.get(r.roofMaterial) || 0) + 1);
+}
+assert.ok(roofUsage.size >= 10, `в городе используется палитра кровель (${roofUsage.size} материалов)`);
+assert.ok((roofUsage.get('roof_tiles_red') || 0) > 0, 'есть красно-коричневые кровли');
+assert.ok((roofUsage.get('roof_tiles_terracotta') || 0) > 0, 'есть терракотовые кровли');
+assert.ok((roofUsage.get('roof_flat_light') || 0) > 0, 'есть светлые плоские кровли');
+assert.ok((roofUsage.get('roof_flat_dark') || 0) > 0, 'есть тёмные плоские кровли');
+assert.ok((roofUsage.get('roof_metal_blue') || 0) > 0, 'есть синие металлические кровли');
+assert.ok((roofUsage.get('roof_metal_green') || 0) > 0, 'есть зелёные металлические кровли');
+assert.ok((roofUsage.get('roof_metal_dark_green') || 0) > 0, 'есть тёмно-зелёные металлические кровли');
+console.log(`реальная выгрузка: ${regular} обычных зданий с материалами, ${landmarks} лендмарков без массовой текстуры, brick-тегов ${brickTagged.length}`);
+console.log('кровли:', [...roofUsage.entries()].sort((a, b) => b[1] - a[1]).map(([id, n]) => `${id}=${n}`).join(', '));
+
+engine.dispose();
+console.log('OK: правила материалов прошли headless-проверку');

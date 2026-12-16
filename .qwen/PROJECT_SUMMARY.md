@@ -1,73 +1,60 @@
 # Project Summary
 
 ## Overall Goal
-Transform the "3D Omsk" Babylon.js prototype from a procedural test grid into an interactive 3D model of real Omsk built from OpenStreetMap data — with high-detail procedural landmarks and a 3D building editor (Edit Mode) that exports back to valid GeoJSON — managed through the OpenSpec spec-driven workflow.
+Повысить реалистичность 3D-города Омска (Vite + Babylon.js, OSM-выгрузка): массово текстурировать здания PBR-материалами (кровли — по распознанным цветам снимков Esri World Imagery, фасады — по OSM-типу/этажности/кровле), с окнами на фасадах, скатными крышами и ручным выбором материалов в Edit Mode.
 
 ## Key Knowledge
 
-**Stack & commands**: Babylon.js 7.54.3 (ES6 `@babylonjs/core`), Vite 5, plain JS modules (`"type": "module"`), earcut ^2.2.4. Commands: `npm run dev` (port 5173), `npm run build`, `node scripts/verify-*.mjs` (6 scripts: data, scene, layers, loader, landmarks, edit-mode). UI/comments/artifacts in Russian. No new dependencies added by map-edit-mode (GizmoManager/PointerDragBehavior included in core).
+**Стек и команды**
+- Node/Vite 5, Babylon.js 7.54, earcut; статическое приложение без бэкенда, внешние API на рантайме не используются.
+- Python 3.11 + Pillow + NumPy для офлайн-обработки снимков.
+- Сборка: `npm run build`; dev-сервер запускался в фоне (`npm run dev`, localhost:5173).
+- Headless-проверки в `scripts/verify-*.mjs` (NullEngine): `textures-catalog`, `material-rules`, `facade-geometry`, `texturing`, `edit-mode`, `edit-panel`, `texture-export`, `roof-recognition`; также `verify-scene`, `verify-landmarks`, `verify-layers`, `verify-data`, `verify-loader`.
+- OpenSpec change `building-texturing` (`openspec/changes/building-texturing/`): proposal, design, specs (`building-texturing`, delta `map-editing`), tasks — 17/18 закрыты, открыта только 6.3 (визуальная браузерная проверка/FPS ≥ 30). `openspec validate building-texturing --strict` проходит. После проверки 6.3 change нужно архивировать и синхронизировать спеки.
+- В этом Windows-shell сложные `node -e` ломаются — писать временные скрипты в `.qwen/tmp/` и удалять их после.
 
-**Environment pitfalls (Windows/cmd.exe)**:
-- Complex `node -e` one-liners get silently corrupted — write temp `.mjs` under `.qwen/tmp/`, run, delete.
-- Vite dev server holds directory handles → stop it before archiving OpenSpec dirs (find PID via `netstat -ano | findstr :5173`, `taskkill /PID <pid> /F`).
-- Stray non-Russian glyphs slipped into artifacts several times (CJK/Cyrillic-Latin mixes) — always re-scan artifacts with grep after writing.
-- Node lacks `PointerEvent` — polyfill needed for `scene.simulatePointerDown/Move/Up` in headless scripts.
-- Real-browser tests: Edge at `C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe`; puppeteer-core can be installed temporarily via `npm install --prefix .qwen/tmp/browser-test`; launch with `--enable-unsafe-swiftshader` for WebGL; `puppeteer clickCount:2` does NOT trigger Babylon's time-based double-click (use two fast clicks); temporary `window.__debug` hook can be added to main.js for probing then removed.
-- NullEngine `simulatePointer*` cannot catch DOM-level UI bugs (e.g. class-selector collisions) — real-browser verification is essential for UI wiring.
-- Babylon double-click detection requires an observer on `onPointerObservable` (mask -1 works); `POINTERPICK` fires only on mesh hit; `POINTERTAP` fires always (incl. empty ground where `ground.isPickable=false`).
+**Каталог материалов (`public/textures/`)**
+- 28 материалов: **16 фасадов** (лимит пользователя «не более 20») и **12 кровель**. Источник ambientCG, CC0, 1K-карты (albedo, normal, roughness, ao, скалярный metallic) + опциональный `tint` (#RRGGBB, умножает albedo).
+- Генерация: `node scripts/fetch-textures.mjs` (материалы ambientCG, повторный запуск пропускает существующие, формирует `manifest.json`); 8 новых фасадов — tint-варианты с `reuse` базовых карт.
+- **Окна:** `python scripts/add_windows.py` создаёт `albedo_windows.jpg` / `roughness_windows.jpg` для 8 базовых фасадов (стили classic/panel/brick/wood/glass/metal), сетка фасадов 3×3 м; после генерации перезапустить `fetch-textures.mjs` — манифест переключится на оконные карты. `MaterialCatalog` кэширует текстуры.
+- Кровельная палитра под Esri-снимки Omsk: `roof_tiles` (серая), `roof_tiles_dark`, `roof_tiles_red`, `roof_tiles_terracotta`, `roof_tiles_brown`, `roof_flat`, `roof_flat_light`, `roof_flat_dark`, `roof_metal` (серебро), `roof_metal_blue` (tint), `roof_metal_green`, `roof_metal_dark_green`.
+- Фасады: `facade_plaster` (+ `_white/_beige/_yellow`), `facade_brick` / `facade_brick_dark`, `facade_panel` (+ `_light/_blue`), `facade_concrete` (+ `_light`), `facade_metal` (+ `_blue`), `facade_wood`, `facade_glass` (+ `_blue`).
+- `MaterialCatalog` (fallback при отсутствии манифеста/карт, валидация манифеста, правил-массивов и tint), `manifest.json` с `rules.facade`/`rules.roof` (значение — id или взвешенный массив, выбор детерминирован FNV-хешем `id:channel`).
 
-**Core architecture (from archived real-osm-city + landmark-models changes)**:
-- Projection (`src/data/projection.js`): local equirectangular from bbox centroid, 1 unit = 1 m, **north=+Z, east=+X**, `kx = 111320·cos(lat0)`, `kz = 110574`; now also `unproject(x,z) → [lon,lat]` on same constants (round-trip error ~2.75e-10 m), `kx/kz` exported.
-- Heights: `height` > `building:levels`×3 m > type fallback, deterministic ±10% jitter from OSM id.
-- Rendering: 25,537 buildings in ~238 merged tiles (`CityBuilder._buildTile` → `_mergeCategory`), picking via `faceId → record` (`CityBuilder.resolveFace`), freezeWorldMatrix, chunked async build. `CityBuilder.build()` result now also includes `builder: this` and `projection`.
-- Z-fighting: `material.useLogarithmicDepth = true` on ALL materials (applied in main.js unfreeze→set→freeze loop); ground y=0, roads y=0.15, water y=0.3.
-- Camera: ArcRotate alpha=-π/2, FOV 1.0, maxZ 20000; headless camera tests need `scene.updateTransformMatrix()`.
-- Landmarks: 12 curated, `LANDMARK_MODELS` keyed by OSM id, one merged mesh each, placed at footprint center, `rotation.y = -angle`, curated heights; marker at `record.height + 14`.
-- **records = source of truth** for edit mode; each record has `record.feature = f` (original GeoJSON feature) for lossless export; `recomputeGeometry(record)` in buildingModel.js recalculates area/centroid.
+**Распознавание по снимкам Esri World Imagery**
+- Кровли: `python scripts/recognize_roofs.py` — ArcGIS REST `export` (World_Imagery, Web Mercator, z17, чанки 2048px, параллельно, кэш `.qwen/tmp/roof-recognition/`), маска футпринта с исключением дворов + эрозия, до 24 точек, медианный RGB→HSV→один из 12 материалов с учётом группы (private/flat/industrial); порог зелёного повышен до насыщенности 0.34. Результат — sidecar `public/data/omsk_roofs.json`: 25 315 / 25 537 зданий, 222 низкой уверенности, ~2.1 МБ.
+- Фасады: `node scripts/recognize_facades.mjs` → `public/data/omsk_facades.json` (25 537 зданий, все 16 фасадов). Эвристика по распознанной кровле, OSM-тегу `building:material`, типу, этажности (`building:levels` или `height/3`) и площади футпринта: массовая застройка = `apartments/residential/dormitory` или `yes` с этажностью ≥4 / площадью ≥350 м²; 9+ эт. — панельная палитра, 5–8 эт. — кирпич/штукатурка при тёплой черепичной кровле иначе панель/бетон, 2–4 эт. — кирпич/штукатурка, `yes` без этажности, но крупный — панель. `basis` сохраняется.
+- Приоритет резолвера (`src/city/materialResolver.js`): ручной выбор в Edit Mode (`*Override`) → распознанный материал (`recognizedFacadeMaterial` / `recognizedRoofMaterial`) → `building:material`/`roof:material` → правило типа → категория → default. Лендмарки (`LANDMARK_MODELS`) не получают массовые материалы и распознавание.
+- `src/data/OsmLoader.js`: `loadRoofRecognition`, `loadFacadeRecognition` (при 404/ошибке → null, приложение работает по правилам); `src/main.js` грузит оба sidecar параллельно с GeoJSON до построения города; `buildingModel.js` — `applyRoofRecognition`, `applyFacadeRecognition` и поля `recognized*`; `MapEditorManager` создаёт новые здания с пустыми recognized-полями.
 
-**Edit Mode architecture (map-edit-mode change)**:
-- `src/edit/MapEditorManager.js` — orchestrator: `enterEdit/exitEdit/selectRecord/setTool`, `applyHeight/applyLevels/applyType/applyName`, `moveVertex/endVertexEdit`, `syncTransform`, `drawAddPoint/drawFinish/drawCancel`, `exportGeoJSON`, `dispose`. State: `mode` (view/edit), `tool` (select/vertex/transform/draw), `selected`, `dirty: Set<id>`, `standalone: Map<id, Mesh>`, `_nextNewId` (negative ids `way/-1`, `way/-2`…).
-- Editable meshes are **centered** (`BuildingFactory.createEditableMesh`): geometry relative to centroid, `position = (centroid.x, height, centroid.z)` — so Y-rotation pivots around building center, not city center.
-- Tile extraction: `CityBuilder.rebuildTileWithout(tileMesh, excludeIds)` (dispose old tile, rebuild without record, new starts/records) + `detachRecord(record)` (returns landmark mesh as-is or creates centered editable mesh with `metadata = { record, editable: true }`).
-- `Picker`: `isSelectableMesh` static predicate includes `metadata?.editable`; `resolvePick(pick)` testable; `setOverlaysEnabled(bool)`; in edit mode manager owns highlight (overlay via `factory.createOverlay`).
-- Gizmo: `GizmoManager` created lazily; position X/Z only (yGizmo + plane gizmos disabled), rotation Y only; camera `detachControl/attachControl(canvas,true)` on drag start/end; `syncTransform` applies Δposition to all rings + centroid and Δrotation via `Matrix.RotationY`; landmark meshes `unfreezeWorldMatrix()` on attach (they were frozen).
-- Vertex markers: spheres diameter 2 at y=0.4 in every ring (holes + MultiPolygon parts), closing duplicate (first==last) skipped; `PointerDragBehavior` with `dragPlaneNormal` up, **`startAndReleaseDragOnPointerEvents = false`** — manager's own pointer observer does targeted pick (`metadata.vertexMarker`) and calls `behavior.startDrag(pid, ray, pickedPoint)` after setting `behavior._activeDragButton = event.button` (else first POINTERMOVE releases drag); uses `evt.dragPlanePoint` (not marker.position which lags), `dragDeltaRatio = 1`; validation: `signedArea ≠ 0` + `isSimpleRing` (O(n²) pairwise test in `src/edit/ringUtils.js`), rollback on invalid; closed-ring closure maintained.
-- Draw: analytic raycast via `scene.createPickingRay` + `ray.intersectsPlane(Plane(0,1,0,0))`; observer listens `POINTERTAP` (not POINTERPICK) + `POINTERDOUBLETAP` finishes; min 3 vertices (dedupe consecutive points); CCW normalization; preview = LinesMesh + spheres; Esc cancels; `drawOptions = { building, height }`.
-- Attributes: height exact without jitter, `floors = max(1, round(h/3))`, levels → `height = levels·3`, `applyType` re-categorizes via `categorize()` and rebuilds mesh with new material; landmarks: `isHeightEditable=false`, `setTool('vertex')` returns false; `Markers.updatePosition(record)` moves POI marker x/z (baseY unchanged).
-- Export (`src/edit/geojsonExport.js`): `exportBuildings(records, projection, dirty)` → full FeatureCollection (~25,537 + new); untouched features keep original geometry+properties; edited: cloned original properties + applied `height`/`building:levels`/`building`/`name`; geometry via unproject, closure, RFC 7946 winding (outer CCW, holes CW in lon/lat), ≥4 positions, MultiPolygon when >1 part; `validateGeometry` throws with record id; `downloadGeoJSON(fc, 'omsk_buildings_edited.geojson')` Blob download.
-- UI: `index.html` — `#edit-toggle` (class `filter-chip` for style only), `#edit-toolbar` (select/vertex/transform/draw/export/exit + `#edit-status`), `#edit-panel` (id/building/height+slider/levels/name), separate `#draw-panel` (draw-building, draw-height, draw-finish, draw-cancel). `src/edit/EditPanel.js` wires fields to manager; disables vertex/height controls for landmarks; `SearchFilter` now selects chips strictly within `#filter-chips` (the toggle must NOT be picked up as a category chip) and has `refresh()`.
-- main.js integration: picker callbacks route clicks to `manager.selectRecord(record)` in edit mode (no flyTo), else SidePanel+flyTo; `onModeChange` toggles classes + `editPanel.setMode`, hides sidePanel; `onSelect/onDeselect` show/hide EditPanel; `onRecordsChanged` → `editPanel.updateStatus()` + `searchFilter.refresh()`.
+**Геометрия и рендер**
+- `BuildingFactory`: раздельные стены с метрическими UV (u по периметру / tileWidth, v по высоте / tileHeight; нормали наружу, дворы внутрь) и крыша (планарные UV в метрах, earcut, дырки). Editable-меш = центрированный меш стен с дочерним мешем крыши.
+- Скатные крыши: вальмовая/пирамидальная для выпуклых 4-угольных футпринтов без дырок (`_appendHipRoof`): высота 0.32×ширина (1–4.5 м), при L ≤ 1.08×W — пирамида. Условия: распознанный `roof_tiles*` при floors ≤6 и height ≤18 м; распознанный металл (`roof_metal*`) только для малоэтажных типов ≤3 этажей и площади ≤500 м². Плоские материалы и сложные футпринты — плоские крыши.
+- `CityBuilder`: материальные бакеты «тайл × материал» (стены/крыши отдельно), picking через `resolveFace` и `metadata.starts/records`; `detachRecord` удаляет запись из обоих бакетов; ~1264 тайловых меша на 25 525 обычных зданий (рост draw call — потенциальная просадка FPS).
+- Edit Mode: в `index.html`/`EditPanel` селекторы «Материал фасада»/«Материал кровли» с «Авто — <текущий материал>», для лендмарков отключены; `MapEditorManager.applyFacadeMaterial/applyRoofMaterial` меняют материал без перестройки геометрии, сохраняют override при смене типа.
+- Экспорт GeoJSON: при ручном override пишется `building:material`/`roof:material` (osmTag) и `omsk3d:facade_material`/`omsk3d:roof_material`; при «Авто» `omsk3d:*` удаляются, исходные OSM-теги сохраняются.
 
-**Critical bugs found & fixed during implementation** (all documented in design.md):
-1. Default scene pick at vertex markers hits building walls (markers occluded) → targeted pick + manual startDrag.
-2. Manual `startDrag` needs `_activeDragButton` set; marker.position lags → use `dragPlanePoint`.
-3. Draw listened `POINTERPICK` which never fires over empty ground → `POINTERTAP`.
-4. **Root cause of "ничего не работает"**: `#edit-toggle` had `filter-chip` class → SearchFilter treated it as a category chip → `activeCategory=undefined` → all buildings filtered out → `picker.selectableIds` empty → no selection/vertices/gizmo. Fixed by scoping selector to `#filter-chips .filter-chip`.
-5. Draw options/finish buttons were inside hidden `#edit-panel` (no selection during draw) → moved to `#draw-panel`.
-6. Test bug: triple-indexing GeoJSON coordinates (`coordinates[0][0][0]`) yields a number, not a vertex — indexing again gives NaN.
-
-**OpenSpec workflow**: root `D:\3D Omsk\openspec`, schema spec-driven, no store. `openspec validate "<name>"` (positional arg, not `--change`). Archive target naming `YYYY-MM-DD-<name>`; sync via `openspec-sync-specs` skill inline (agent-driven merge: ADDED → new main spec incl. Purpose; MODIFIED → full requirement block replaces existing; run `openspec validate --specs` after). Artifacts in Russian with SHALL/WHEN/THEN, scenarios with exactly `####`.
+**Пользовательские предпочтения**
+- Отвечает по-русски; интересуется типовой советской/позднесоветской застройкой Омска (серии 1-335, 1-464, 97, 121, Омск-90 и др.), уже получал полную таблицу серий и паки PBR-запросов.
+- Ожидает, что текстуры/крыши соответствуют снимкам Esri World Imagery; готов давать ссылки на конкретные участки карты.
 
 ## Recent Actions
-- **map-edit-mode change: ARCHIVED 2026-12-15** at `openspec/changes/archive/2026-12-15-map-edit-mode/` (16/16 tasks, user confirmed «всё работает, архивируй»).
-  - Proposal/specs (new `map-editing` capability + MODIFIED deltas for `city-rendering`, `city-data`, `search-poi`)/design D1–D10/tasks created and validated.
-  - All 16 tasks implemented; headless verify-edit-mode.mjs covers sections 1.1–10 (unproject round-trip, record.feature, tile extraction, picker editable, manager lifecycle, gizmo X/Z+Y + syncTransform 20 m/30°, landmarks guard + marker follows, vertex markers + rebuild + closure, ring validation rollback, height/levels/type/name, draw + negative ids + CCW, export 25,539 features + untouched identical + validation gate, full pointer-flow regression with PointerEvent polyfill).
-  - User reported twice that nothing works in browser; diagnosed via Node simulatePointer* then real Edge headless (puppeteer-core) probes; fixed 3 pointer-flow bugs + radio button/chip collision + draw panel placement (see above); verified full flow in real browser (selection, vertex drag, gizmo drag, draw via button AND real double-click, height).
-  - All 6 verify scripts + `npm run build` pass after fixes.
-  - User confirmed: «всё работает, архивируй».
-  - Archive completed: task 9.2 marked `[x]` (16/16); dev server stopped (PID 3892 `taskkill /F`); inline sync via `openspec-sync-specs` — created `openspec/specs/map-editing/spec.md` (Purpose + 11 ADDED requirements), replaced MODIFIED requirement blocks in `city-rendering` (added scenario «Здание, извлечённое для редактирования»), `city-data` (added «Round-trip координат» + «Обратное преобразование в пределах выгрузки»), `search-poi` (added «Маркер после перемещения лендмарка»); no delta headers left; `openspec validate --specs` → 5/5 passed; `move openspec\changes\map-edit-mode openspec\changes\archive\2026-12-15-map-edit-mode` done; only `landmark-models` remains active.
-- Project memory `edit-mode-scope.md` updated → ARCHIVED 2026-12-15 (16/16, specs synced).
+- [DONE] Change `building-texturing` спланирован (proposal/design/specs/tasks) и реализован; все headless-проверки и сборка проходят.
+- [DONE] Каталог PBR-текстур ambientCG с манифестом, правилами и fallback; кровли перекрашены под Google Maps и затем Esri-снимки (12 материалов, включая зелёные/тёмно-зелёные/синие металлические).
+- [DONE] Распознавание кровель по Esri World Imagery (25 315/25 537) → `omsk_roofs.json`; интегрировано в резолвер и загрузку, с тестом `verify-roof-recognition.mjs`.
+- [DONE] Фасады: каталог расширен до 16 (tint-варианты с кэшем текстур), окна вшиты в текстуры (3×3 м сетка), `recognize_facades.mjs` → `omsk_facades.json`, приоритет в резолвере.
+- [DONE] Скатные (вальмовые) крыши для подходящих 4-угольных футпринтов с распознанной черепичной/малоэтажной металлической кровлей.
+- [DONE] Переклассифицирована массовая застройка: `building=yes` с этажностью ≥4 или площадью ≥350 м² теперь получает панель/бетон/стекло по этажности и кровле, а не частную кирпично-штукатурную палитру (sidecar перегенерирован, `npm run build` проходит).
+- [DONE] Проверен участок карты 54.980041, 73.374211 (z15) по Esri и перебалансированы веса кровель для многоквартирных/коммерческих зданий.
+- [NOTE] Dev-сервер запускался в фоне ранее; длительные операции (скачивание чанков, распознавание) лучше запускать с таймаутом/в фоне и удалять `.qwen/tmp/*` после.
 
 ## Current Plan
-1. [DONE] real-osm-city: archived 2026-12-13 (`openspec/changes/archive/2026-12-13-real-osm-city/`), 4 main specs synced.
-2. [DONE] landmark-models: implemented 8/9 tasks (task 5.1 browser confirmation still pending — user has not yet confirmed landmark silhouettes).
-3. [DONE] map-edit-mode implementation + browser fixes + user confirmation.
-4. [DONE] map-edit-mode archived 2026-12-15 at `openspec/changes/archive/2026-12-15-map-edit-mode/`; main specs synced (new `map-editing` + MODIFIED in `city-rendering`, `city-data`, `search-poi`); `openspec validate --specs` 5/5 passed.
-5. [DONE] Project memory `edit-mode-scope.md` updated → ARCHIVED 2026-12-15 (16/16, specs synced).
-6. [TODO] landmark-models remains in-progress (8/9): user browser walkthrough of landmark models still awaited; archive separately as `YYYY-MM-DD-landmark-models` after confirmation (stop dev server first; sync `landmark-models` capability spec).
-7. [TODO] Deferred future work (out of scope for both changes, needs new OpenSpec changes): edit roads/water polygons; landmark vertex/height editing; vertex insert/delete on existing rings; undo/redo; object deletion; autosave/localStorage; minor/residential roads from OSM; full OSM vegetation; per-building night windows; glTF landmark assets.
+1. [DONE] Каталог текстур, окна, распознавание кровель и фасадов по Esri, скатные крыши, переклассификация массовой застройки.
+2. [TODO] Задача 6.3: визуальная браузерная проверка на реальном GPU (близкий вид текстур/окон/скатных крыш, переключение слоёв, выбор/сброс материалов, смена типа, экспорт, FPS ≥ 30; при просадке — атлас/текстурный массив для уменьшения числа материалов на тайл).
+3. [TODO] После проверки — архивировать `building-texturing` и синхронизировать основные спецификации (`openspec archive`/sync specs).
+4. [TODO] Опционально: улучшить эвристику фасадов (например, использовать больше данных OSM/цветов снимков) и задокументировать `omsk_facades.json`/`recognize_facades.mjs` в README/design.md.
 
 ---
 
 ## Summary Metadata
-**Update time**: 2026-12-15T20:09:31.911Z
+**Update time**: 2026-12-16T21:21:24.281Z

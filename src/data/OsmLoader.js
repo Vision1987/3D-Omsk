@@ -9,6 +9,8 @@ import { curatedNameSet } from './landmarks.js';
 export const BUILDINGS_URL = '/data/omsk_buildings.geojson';
 export const ROADS_URL = '/data/omsk_roads.geojson';
 export const WATER_URL = '/data/omsk_water.geojson';
+export const ROOFS_URL = '/data/omsk_roofs.json';
+export const FACADES_URL = '/data/omsk_facades.json';
 
 /**
  * Опциональная выгрузка: отсутствие/пустой файл = null (пустой слой), не ошибка.
@@ -18,6 +20,34 @@ export async function loadOptionalGeoJSON(url) {
     const geojson = await LoadingManager.loadJSON(url);
     if (geojson?.type === 'FeatureCollection' && Array.isArray(geojson.features) && geojson.features.length > 0) {
       return geojson;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Необязательный sidecar распознавания кровель по снимкам.
+ * Отсутствие файла/ошибка — не критичны, город строится по правилам.
+ */
+export async function loadRoofRecognition(url = ROOFS_URL) {
+  try {
+    const data = await LoadingManager.loadJSON(url);
+    if (data && data.version === 1 && data.buildings && typeof data.buildings === 'object') {
+      return data;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export async function loadFacadeRecognition(url = FACADES_URL) {
+  try {
+    const data = await LoadingManager.loadJSON(url);
+    if (data && data.version === 1 && data.buildings && typeof data.buildings === 'object') {
+      return data;
     }
     return null;
   } catch {

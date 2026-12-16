@@ -253,8 +253,59 @@ export function buildBuildingRecords(geojson, projection, curatedNames) {
       houseNumber,
       address,
       layer: 'buildings',
+      facadeMaterial: null,
+      roofMaterial: null,
+      facadeOverride: null,
+      roofOverride: null,
+      recognizedRoofMaterial: null,
+      recognizedRoofConfidence: 0,
+      recognizedRoofColor: null,
+      recognizedFacadeMaterial: null,
+      recognizedFacadeConfidence: 0,
+      recognizedFacadeBasis: null,
       description: buildingDescription({ type, address, floors }),
     });
   }
   return records;
+}
+
+/**
+ * Применяет результаты офлайн-распознавания кровель по снимкам Esri.
+ * Sidecar необязателен: при отсутствии/ошибке запись остаётся с null
+ * и получает материал по обычным правилам.
+ * @returns {number} число записей с распознанной кровлей
+ */
+export function applyRoofRecognition(records, roofData) {
+  const buildings = roofData?.buildings;
+  if (!buildings || typeof buildings !== 'object') return 0;
+  let applied = 0;
+  for (const record of records) {
+    const hit = buildings[record.id];
+    if (!hit || typeof hit.material !== 'string') continue;
+    record.recognizedRoofMaterial = hit.material;
+    record.recognizedRoofConfidence = Number.isFinite(Number(hit.confidence))
+      ? Number(hit.confidence) : 0;
+    record.recognizedRoofColor = typeof hit.color === 'string' ? hit.color : null;
+    applied++;
+  }
+  return applied;
+}
+
+/**
+ * Применяет sidecar фасадных материалов (определённых по Esri-кровлям/типу/OSM).
+ */
+export function applyFacadeRecognition(records, facadeData) {
+  const buildings = facadeData?.buildings;
+  if (!buildings || typeof buildings !== 'object') return 0;
+  let applied = 0;
+  for (const record of records) {
+    const hit = buildings[record.id];
+    if (!hit || typeof hit.material !== 'string') continue;
+    record.recognizedFacadeMaterial = hit.material;
+    record.recognizedFacadeConfidence = Number.isFinite(Number(hit.confidence))
+      ? Number(hit.confidence) : 0;
+    record.recognizedFacadeBasis = typeof hit.basis === 'string' ? hit.basis : null;
+    applied++;
+  }
+  return applied;
 }

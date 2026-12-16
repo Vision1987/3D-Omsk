@@ -4,6 +4,7 @@
  * синхронизируются в обе стороны (1 этаж = 3 м).
  */
 import { TYPE_LABELS, buildingLabel } from '../data/buildingModel.js';
+import { resolveAutoChannelMaterial } from '../city/materialResolver.js';
 import { downloadGeoJSON } from './geojsonExport.js';
 
 export class EditPanel {
@@ -17,6 +18,9 @@ export class EditPanel {
     this.hintEl = document.getElementById('edit-hint');
     this.idEl = document.getElementById('edit-id');
     this.buildingEl = document.getElementById('edit-building');
+    this.facadeMaterialEl = document.getElementById('edit-facade-material');
+    this.roofMaterialEl = document.getElementById('edit-roof-material');
+    this.catalog = this.manager.catalog || null;
     this.heightEl = document.getElementById('edit-height');
     this.heightRangeEl = document.getElementById('edit-height-range');
     this.levelsEl = document.getElementById('edit-levels');
@@ -26,8 +30,30 @@ export class EditPanel {
     this.drawHeightEl = document.getElementById('draw-height');
     this.current = null;
     this._populateTypes();
+    this._populateMaterials();
     this._bind();
     this.setMode(false);
+  }
+
+  _populateMaterials() {
+    for (const [el, channel] of [
+      [this.facadeMaterialEl, 'facade'],
+      [this.roofMaterialEl, 'roof'],
+    ]) {
+      if (!el) continue;
+      el.innerHTML = '';
+      const auto = document.createElement('option');
+      auto.value = '';
+      auto.textContent = 'Авто';
+      el.appendChild(auto);
+      const list = this.catalog?.listMaterials?.(channel) || [];
+      for (const def of list) {
+        const opt = document.createElement('option');
+        opt.value = def.id;
+        opt.textContent = def.label || def.id;
+        el.appendChild(opt);
+      }
+    }
   }
 
   _populateTypes() {
@@ -65,7 +91,23 @@ export class EditPanel {
       if (this.manager.applyLevels(this.current, this.levelsEl.value)) this._fillGeometryFields();
     });
     this.buildingEl.addEventListener('change', () => {
-      if (this.current) this.manager.applyType(this.current, this.buildingEl.value);
+      if (!this.current) return;
+      if (this.manager.applyType(this.current, this.buildingEl.value)) {
+        this.titleEl.textContent = buildingLabel(this.current);
+        this._fillMaterialFields();
+      }
+    });
+    this.facadeMaterialEl?.addEventListener('change', () => {
+      if (!this.current) return;
+      if (this.manager.applyFacadeMaterial(this.current, this.facadeMaterialEl.value || null)) {
+        this._fillMaterialFields();
+      }
+    });
+    this.roofMaterialEl?.addEventListener('change', () => {
+      if (!this.current) return;
+      if (this.manager.applyRoofMaterial(this.current, this.roofMaterialEl.value || null)) {
+        this._fillMaterialFields();
+      }
     });
     this.nameEl.addEventListener('change', () => {
       if (!this.current) return;
@@ -119,6 +161,7 @@ export class EditPanel {
     this.buildingEl.value = record.type;
     this.nameEl.value = record.name || '';
     this._fillGeometryFields();
+    this._fillMaterialFields();
     this.hintEl.textContent = this.manager.isLandmark(record)
       ? 'Лендмарк: доступно только перемещение/поворот целиком.'
       : '';
@@ -139,6 +182,34 @@ export class EditPanel {
     this.levelsEl.value = String(this.current.floors);
   }
 
+  _fillMaterialFields() {
+    if (!this.current) return;
+    const record = this.current;
+    for (const [el, channel, overrideKey] of [
+      [this.facadeMaterialEl, 'facade', 'facadeOverride'],
+      [this.roofMaterialEl, 'roof', 'roofOverride'],
+    ]) {
+      if (!el) continue;
+      const autoId = resolveAutoChannelMaterial(record, channel, this.catalog);
+      const autoDef = autoId ? this.catalog?.getDefinition?.(autoId) : null;
+      if (el.options[0]) {
+        el.options[0].textContent = autoDef ? `Авто — ${autoDef.label}` : 'Авто';
+      }
+      const override = record[overrideKey];
+      if (override) {
+        if (!Array.from(el.options).some((o) => o.value === override)) {
+          const opt = document.createElement('option');
+          opt.value = override;
+          opt.textContent = this.catalog?.getDefinition?.(override)?.label || override;
+          el.appendChild(opt);
+        }
+        el.value = override;
+      } else {
+        el.value = '';
+      }
+    }
+  }
+
   _updateDisabled() {
     const landmark = this.manager.isLandmark(this.current);
     const noSelection = !this.current;
@@ -147,6 +218,9 @@ export class EditPanel {
     this.levelsEl.disabled = landmark || noSelection;
     this.buildingEl.disabled = noSelection;
     this.nameEl.disabled = noSelection;
+    const noChannel = (channel) => !this.catalog || this.catalog.listMaterials(channel).length === 0;
+    if (this.facadeMaterialEl) this.facadeMaterialEl.disabled = landmark || noSelection || noChannel('facade');
+    if (this.roofMaterialEl) this.roofMaterialEl.disabled = landmark || noSelection || noChannel('roof');
     const vertexBtn = this.toolButtons.find((b) => b.dataset.tool === 'vertex');
     if (vertexBtn) vertexBtn.disabled = landmark;
   }

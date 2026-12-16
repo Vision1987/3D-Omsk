@@ -28,11 +28,15 @@ let progressCalls = 0;
 const city = await builder.build(() => progressCalls++);
 console.log('тайлов-мешей:', city.tileMeshes.length, '| шагов прогресса:', progressCalls);
 assert.ok(progressCalls > 10, 'chunked-сборка вызывает прогресс');
-assert.ok(city.tileMeshes.length < 500, 'draw calls ограничены тайлами, не зданиями');
+assert.ok(city.tileMeshes.length < 1000, 'draw calls ограничены тайлами и материалами, не зданиями');
 
 // 2.2: все здания присутствуют в тайлах (лендмарки — отдельными моделями)
-const inTiles = city.tileMeshes.reduce((s, m) => s + m.metadata.records.length, 0);
-assert.equal(inTiles + city.landmarkMeshes.length, records.length, 'все здания распределены: тайлы + лендмарки');
+const wallTiles = city.tileMeshes.filter((m) => m.metadata.part === 'wall');
+const roofTiles = city.tileMeshes.filter((m) => m.metadata.part === 'roof');
+const inWallTiles = wallTiles.reduce((s, m) => s + m.metadata.records.length, 0);
+const inRoofTiles = roofTiles.reduce((s, m) => s + m.metadata.records.length, 0);
+assert.equal(inWallTiles + city.landmarkMeshes.length, records.length, 'все здания распределены: стены в тайлах + лендмарки');
+assert.equal(inRoofTiles, inWallTiles, 'у каждого здания в тайле есть и крыша');
 
 const tilePredicate = (m) => m.isPickable && (m.metadata?.buildingTile || m.metadata?.landmark);
 const pickDown = (x, z) => {

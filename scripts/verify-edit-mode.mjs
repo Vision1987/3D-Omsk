@@ -4,12 +4,14 @@
  */
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
-import { NullEngine, Scene, Vector3, Ray, Matrix } from '@babylonjs/core';
+import { NullEngine, Scene, Vector3, Ray, Matrix, Texture } from '@babylonjs/core';
 import { createProjection } from '../src/data/projection.js';
 import { buildBuildingRecords } from '../src/data/buildingModel.js';
 import { curatedNameSet, derivePoi } from '../src/data/landmarks.js';
 import { Markers } from '../src/ui/Markers.js';
 import { CityBuilder } from '../src/city/CityBuilder.js';
+import { MaterialCatalog } from '../src/city/MaterialCatalog.js';
+import { resolveAutoChannelMaterial } from '../src/city/materialResolver.js';
 import { LANDMARK_MODELS } from '../src/city/landmarks/models.js';
 import { Picker } from '../src/interaction/Picker.js';
 import { MapEditorManager } from '../src/edit/MapEditorManager.js';
@@ -96,7 +98,12 @@ console.log('1.2 фичи:', records.length, 'записей со ссылкой
 // --- 2.1/2.2: извлечение из тайла и picking ---
 const engine = new NullEngine();
 const scene = new Scene(engine);
-const builder = new CityBuilder(scene, { records, projection });
+const manifest = JSON.parse(readFileSync(new URL('../public/textures/manifest.json', import.meta.url), 'utf8'));
+const materialCatalog = await MaterialCatalog.load(scene, {
+  manifest,
+  createTexture: async () => new Texture(null, scene, false, true),
+});
+const builder = new CityBuilder(scene, { records, projection, materialCatalog });
 const city = await builder.build();
 
 function pip(x, z, ring) {
@@ -113,9 +120,12 @@ const pickDown = (x, z) => {
   const ray = new Ray(new Vector3(x, 2000, z), new Vector3(0, -1, 0), 5000);
   return scene.pickWithRay(ray, Picker.isSelectableMesh);
 };
-const tileCount = () => city.tileMeshes.reduce((s, m) => s + m.metadata.records.length, 0);
+const uniqueBuildings = () => new Set(
+  city.tileMeshes.flatMap((m) => m.metadata.records.map((r) => r.id))
+).size + city.landmarkMeshes.length;
 
-const tile = city.tileMeshes.find((m) => m.metadata.records.length > 1);
+const tile = city.tileMeshes.find((m) => m.metadata.part === 'wall' && m.metadata.records.length > 1);
+assert.ok(tile, 'есть стеновой бакет с несколькими зданиями');
 const target = tile.metadata.records.find((r) => insideOwn(r, r.centroid.x, r.centroid.z));
 assert.ok(target, 'в тайле есть здание с центроидом внутри футпринта');
 const recs = tile.metadata.records;
@@ -123,18 +133,21 @@ const starts = tile.metadata.starts;
 const ti = recs.indexOf(target);
 const totalTris = tile.getTotalIndices() / 3;
 const share = (ti + 1 < starts.length ? starts[ti + 1] : totalTris) - starts[ti];
-const buildingsBefore = tileCount() + city.landmarkMeshes.length;
+const buildingsBefore = uniqueBuildings();
 
 const picker = new Picker(scene, city, {});
+const affected = city.tileMeshes.filter((m) => m.metadata.records.includes(target));
+assert.equal(affected.length, 2, 'здание находится в стеновом и кровельном бакетах');
 const standalone = builder.detachRecord(target);
 assert.ok(standalone.metadata.editable && standalone.metadata.record === target, 'отдельный меш с metadata.editable');
+assert.ok(standalone.metadata.roofMesh, 'у отдельного меша есть дочерняя крыша');
 assert.ok(Math.abs(standalone.position.x - target.centroid.x) < 1e-6 && Math.abs(standalone.position.z - target.centroid.z) < 1e-6, 'меш центрирован на центроиде (поворот вокруг центра здания)');
-assert.ok(tile.isDisposed(), 'старый тайл disposed');
-const newTile = city.tileMeshes.find((m) => m.name === tile.name);
-assert.ok(newTile, 'тайл пересобран');
-assert.equal(newTile.getTotalIndices() / 3, totalTris - share, 'треугольники тайла уменьшились ровно на долю записи');
-assert.ok(!newTile.metadata.records.includes(target), 'записи больше нет в тайле');
-assert.equal(tileCount() + city.landmarkMeshes.length + 1, buildingsBefore, 'суммарное число зданий не изменилось');
+assert.ok(tile.isDisposed(), 'старый стеновой бакет disposed');
+const newTile = city.tileMeshes.find((m) => m.metadata.part === 'wall' && m.name === tile.name);
+assert.ok(newTile, 'стеновой бакет пересобран');
+assert.equal(newTile.getTotalIndices() / 3, totalTris - share, 'треугольники стенового бакета уменьшились ровно на долю записи');
+assert.ok(city.tileMeshes.every((m) => !m.metadata.records.includes(target)), 'записи больше нет ни в одном бакете тайла');
+assert.equal(uniqueBuildings() + 1, buildingsBefore, 'суммарное число зданий не изменилось');
 
 // resolveFace на пересобранном тайле: соседнее здание разрешается лучом.
 const other = newTile.metadata.records.find((r) => insideOwn(r, r.centroid.x, r.centroid.z));
@@ -142,12 +155,16 @@ assert.ok(other, 'в пересобранном тайле есть здание
 const resolvedOther = picker.resolvePick(pickDown(other.centroid.x, other.centroid.z));
 assert.equal(resolvedOther?.id, other.id, 'resolveFace работает на пересобранном тайле');
 
-// 2.2: отдельный редактируемый меш разрешается в ту же запись.
+// 2.2: отдельный редактируемый меш (стены или крыша) разрешается в ту же запись.
 standalone.computeWorldMatrix(true);
+standalone.metadata.roofMesh.computeWorldMatrix(true);
 const pickStandalone = pickDown(target.centroid.x, target.centroid.z);
-assert.ok(pickStandalone?.hit && pickStandalone.pickedMesh === standalone, 'луч попадает в отдельный меш');
+assert.ok(
+  pickStandalone?.hit && (pickStandalone.pickedMesh === standalone || pickStandalone.pickedMesh === standalone.metadata.roofMesh),
+  'луч попадает в отдельный меш стен или его крышу'
+);
 assert.equal(picker.resolvePick(pickStandalone)?.id, target.id, 'отдельный меш разрешается в ту же запись');
-console.log('2.1/2.2 извлечение: тайл', totalTris, '->', newTile.getTotalIndices() / 3, 'тр., picking работает');
+console.log('2.1/2.2 извлечение: тайл', totalTris, '->', newTile.getTotalIndices() / 3, 'тр., дублей нет, picking работает');
 
 // --- 3.1: менеджер — режимы, выделение, lifecycle ---
 engine.setSize(1280, 720);
@@ -354,7 +371,11 @@ assert.equal(rec51.height, 15, 'этажность 5 -> высота 15 м');
 assert.equal(rec51.floors, 5);
 assert.ok(manager.applyType(rec51, 'retail'));
 assert.equal(rec51.category, 'commercial', 'категория пересчитана по типу');
-assert.equal(manager.standalone.get(rec51.id).material, city.factory.materials.commercial, 'материал новой категории');
+assert.equal(rec51.facadeMaterial, resolveAutoChannelMaterial(rec51, 'facade', materialCatalog), 'фасад по правилу нового типа');
+assert.equal(rec51.roofMaterial, resolveAutoChannelMaterial(rec51, 'roof', materialCatalog), 'кровля по правилу нового типа');
+const mesh51After = manager.standalone.get(rec51.id);
+assert.equal(mesh51After.material, materialCatalog.getMaterial(rec51.facadeMaterial), 'материал фасада новой категории');
+assert.equal(mesh51After.metadata.roofMesh.material, materialCatalog.getMaterial(rec51.roofMaterial), 'материал кровли новой категории');
 assert.ok(manager.applyName(rec51, 'Тестовое здание'));
 assert.equal(rec51.name, 'Тестовое здание');
 assert.ok(manager.dirty.has(rec51.id));
@@ -363,6 +384,61 @@ assert.equal(manager.applyHeight(rec51, NaN), false, 'NaN отклонён');
 assert.equal(manager.applyHeight(lmk, 50), false, 'высота лендмарка отклонена');
 assert.notEqual(lmk.height, 50);
 console.log('5.1 атрибуты: высота 12->15, levels 4->5, тип/имя, guard лендмарка');
+
+// --- 5.2: ручной выбор материалов фасада и кровли ---
+const matRec = records.find((r) => !LANDMARK_MODELS[r.id] && !manager.dirty.has(r.id)
+  && r !== target && r !== rec32 && r !== rec51
+  && !r.feature?.properties?.['building:material'] && !r.feature?.properties?.['roof:material']);
+assert.ok(matRec, 'есть обычное здание без OSM-тегов материала');
+manager.selectRecord(matRec);
+const autoFacade52 = matRec.facadeMaterial;
+const autoRoof52 = matRec.roofMaterial;
+assert.ok(materialCatalog.hasMaterial(autoFacade52, 'facade') && materialCatalog.hasMaterial(autoRoof52, 'roof'), 'автоназначение заполнено');
+
+assert.ok(manager.applyFacadeMaterial(matRec, 'facade_brick_dark'));
+assert.equal(matRec.facadeOverride, 'facade_brick_dark', 'фасадное переопределение сохранено');
+assert.equal(matRec.facadeMaterial, 'facade_brick_dark');
+const wall52 = manager.standalone.get(matRec.id);
+const roof52 = wall52.metadata.roofMesh;
+assert.equal(wall52.material, materialCatalog.getMaterial('facade_brick_dark'), 'меш стен получил выбранный материал');
+assert.equal(roof52.material, materialCatalog.getMaterial(autoRoof52), 'кровля не изменилась при выборе фасада');
+assert.equal(matRec.roofOverride, null, 'переопределение кровли не появилось');
+assert.ok(city.tileMeshes.every((m) => !m.metadata.records.includes(matRec)), 'извлечённое здание ушло из обоих бакетов тайла');
+
+assert.ok(manager.applyRoofMaterial(matRec, 'roof_metal'));
+assert.equal(matRec.roofOverride, 'roof_metal');
+assert.equal(matRec.roofMaterial, 'roof_metal');
+assert.equal(roof52.material, materialCatalog.getMaterial('roof_metal'), 'меш крыши получил выбранный материал');
+assert.equal(wall52.material, materialCatalog.getMaterial('facade_brick_dark'), 'фасад не изменился при выборе кровли');
+
+assert.equal(manager.applyFacadeMaterial(matRec, 'no_such_material'), false, 'неизвестный материал отклонён');
+assert.equal(manager.applyFacadeMaterial(matRec, 'roof_metal'), false, 'материал чужого канала отклонён');
+assert.equal(manager.applyRoofMaterial(matRec, 'facade_brick'), false, 'материал чужого канала отклонён (кровля)');
+assert.equal(manager.applyFacadeMaterial(lmk, 'facade_brick'), false, 'лендмарку материал не назначается');
+
+assert.ok(manager.applyRoofMaterial(matRec, null));
+assert.equal(matRec.roofOverride, null, 'кровля вернулась к «Авто»');
+assert.equal(matRec.roofMaterial, resolveAutoChannelMaterial(matRec, 'roof', materialCatalog), 'кровля пересчитана автоматически');
+assert.equal(roof52.material, materialCatalog.getMaterial(matRec.roofMaterial), 'меш кровли обновлён после сброса');
+
+assert.ok(manager.applyFacadeMaterial(matRec, null));
+assert.equal(matRec.facadeOverride, null, 'фасад вернулся к «Авто»');
+assert.equal(matRec.facadeMaterial, resolveAutoChannelMaterial(matRec, 'facade', materialCatalog));
+assert.equal(wall52.material, materialCatalog.getMaterial(matRec.facadeMaterial), 'меш стен обновлён после сброса');
+
+// Смена типа: незафиксированный канал следует правилу, ручной — сохраняется
+assert.ok(manager.applyType(matRec, 'office'));
+assert.equal(matRec.facadeMaterial, 'facade_glass', 'фасад без переопределения получил материал office');
+assert.ok(manager.applyFacadeMaterial(matRec, 'facade_brick_dark'));
+assert.ok(manager.applyRoofMaterial(matRec, 'roof_metal'));
+assert.ok(manager.applyType(matRec, 'apartments'));
+assert.equal(matRec.facadeMaterial, 'facade_brick_dark', 'ручной фасад пережил смену типа');
+assert.equal(matRec.roofMaterial, 'roof_metal', 'ручная кровля пережила смену типа');
+assert.equal(wall52.material, materialCatalog.getMaterial('facade_brick_dark'), 'меш стен сохранил материал');
+assert.equal(roof52.material, materialCatalog.getMaterial('roof_metal'), 'меш крыши сохранил материал');
+assert.ok(manager.dirty.has(matRec.id));
+assert.ok(city.tileMeshes.every((m) => !m.metadata.records.includes(matRec)), 'дублей в тайлах нет');
+console.log('5.2 материалы: выбор фасада/кровли, сброс «Авто», guard, сохранение при смене типа');
 
 // --- 6.1: рисование нового здания ---
 manager.setTool('draw');
@@ -394,6 +470,14 @@ assert.equal(newRec.floors, 3);
 assert.equal(newRec.type, 'retail');
 assert.equal(newRec.category, 'commercial');
 assert.ok(newRec.area > 0 && Number.isFinite(newRec.centroid.x));
+assert.equal(newRec.facadeMaterial, 'facade_panel', 'новое retail-здание получило авто-фасад');
+assert.ok(materialCatalog.hasMaterial(newRec.roofMaterial, 'roof'), 'новое retail-здание получило авто-кровлю из палитры');
+assert.equal(newRec.roofMaterial, resolveAutoChannelMaterial(newRec, 'roof', materialCatalog), 'авто-кровля совпадает с резолвером');
+assert.equal(newRec.facadeOverride, null);
+assert.equal(newRec.roofOverride, null);
+const newWall = manager.standalone.get(newRec.id);
+assert.equal(newWall.material, materialCatalog.getMaterial(newRec.facadeMaterial), 'новое здание текстурировано фасадом');
+assert.equal(newWall.metadata.roofMesh.material, materialCatalog.getMaterial(newRec.roofMaterial), 'новое здание текстурировано кровлей');
 assert.equal(manager._drawPoints.length, 0, 'после завершения контур очищен');
 assert.ok(events.changed > 0, 'колбэк обновления записей вызван');
 
@@ -402,6 +486,12 @@ manager.drawAddPoint(210, 200);
 manager.drawAddPoint(210, 210);
 const newRec2 = manager.drawFinish();
 assert.equal(newRec2.id, 'way/-2', 'второй новый id');
+const newWall2 = manager.standalone.get(newRec2.id);
+assert.ok(materialCatalog.hasMaterial(newRec2.facadeMaterial, 'facade'));
+assert.ok(manager.applyRoofMaterial(newRec2, 'roof_metal'));
+assert.equal(newRec2.roofOverride, 'roof_metal', 'новому зданию доступно переопределение кровли');
+assert.equal(newWall2.metadata.roofMesh.material, materialCatalog.getMaterial('roof_metal'), 'крыша нового здания обновлена');
+assert.equal(newRec2.facadeMaterial, resolveAutoChannelMaterial(newRec2, 'facade', materialCatalog), 'фасад нового здания не затронут');
 manager.setTool('select');
 console.log('6.1 рисование: 2 новых здания (way/-1, way/-2), CCW, отмена и <3 вершин корректны');
 
@@ -527,15 +617,32 @@ pointerAt(sClick, 'down');
 pointerAt(sClick, 'up');
 assert.equal(manager.selected?.id, recP.id, 'клик выделяет здание в edit-режиме');
 
-// Вершины: стандартный pick в позиции маркера попадает в стену, drag всё равно стартует.
+// Вершины: выбираем вершину на дальней стороне, перекрытую стеной с ракурса;
+// стандартный pick попадает в стену, но drag всё равно стартует.
 manager.setTool('vertex');
-const markerP = manager.vertexMarkers[0];
+let markerP = null;
+let sM = null;
+let downPickP = null;
+for (const m of manager.vertexMarkers) {
+  m.computeWorldMatrix(true);
+  const p = toScreenP(m.getAbsolutePosition());
+  if (p.x < 0 || p.x > 1280 || p.y < 0 || p.y > 720) continue;
+  scene.pointerX = p.x;
+  scene.pointerY = p.y;
+  const pk = scene.pick(p.x, p.y);
+  if (pk?.hit && pk.pickedMesh !== m) {
+    markerP = m;
+    sM = p;
+    downPickP = pk;
+    break;
+  }
+}
+assert.ok(markerP, 'нашлась вершина, перекрытая стеной (условие бага)');
+assert.ok(downPickP?.hit, 'стандартный pick в позиции маркера попадает в стену');
 const refP = markerP.metadata.ref;
 const ringP = refP.kind === 'outer' ? recP.polygons[refP.part].outer : recP.polygons[refP.part].holes[refP.hole];
 const beforeP = ringP[refP.index].clone();
-const sM = toScreenP(markerP.getAbsolutePosition());
-const downPickP = pointerAt(sM, 'down');
-assert.notEqual(downPickP.pickedMesh, markerP, 'стандартный pick действительно перекрывается стеной (условие бага)');
+pointerAt(sM, 'down');
 const dragP = markerP.behaviors.find((b) => b.name === 'PointerDrag');
 assert.ok(dragP.dragging, 'drag вершины стартует через прицельный pick менеджера');
 const sM2 = toScreenP(new Vector3(markerP.position.x + 4, 0.4, markerP.position.z));

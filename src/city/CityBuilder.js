@@ -1,6 +1,8 @@
 /**
  * Оркестратор постройки города из OSM-данных (design D3/D8/D9).
- * Здания сливаются в тайлы ~1 км; picking — через карту faceId -> запись.
+ * Здания сливаются в тайлы ~1 км и группируются по материальным бакетам:
+ * стены — по (тайл, facadeMaterial), крыши — по (тайл, roofMaterial).
+ * Picking — через карту faceId -> запись.
  * Сборка chunked: каждый тайл уступает поток, чтобы лоадер рисовал прогресс.
  */
 import {
@@ -14,13 +16,19 @@ import { WaterLayer } from './WaterLayer.js';
 import { StreetLights } from './StreetLights.js';
 import { Vegetation } from './Vegetation.js';
 import { FootprintIndex } from './FootprintIndex.js';
+import { resolveAllBuildingMaterials } from './materialResolver.js';
 
 const TILE_SIZE = 1000;
+
+function sanitizeKey(key) {
+  return String(key).replace(/[^a-z0-9_]+/gi, '_');
+}
 
 export class CityBuilder {
   constructor(scene, data) {
     this.scene = scene;
-    this.data = data; // { records, projection }
+    this.data = data; // { records, projection, materialCatalog? }
+    this.materialCatalog = data.materialCatalog || null;
     this.layers = {
       roads: new TransformNode('layer_roads', scene),
       buildings: new TransformNode('layer_buildings', scene),
@@ -35,27 +43,37 @@ export class CityBuilder {
 
   async build(onProgress) {
     const { records, projection } = this.data;
+    if (this.materialCatalog) resolveAllBuildingMaterials(records, this.materialCatalog);
 
     this._createGround(projection);
 
-    const factory = new BuildingFactory(this.scene, this.layers.buildings);
+    const factory = new BuildingFactory(this.scene, this.layers.buildings, this.materialCatalog);
     this.factory = factory;
 
     // Лендмарки строятся отдельными детальными моделями, не тайлами.
     const landmarkRecords = records.filter((r) => LANDMARK_MODELS[r.id]);
     const regularRecords = records.filter((r) => !LANDMARK_MODELS[r.id]);
 
-    // Группировка: тайл -> категория -> записи
+    // Группировка: тайл -> стены/крыши -> материальный бакет -> записи
     const tiles = new Map();
     for (const r of regularRecords) {
       const tx = Math.floor(r.centroid.x / TILE_SIZE);
       const tz = Math.floor(r.centroid.z / TILE_SIZE);
       const key = `${tx}|${tz}`;
-      let byCat = tiles.get(key);
-      if (!byCat) { byCat = new Map(); tiles.set(key, byCat); }
-      let list = byCat.get(r.category);
-      if (!list) { list = []; byCat.set(r.category, list); }
-      list.push(r);
+      let tile = tiles.get(key);
+      if (!tile) {
+        tile = { walls: new Map(), roofs: new Map() };
+        tiles.set(key, tile);
+      }
+      const wallKey = factory.facadeMaterialKey(r);
+      let wallList = tile.walls.get(wallKey);
+      if (!wallList) { wallList = []; tile.walls.set(wallKey, wallList); }
+      wallList.push(r);
+
+      const roofKey = factory.roofMaterialKey(r);
+      let roofList = tile.roofs.get(roofKey);
+      if (!roofList) { roofList = []; tile.roofs.set(roofKey, roofList); }
+      roofList.push(r);
     }
 
     const tileKeys = [...tiles.keys()];
@@ -107,6 +125,7 @@ export class CityBuilder {
       footprintIndex: index,
       vegetation,
       factory,
+      materialCatalog: this.materialCatalog,
       roadNetwork,
       waterLayer: this.waterLayer || null,
       streetLights: this.streetLights || null,
@@ -116,14 +135,21 @@ export class CityBuilder {
     };
   }
 
-  _buildTile(factory, byCat, key) {
-    for (const [cat, recs] of byCat) {
-      this._mergeCategory(factory, cat, recs, `tile_${key}_${cat}`);
+  _buildTile(factory, tile, key) {
+    for (const [matKey, recs] of tile.walls) {
+      const name = `tile_${key}_wall_${sanitizeKey(matKey)}`;
+      this._mergeBucket(factory, recs, name, factory.materialForKey(matKey), 'wall');
+    }
+    for (const [matKey, recs] of tile.roofs) {
+      const name = `tile_${key}_roof_${sanitizeKey(matKey)}`;
+      this._mergeBucket(factory, recs, name, factory.materialForKey(matKey), 'roof');
     }
   }
 
-  _mergeCategory(factory, cat, recs, name) {
-    const meshes = recs.map((r) => factory.createBuildingMesh(r));
+  _mergeBucket(factory, recs, name, material, part) {
+    const meshes = recs.map((r) => (
+      part === 'roof' ? factory.createRoofMesh(r) : factory.createWallMesh(r)
+    ));
 
     // Карта диапазонов треугольников: faceId -> запись здания.
     // MergeMeshes сохраняет порядок исходных мешей.
@@ -137,9 +163,9 @@ export class CityBuilder {
     const merged = Mesh.MergeMeshes(meshes, true, true, undefined, false, false);
     if (!merged) return null;
     merged.name = name;
-    merged.material = factory.materials[cat] || factory.materials.other;
+    merged.material = material;
     merged.parent = this.layers.buildings;
-    merged.metadata = { buildingTile: true, starts, records: recs };
+    merged.metadata = { buildingTile: true, part, starts, records: recs };
     merged.receiveShadows = true;
     merged.doNotSyncBoundingInfo = true;
     merged.freezeWorldMatrix();
@@ -148,32 +174,33 @@ export class CityBuilder {
   }
 
   /**
-   * Пересобирает тайл без исключённых записей (извлечение здания для правок).
-   * Все записи одного тайла-меша принадлежат одной категории.
-   * Возвращает новый тайл-меш или null, если записей не осталось.
+   * Пересобирает один бакет без исключённых записей (извлечение здания).
+   * Возвращает новый меш или null, если записей не осталось.
    */
   rebuildTileWithout(tileMesh, excludeIds) {
     const exclude = excludeIds instanceof Set ? excludeIds : new Set(excludeIds);
     const remaining = tileMesh.metadata.records.filter((r) => !exclude.has(r.id));
     const name = tileMesh.name;
+    const material = tileMesh.material;
+    const part = tileMesh.metadata.part || 'wall';
     const idx = this.tileMeshes.indexOf(tileMesh);
     if (idx >= 0) this.tileMeshes.splice(idx, 1);
     tileMesh.dispose();
     if (remaining.length === 0) return null;
-    return this._mergeCategory(this.factory, remaining[0].category, remaining, name);
+    return this._mergeBucket(this.factory, remaining, name, material, part);
   }
 
   /**
-   * Извлекает запись для редактирования: тайл пересобирается без неё,
-   * создаётся отдельный меш с metadata.editable. Лендмарк уже отдельный —
-   * возвращается его детальная модель.
+   * Извлекает запись для редактирования: запись удаляется из всех бакетов
+   * (стены и крыша), создаётся отдельный меш стен с дочерней крышей.
+   * Лендмарк уже отдельный — возвращается его детальная модель.
    */
   detachRecord(record) {
     if (LANDMARK_MODELS[record.id]) {
       return this.landmarkMeshes.find((m) => m.metadata.record.id === record.id) || null;
     }
-    const tile = this.tileMeshes.find((m) => m.metadata.records.includes(record));
-    if (tile) this.rebuildTileWithout(tile, [record.id]);
+    const buckets = this.tileMeshes.filter((m) => m.metadata.records.includes(record));
+    for (const bucket of buckets) this.rebuildTileWithout(bucket, [record.id]);
     const mesh = this.factory.createEditableMesh(record);
     mesh.parent = this.layers.buildings;
     return mesh;

@@ -7,6 +7,7 @@
 import { Color3, Vector3, Matrix, Plane, GizmoManager, MeshBuilder, StandardMaterial, PointerDragBehavior, PointerEventTypes } from '@babylonjs/core';
 import { LANDMARK_MODELS } from '../city/landmarks/models.js';
 import { recomputeGeometry, categorize, buildingDescription } from '../data/buildingModel.js';
+import { resolveBuildingMaterials } from '../city/materialResolver.js';
 import { signedArea, isSimpleRing } from './ringUtils.js';
 import { exportBuildings } from './geojsonExport.js';
 
@@ -33,6 +34,7 @@ export class MapEditorManager {
     this.cameraCtl = cameraController;
     this.canvas = cameraController.canvas;
     this.factory = city.factory;
+    this.catalog = city.materialCatalog || null;
     this.picker = deps.picker || null;
     this.markers = deps.markers || null;
     /** @type {EditorCallbacks} */
@@ -292,9 +294,20 @@ export class MapEditorManager {
       houseNumber: null,
       address: null,
       layer: 'buildings',
+      facadeMaterial: null,
+      roofMaterial: null,
+      facadeOverride: null,
+      roofOverride: null,
+      recognizedRoofMaterial: null,
+      recognizedRoofConfidence: 0,
+      recognizedRoofColor: null,
+      recognizedFacadeMaterial: null,
+      recognizedFacadeConfidence: 0,
+      recognizedFacadeBasis: null,
     };
     record.description = buildingDescription(record);
     recomputeGeometry(record);
+    resolveBuildingMaterials(record, this.catalog);
     this.city.allObjects.push(record);
     const mesh = this.factory.createEditableMesh(record);
     mesh.parent = this.city.layers.buildings;
@@ -587,9 +600,48 @@ export class MapEditorManager {
     record.type = String(type);
     record.category = categorize(record.type, record.name);
     record.description = buildingDescription(record);
-    if (!this.isLandmark(record)) this._rebuildStandalone(record);
+    if (!this.isLandmark(record)) {
+      resolveBuildingMaterials(record, this.catalog);
+      this._ensureStandalone(record);
+      this._applyRecordMaterials(record);
+    }
     this._markDirty(record);
     return true;
+  }
+
+  /**
+   * Обновляет материалы стен и крыши у standalone-меша без перестройки геометрии.
+   */
+  _applyRecordMaterials(record) {
+    const wall = this.standalone.get(record.id);
+    if (!wall || this.isLandmark(record)) return;
+    wall.material = this.factory.getFacadeMaterial(record);
+    const roof = wall.metadata?.roofMesh
+      || wall.getChildMeshes?.().find((m) => m.metadata?.part === 'roof');
+    if (roof) roof.material = this.factory.getRoofMaterial(record);
+  }
+
+  _applyMaterial(record, channel, materialId) {
+    if (!record || this.isLandmark(record)) return false;
+    let id = materialId == null || materialId === '' || materialId === 'auto' ? null : String(materialId);
+    if (id) {
+      if (!this.catalog || !this.catalog.hasMaterial(id, channel)) return false;
+    }
+    const overrideKey = channel === 'facade' ? 'facadeOverride' : 'roofOverride';
+    record[overrideKey] = id;
+    resolveBuildingMaterials(record, this.catalog);
+    this._ensureStandalone(record);
+    this._applyRecordMaterials(record);
+    this._markDirty(record);
+    return true;
+  }
+
+  applyFacadeMaterial(record, materialId) {
+    return this._applyMaterial(record, 'facade', materialId);
+  }
+
+  applyRoofMaterial(record, materialId) {
+    return this._applyMaterial(record, 'roof', materialId);
   }
 
   applyName(record, name) {
@@ -604,7 +656,7 @@ export class MapEditorManager {
    * Полный обновлённый FeatureCollection (бросает исключение при невалидной записи).
    */
   exportGeoJSON() {
-    return exportBuildings(this.city.allObjects, this.city.projection, this.dirty);
+    return exportBuildings(this.city.allObjects, this.city.projection, this.dirty, this.catalog);
   }
 
   _markDirty(record) {
