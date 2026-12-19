@@ -5,13 +5,17 @@
 import { Vector3 } from '@babylonjs/core';
 import { SceneManager } from './core/SceneManager.js';
 import {
-  loadCityData, loadOptionalGeoJSON, loadRoofRecognition, loadFacadeRecognition, loadTerrainData,
-  ROADS_URL, WATER_URL, ROOFS_URL, FACADES_URL, TERRAIN_URL,
+  loadCityData, loadOptionalGeoJSON, loadRoofRecognition, loadFacadeRecognition,
+  loadSeriesRecognition, loadTerrainData,
+  ROADS_URL, WATER_URL, ROOFS_URL, FACADES_URL, SERIES_URL, TERRAIN_URL,
 } from './data/OsmLoader.js';
-import { applyRoofRecognition, applyFacadeRecognition } from './data/buildingModel.js';
+import { applyRoofRecognition, applyFacadeRecognition, applySeriesRecognition } from './data/buildingModel.js';
 import { derivePoi } from './data/landmarks.js';
 import { CityBuilder } from './city/CityBuilder.js';
 import { MaterialCatalog } from './city/MaterialCatalog.js';
+import { registerSeriesMaterials } from './city/seriesMaterials.js';
+import { getSeriesDetailsMode } from './city/series/seriesSettings.js';
+import { OmskBuildingMaterialPool } from '../scripts/OmskBuildingMaterialPool.ts';
 import { DayNightCycle } from './environment/DayNightCycle.js';
 import { CameraController } from './interaction/CameraController.js';
 import { Picker } from './interaction/Picker.js';
@@ -34,19 +38,29 @@ async function bootstrap() {
 
     // 2. Данные: реальная выгрузка OSM (дороги/вода опциональны)
     loaderText.textContent = 'Загрузка данных Омска…';
-    const [cityData, roads, water, roofRecognition, facadeRecognition, terrainData] = await Promise.all([
+    const [cityData, roads, water, roofRecognition, facadeRecognition, seriesRecognition, terrainData] = await Promise.all([
       loadCityData(),
       loadOptionalGeoJSON(ROADS_URL),
       loadOptionalGeoJSON(WATER_URL),
       loadRoofRecognition(ROOFS_URL),
       loadFacadeRecognition(FACADES_URL),
+      loadSeriesRecognition(SERIES_URL),
       loadTerrainData(TERRAIN_URL),
     ]);
     if (roofRecognition) applyRoofRecognition(cityData.records, roofRecognition);
     if (facadeRecognition) applyFacadeRecognition(cityData.records, facadeRecognition);
+    if (seriesRecognition) applySeriesRecognition(cityData.records, seriesRecognition);
     loaderText.textContent = 'Загрузка текстур…';
     const materialCatalog = await MaterialCatalog.load(scene);
-    const data = { ...cityData, roads, water, materialCatalog, terrain: terrainData };
+    // Серийные фасады Омска: пул текстур /textures/omsk/<base>/ + скрытые материалы каталога.
+    const seriesDetails = getSeriesDetailsMode(window.location.search);
+    const seriesPool = new OmskBuildingMaterialPool(scene, '/textures/omsk', {
+      wallVariant: seriesDetails === 'off' ? 'windowed' : 'plain',
+    });
+    registerSeriesMaterials(materialCatalog, seriesPool);
+    const data = {
+      ...cityData, roads, water, materialCatalog, seriesPool, seriesDetails, terrain: terrainData,
+    };
 
     // 3. Постройка города (chunked, с прогрессом)
     const cityBuilder = new CityBuilder(scene, data);
@@ -65,6 +79,7 @@ async function bootstrap() {
     // 7. Камера: пресеты на реальные места
     const theater = poi.find((r) => r.name === 'Омский государственный академический театр драмы');
     const cameraController = new CameraController(scene, canvas, city.center, {
+      city,
       streetTarget: theater
         ? new Vector3(theater.centroid.x, (Number(theater.baseElevation) || 0) + 10, theater.centroid.z)
         : city.center,
@@ -73,9 +88,13 @@ async function bootstrap() {
 
     // 7a. Освещение: небо/IBL/солнце/CSM/туман/пост-обработка после создания камеры
     // и до заморозки материалов на шаге 10.
+    // ВРЕМЕННО: облегчённое освещение (без CSM-теней, ReflectionProbe/IBL, SkyMaterial,
+    // пост-обработки и тумана) для восстановления FPS после утяжеления геометрии.
+    // Для возврата фотореалистичного света заменить quality на 'balanced' или 'high'.
     const dayNight = new DayNightCycle(scene, city, {
       camera: cameraController.camera,
       preset: 'brightSunnyDay',
+      quality: 'performance',
     });
     dayNight.init();
     sceneManager.pipeline = dayNight.lighting?.pipeline || null;
@@ -149,10 +168,15 @@ async function bootstrap() {
 
     // 10. Логарифмический depth на всех материалах: городской масштаб (~10 км)
     // с обычным буфером даёт z-fighting между землёй, водой и дорогами.
+    // Небо и фонари меняют цвет при смене дня/ночи — их оставляем размороженными,
+    // иначе frozen-материал с UBO не обновляет параметры.
+    const dynamicMaterials = new Set(
+      [dayNight.lighting?.skyMaterial, scene.getMaterialByName('mat_lamp')].filter(Boolean)
+    );
     scene.materials.forEach((m) => {
       m.unfreeze();
       m.useLogarithmicDepth = true;
-      m.freeze();
+      if (!dynamicMaterials.has(m)) m.freeze();
     });
 
     // 11. Рендер-цикл

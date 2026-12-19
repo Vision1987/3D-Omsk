@@ -17,6 +17,8 @@ import { Picker } from '../src/interaction/Picker.js';
 import { MapEditorManager } from '../src/edit/MapEditorManager.js';
 import { signedArea } from '../src/edit/ringUtils.js';
 import { CameraController } from '../src/interaction/CameraController.js';
+import { OmskBuildingMaterialPool } from '../scripts/OmskBuildingMaterialPool.ts';
+import { registerSeriesMaterials } from '../src/city/seriesMaterials.js';
 
 const geojson = JSON.parse(
   readFileSync(new URL('../public/data/omsk_buildings.geojson', import.meta.url), 'utf8')
@@ -694,6 +696,73 @@ assert.equal(manager._drawPoints.length, 1, 'клик по пустой земл
 manager.drawCancel();
 manager.setTool('select');
 console.log('10 поток указателя: выбор, drag вершин (pick перекрыт стеной), гизмо, рисование — работают');
+
+// --- 11: серийное здание с деталями в Edit Mode ---
+const engine2 = new NullEngine();
+const scene2 = new Scene(engine2);
+const catalog2 = await MaterialCatalog.load(scene2, {
+  manifest,
+  createTexture: async () => new Texture(null, scene2, false, true),
+});
+const pool2 = new OmskBuildingMaterialPool(scene2, '/textures/omsk', {
+  textureFactory: (url, sc) => new Texture(null, sc, false, true),
+});
+registerSeriesMaterials(catalog2, pool2);
+const projection2 = {
+  bounds: { minX: -100, maxX: 100, minZ: -100, maxZ: 100 },
+  center: { x: 0, z: 0 },
+  extent: { width: 200, depth: 200 },
+};
+const vv = (x, z) => new Vector3(x, 0, z);
+const seriesRec = {
+  id: 'way/950001', osmId: 'way/950001', type: 'apartments', category: 'residential',
+  floors: 5, height: 15, area: 400, centroid: new Vector3(0, 0, 0),
+  polygons: [{ outer: [vv(-10, -5), vv(10, -5), vv(10, 5), vv(-10, 5)], holes: [] }],
+  feature: {
+    type: 'Feature',
+    properties: { '@id': 'way/950001', building: 'apartments', 'building:levels': '5', 'design:ref': '1-447С-33' },
+    geometry: null,
+  },
+  facadeMaterial: null, roofMaterial: null, facadeOverride: null, roofOverride: null,
+  recognizedFacadeMaterial: null, recognizedRoofMaterial: null, baseElevation: 0,
+};
+const city2 = await new CityBuilder(scene2, {
+  records: [seriesRec], projection: projection2, materialCatalog: catalog2,
+  seriesPool: pool2, seriesDetails: 'full',
+}).build();
+const picker2 = new Picker(scene2, city2, {});
+const detailBuckets2 = city2.tileMeshes.filter((m) => m.metadata.part === 'seriesDetail');
+assert.ok(detailBuckets2.length >= 2, 'у серийного дома есть батчи деталей');
+assert.equal(picker2.resolvePick({
+  hit: true, pickedMesh: detailBuckets2[0], faceId: detailBuckets2[0].metadata.starts[0],
+}).id, seriesRec.id, 'picking детали тайла разрешает запись');
+
+const manager2 = new MapEditorManager(scene2, city2, { canvas: fakeCanvas }, { picker: picker2 });
+manager2.enterEdit();
+manager2.selectRecord(seriesRec);
+assert.ok(manager2.setTool('vertex'), 'инструмент вершин доступен серийному дому');
+const editRoot2 = manager2.standalone.get(seriesRec.id);
+assert.ok(editRoot2?.metadata?.editable, 'серийный дом извлечён в редактируемый меш');
+assert.ok((editRoot2.metadata.detailMeshes || []).length >= 2, 'редактируемый меш содержит детали');
+assert.ok(city2.tileMeshes.every((m) => !m.metadata.records.includes(seriesRec)), 'в тайлах не осталось дублей');
+const editDetail2 = editRoot2.metadata.detailMeshes[0];
+assert.equal(picker2.resolvePick({ hit: true, pickedMesh: editDetail2, faceId: 0 }).id, seriesRec.id,
+  'picking детали редактируемого дома');
+
+const oldRoot2 = editRoot2;
+const rootTrisBefore = oldRoot2.getTotalIndices() / 3;
+assert.ok(manager2.applyHeight(seriesRec, 18), 'смена высоты серийного дома');
+assert.equal(seriesRec.height, 18);
+assert.equal(seriesRec.floors, 6);
+const newRoot2 = manager2.standalone.get(seriesRec.id);
+assert.ok(newRoot2 && newRoot2 !== oldRoot2 && oldRoot2.isDisposed(), 'редактируемый меш пересобран');
+assert.ok(newRoot2.metadata.detailMeshes?.length >= 2, 'детали сохранились после смены высоты');
+assert.ok(newRoot2.getTotalIndices() / 3 !== rootTrisBefore || newRoot2.metadata.detailMeshes.length > 0);
+assert.equal(picker2.resolvePick({ hit: true, pickedMesh: newRoot2.metadata.detailMeshes[0], faceId: 0 }).id,
+  seriesRec.id, 'picking детали после перестройки');
+manager2.exitEdit();
+engine2.dispose();
+console.log('11 серийный дом с деталями: извлечение, picking деталей, смена высоты с пересборкой деталей — OK');
 
 engine.dispose();
 console.log('OK: режим редактирования прошёл headless-проверку');

@@ -16,12 +16,30 @@ import { Skybox } from './Skybox.js';
 export const DEFAULT_OMSK_LAT = 54.98;
 export const DEFAULT_OMSK_LON = 73.37;
 
-/** Пресеты качества: карта теней, каскады, SSAO, MSAA, размер probe. */
+/**
+ * Пресеты качества: карта теней, каскады, SSAO, MSAA, размер probe и
+ * переключатели тяжёлых частей photoreal-lighting.
+ */
 export const QUALITY_PRESETS = {
-  high: { shadowMapSize: 2048, numCascades: 3, ssao: true, msaa: 4, probeSize: 256, bloom: true, filter: 'pcf' },
+  high: {
+    shadowMapSize: 2048, numCascades: 3, ssao: true, msaa: 4, probeSize: 256, bloom: true, filter: 'pcf',
+    shadows: true, ibl: true, skyMaterial: true, postProcessing: true, fog: true,
+  },
   // Рабочий пресет по умолчанию: без SSAO2/bloom/MSAA и с облегчёнными CSM-тенями.
-  balanced: { shadowMapSize: 1024, numCascades: 2, ssao: false, msaa: 1, probeSize: 128, bloom: false, filter: 'pcf' },
-  low: { shadowMapSize: 512, numCascades: 2, ssao: false, msaa: 1, probeSize: 128, bloom: false, filter: 'pcf' },
+  balanced: {
+    shadowMapSize: 1024, numCascades: 2, ssao: false, msaa: 1, probeSize: 128, bloom: false, filter: 'pcf',
+    shadows: true, ibl: true, skyMaterial: true, postProcessing: true, fog: true,
+  },
+  low: {
+    shadowMapSize: 512, numCascades: 2, ssao: false, msaa: 1, probeSize: 128, bloom: false, filter: 'pcf',
+    shadows: true, ibl: true, skyMaterial: true, postProcessing: true, fog: true,
+  },
+  // Временно облегчённое освещение: только солнце + hemi + простой градиент неба.
+  // Отключены CSM/тени, ReflectionProbe/IBL, SkyMaterial, пост-обработка и туман.
+  performance: {
+    shadowMapSize: 0, numCascades: 0, ssao: false, msaa: 1, probeSize: 0, bloom: false, filter: 'none',
+    shadows: false, ibl: false, skyMaterial: false, postProcessing: false, fog: false,
+  },
 };
 
 const RAD = Math.PI / 180;
@@ -170,7 +188,7 @@ export class LightingManager {
 
   _initSky() {
     const scene = this.scene;
-    if (!this.forceSkyFallback) {
+    if (!this.forceSkyFallback && this.config.skyMaterial !== false) {
       try {
         const mesh = MeshBuilder.CreateSphere('lighting_sky', { diameter: 18000, segments: 32 }, scene);
         mesh.infiniteDistance = true;
@@ -205,6 +223,13 @@ export class LightingManager {
   }
 
   _initEnvironmentProbe() {
+    if (this.config.ibl === false || !(this.config.probeSize > 0)) {
+      this.environmentProbe = null;
+      this.environmentTexture = null;
+      this.scene.environmentTexture = null;
+      this.scene.environmentIntensity = 0;
+      return;
+    }
     try {
       const probe = new ReflectionProbe('lighting_skyProbe', this.config.probeSize, this.scene, false);
       probe.renderList = [this.skyMesh];
@@ -221,6 +246,20 @@ export class LightingManager {
   }
 
   _initShadowGenerator() {
+    if (this.config.shadows === false || !(this.config.shadowMapSize > 0)) {
+      this.shadowGenerator = null;
+      this.isCascadedShadows = false;
+      this.shadowConfig = {
+        numCascades: 0,
+        lambda: 0,
+        shadowMaxZ: 0,
+        stabilizeCascades: false,
+        filter: 'none',
+        mapSize: 0,
+        disabled: true,
+      };
+      return;
+    }
     const mapSize = this.config.shadowMapSize;
     const canCascade = CascadedShadowGenerator.IsSupported;
     this.shadowConfig = {
@@ -276,6 +315,12 @@ export class LightingManager {
 
   _initFog() {
     const scene = this.scene;
+    if (this.config.fog === false) {
+      scene.fogEnabled = false;
+      scene.fogMode = Scene.FOGMODE_NONE;
+      scene.fogDensity = 0;
+      return;
+    }
     scene.fogMode = Scene.FOGMODE_EXP2;
     scene.fogDensity = 0.00016;
     scene.fogColor = new Color3(0.58, 0.72, 0.92);
@@ -285,6 +330,11 @@ export class LightingManager {
   _initPostProcessing() {
     const scene = this.scene;
     const engine = scene.getEngine();
+    if (this.config.postProcessing === false) {
+      this.pipeline = null;
+      this.ssaoPipeline = null;
+      return;
+    }
     try {
       const pipeline = new DefaultRenderingPipeline(
         'lighting-default', true, scene, this.camera ? [this.camera] : undefined
@@ -368,7 +418,9 @@ export class LightingManager {
       this.sunLight.diffuse.copyFrom(sunColor);
       this.sunLight.specular.copyFrom(sunColor);
       this.sunLight.intensity = intensity;
-      this.sunLight.setEnabled(intensity > 0.001);
+      // Источник не отключаем: смена набора источников меняет defines шейдеров,
+      // а замороженные материалы не пересобираются и ломаются при возврате дня.
+      if (!this.sunLight.isEnabled()) this.sunLight.setEnabled(true);
     }
 
     if (this.hemiLight) {
@@ -379,6 +431,7 @@ export class LightingManager {
     }
 
     if (this.skyMaterial) {
+      this._ensureDynamicMaterial(this.skyMaterial);
       if (this.skyFallback) {
         this.skyMaterial.emissiveColor.copyFrom(horizon);
       } else {
@@ -392,12 +445,22 @@ export class LightingManager {
       }
     }
 
-    this.scene.environmentIntensity = 0.05 + 0.55 * daylight;
-    this.scene.fogMode = Scene.FOGMODE_EXP2;
-    this.scene.fogEnabled = true;
-    this.scene.fogColor.copyFrom(horizon);
     this.scene.clearColor = new Color4(horizon.r, horizon.g, horizon.b, 1);
-    this.scene.fogDensity = 0.00014 + 0.00004 * (1 - daylight);
+    if (this.config.ibl !== false && this.environmentTexture) {
+      this.scene.environmentIntensity = 0.05 + 0.55 * daylight;
+    } else {
+      this.scene.environmentIntensity = 0;
+    }
+    if (this.config.fog !== false) {
+      this.scene.fogMode = Scene.FOGMODE_EXP2;
+      this.scene.fogEnabled = true;
+      this.scene.fogColor.copyFrom(horizon);
+      this.scene.fogDensity = 0.00014 + 0.00004 * (1 - daylight);
+    } else {
+      this.scene.fogEnabled = false;
+      this.scene.fogMode = Scene.FOGMODE_NONE;
+      this.scene.fogDensity = 0;
+    }
 
     this._setLamps(night);
 
@@ -442,8 +505,9 @@ export class LightingManager {
       const result = this.updateSunPosition(new Date(Date.UTC(2026, 5, 21, 7, 10, 0)), this.lat, this.lon);
       // Яркий солнечный день: усиливаем солнце и чистим небо, полностью убираем туман.
       if (this.sunLight) this.sunLight.intensity = result.intensity * 1.2;
-      this.scene.environmentIntensity = 0.65;
+      this.scene.environmentIntensity = (this.config.ibl !== false && this.environmentTexture) ? 0.65 : 0;
       if (this.skyMaterial) {
+        this._ensureDynamicMaterial(this.skyMaterial);
         if (!this.skyFallback) {
           this.skyMaterial.turbidity = 4;
           this.skyMaterial.rayleigh = 2.2;
@@ -484,26 +548,63 @@ export class LightingManager {
   /** Изменить пресет качества на лету (без пересоздания геометрии). */
   setQuality(quality) {
     if (!QUALITY_PRESETS[quality]) return false;
+    const prev = this.config;
     this.quality = quality;
     this.config = { ...QUALITY_PRESETS[quality] };
-    if (this.shadowGenerator) {
+    if (this.config.shadows === false && this.shadowGenerator) {
+      this.shadowGenerator.dispose?.();
+      this.shadowGenerator = null;
+      this.isCascadedShadows = false;
+      this.shadowConfig = {
+        numCascades: 0, lambda: 0, shadowMaxZ: 0,
+        stabilizeCascades: false, filter: 'none', mapSize: 0, disabled: true,
+      };
+    } else if (this.shadowGenerator && prev.shadows !== false && this.config.shadows !== false) {
       try { this.shadowGenerator.numCascades = this.config.numCascades; } catch { /* ignore */ }
+    }
+    if (this.config.ibl === false) {
+      this.environmentProbe?.dispose?.();
+      this.environmentProbe = null;
+      if (this.scene.environmentTexture === this.environmentTexture) this.scene.environmentTexture = null;
+      this.environmentTexture = null;
+      this.scene.environmentIntensity = 0;
     }
     if (!this.config.ssao && this.ssaoPipeline) {
       this.ssaoPipeline.dispose?.();
       this.ssaoPipeline = null;
     }
+    if (this.config.postProcessing === false && this.pipeline) {
+      this.pipeline.dispose?.();
+      this.pipeline = null;
+    }
     if (this.pipeline) {
       this.pipeline.bloomEnabled = this.config.bloom;
       if (this.config.msaa <= 1) this.pipeline.samples = 1;
     }
+    if (this.config.fog === false) {
+      this.scene.fogEnabled = false;
+      this.scene.fogMode = Scene.FOGMODE_NONE;
+      this.scene.fogDensity = 0;
+    }
     return true;
+  }
+
+  /**
+   * Динамически меняемые материалы (небо, фонари) нельзя держать замороженными:
+   * frozen-материал с UBO пропускает обновление цветов при bindForSubMesh.
+   */
+  _ensureDynamicMaterial(material) {
+    if (!material) return;
+    if (material.isFrozen && typeof material.unfreeze === 'function') {
+      material.unfreeze();
+    }
   }
 
   /** Эмиссия фонарей: 0 днём, 1 ночью. */
   _setLamps(k) {
     const lampMat = this.scene.getMaterialByName('mat_lamp');
     if (lampMat) {
+      this._ensureDynamicMaterial(lampMat);
       lampMat.emissiveColor = new Color3(0.2 + 0.8 * k, 0.2 + 0.65 * k, 0.18 + 0.32 * k);
     }
   }

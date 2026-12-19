@@ -154,7 +154,7 @@ assert.ok(city.tileMeshes.every((m) => m.isEnabled()));
 console.log('слои: переключение работает');
 
 // 3.6: камера городского масштаба (fake canvas для attachControl)
-const { CameraController } = await import('../src/interaction/CameraController.js');
+const { CameraController, computeInitialCameraPose, INITIAL_CAMERA_ALTITUDE } = await import('../src/interaction/CameraController.js');
 engine.setSize(1280, 720);
 const fakeCanvas = {
   addEventListener() {}, removeEventListener() {},
@@ -163,10 +163,55 @@ const fakeCanvas = {
   style: {}, focus() {}, setPointerCapture() {}, releasePointerCapture() {},
   ownerDocument: { addEventListener() {}, removeEventListener() {} },
 };
-const camCtl = new CameraController(scene, fakeCanvas, city.center, { streetTarget: theaterRec.centroid });
+let spawnSeed = 12345;
+const spawnRandom = () => {
+  spawnSeed = (spawnSeed * 16807) % 2147483647;
+  return spawnSeed / 2147483647;
+};
+const camCtl = new CameraController(scene, fakeCanvas, city.center, {
+  city,
+  streetTarget: theaterRec.centroid,
+  random: spawnRandom,
+});
 scene.activeCamera = camCtl.camera;
 assert.equal(camCtl.camera.maxZ, 20000);
 assert.equal(camCtl.camera.upperRadiusLimit, 15000);
+// Стартовая камера: 50 м над землёй в произвольной точке над городом, а не в 12 км.
+const initialCamPos = camCtl.camera.position.clone();
+const initialGround = city.terrainData
+  ? city.terrainData.getElevationAt(initialCamPos.x, initialCamPos.z)
+  : 0;
+assert.ok(
+  Math.abs((initialCamPos.y - initialGround) - INITIAL_CAMERA_ALTITUDE) < 0.1,
+  `стартовая высота камеры ${INITIAL_CAMERA_ALTITUDE} м над землёй (${(initialCamPos.y - initialGround).toFixed(2)})`
+);
+assert.ok(
+  initialCamPos.x >= city.bounds.minX && initialCamPos.x <= city.bounds.maxX
+  && initialCamPos.z >= city.bounds.minZ && initialCamPos.z <= city.bounds.maxZ,
+  'стартовая точка камеры над городом (в границах)'
+);
+assert.equal(city.footprintIndex.contains(initialCamPos.x, initialCamPos.z), false, 'стартовая точка вне контура зданий');
+assert.ok(camCtl.camera.radius < 500, `стартовая камера рядом со сценой (radius=${camCtl.camera.radius.toFixed(1)} м)`);
+
+// Чистая функция позы соблюдает высоту 50 м и на негоризонтальном рельефе.
+const slopeTerrain = { getElevationAt: (x, z) => 100 + x * 0.02 + z * 0.03 };
+const slopePose = computeInitialCameraPose({
+  city: {
+    allObjects: [{ centroid: { x: 120, z: -80 } }],
+    bounds: { minX: -1000, maxX: 1000, minZ: -1000, maxZ: 1000 },
+    terrainData: slopeTerrain,
+    footprintIndex: { contains: () => false },
+  },
+  center: new Vector3(0, 0, 0),
+  random: () => 0.5,
+});
+assert.ok(
+  Math.abs(slopePose.position.y - slopeTerrain.getElevationAt(slopePose.position.x, slopePose.position.z) - INITIAL_CAMERA_ALTITUDE) < 1e-6,
+  'поза камеры: ровно 50 м над рельефом в точке появления'
+);
+assert.ok(slopePose.beta > 0.15 && slopePose.beta < Math.PI / 2.1, 'поза камеры: beta в допустимых пределах');
+assert.ok(slopePose.radius > 20 && slopePose.radius < 500, 'поза камеры: радиус городского масштаба');
+console.log(`стартовая камера: ${INITIAL_CAMERA_ALTITUDE} м над землёй, radius ${camCtl.camera.radius.toFixed(1)} м`);
 
 camCtl.applyPreset('overview');
 camCtl.camera.alpha = -Math.PI / 2;

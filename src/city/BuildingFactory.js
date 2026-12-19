@@ -4,9 +4,15 @@
  * с планарными UV; материалы берутся из MaterialCatalog с цветным fallback.
  */
 import {
-  MeshBuilder, StandardMaterial, Color3, Vector3, Mesh, VertexData,
+  MeshBuilder, StandardMaterial, Color3, Vector3, Vector2, Mesh, VertexData,
 } from '@babylonjs/core';
 import earcut from 'earcut';
+import { isPitchedRoofRecord, computeHipRoofSpec } from './roofShape.js';
+import { resolveSeriesForRecord } from './materialResolver.js';
+import { resolveSeriesTemplate } from './series/seriesTemplates.js';
+import { simplifyRingXZ, canonicalRingXZ } from './series/facadeLayout.js';
+import { prepareSeriesFeature, buildFeatureWallData } from '../../scripts/LocalBuildingFeature.ts';
+import { buildSeriesDetailMeshes } from './series/SeriesDetailBuilder.js';
 
 function samePoint(a, b) {
   return Math.abs(a.x - b.x) < 1e-9 && Math.abs(a.z - b.z) < 1e-9;
@@ -46,30 +52,6 @@ function pushVertex(target, x, y, z, nx, ny, nz, u, v) {
   return target.positions.length / 3 - 1;
 }
 
-const PITCHED_TILE_ROOFS = new Set([
-  'roof_tiles', 'roof_tiles_dark', 'roof_tiles_red', 'roof_tiles_terracotta', 'roof_tiles_brown',
-]);
-const PITCHED_METAL_ROOFS = new Set([
-  'roof_metal', 'roof_metal_blue', 'roof_metal_green', 'roof_metal_dark_green',
-]);
-const LOWRISE_TYPES = new Set([
-  'detached', 'house', 'yes', 'semidetached_house', 'terrace', 'bungalow', 'cabin', 'farm', 'hut',
-  'shed', 'barn', 'garage', 'garages', 'roof',
-]);
-
-function isPitchedRoofRecord(record) {
-  const mat = record?.recognizedRoofMaterial;
-  if (!mat) return false;
-  const floors = Number(record.floors) || 1;
-  const height = Number(record.height) || 6;
-  if (PITCHED_TILE_ROOFS.has(mat)) return height <= 18 && floors <= 6;
-  if (PITCHED_METAL_ROOFS.has(mat)) {
-    return LOWRISE_TYPES.has(String(record.type || '').toLowerCase())
-      && floors <= 3 && (Number(record.area) || 0) <= 500;
-  }
-  return false;
-}
-
 function createMeshFromData(name, scene, data, material) {
   const mesh = new Mesh(name, scene);
   const vd = new VertexData();
@@ -82,11 +64,23 @@ function createMeshFromData(name, scene, data, material) {
   return mesh;
 }
 
+function translateDataXZ(data, dx, dz) {
+  if (!dx && !dz) return data;
+  const p = data.positions.slice();
+  for (let i = 0; i < p.length; i += 3) {
+    p[i] += dx;
+    p[i + 2] += dz;
+  }
+  return { positions: p, normals: data.normals, uvs: data.uvs, indices: data.indices };
+}
+
 export class BuildingFactory {
-  constructor(scene, parentNode, materialCatalog = null) {
+  constructor(scene, parentNode, materialCatalog = null, options = {}) {
     this.scene = scene;
     this.parent = parentNode;
     this.catalog = materialCatalog;
+    this.seriesPool = options.seriesPool || null;
+    this.seriesDetails = options.seriesDetails || 'full';
 
     this.materials = {
       residential: this._mat('mat_res', new Color3(0.55, 0.52, 0.48)),
@@ -201,45 +195,23 @@ export class BuildingFactory {
     return data;
   }
 
+  _seriesTemplateFor(record) {
+    if (!this.seriesPool) return null;
+    const series = resolveSeriesForRecord(record);
+    if (!series) return null;
+    return resolveSeriesTemplate(record, series)?.template || null;
+  }
+
   /** Вальмовая крыша для выпуклого 4-угольного футпринта. */
-  _appendHipRoof(data, corners, height, tileW, tileH, cx, cz) {
-    if (corners.length !== 4) return false;
-    for (let i = 0; i < 4; i++) {
-      const a = corners[i], b = corners[(i + 1) % 4], c = corners[(i + 2) % 4];
-      const cross = (b.x - a.x) * (c.z - b.z) - (b.z - a.z) * (c.x - b.x);
-      if (cross < -1e-6) return false;
-    }
-    const dist = (a, b) => Math.hypot(b.x - a.x, b.z - a.z);
-    const lens = [0, 1, 2, 3].map((i) => dist(corners[i], corners[(i + 1) % 4]));
-    const k = lens.indexOf(Math.max(...lens));
-    const q = [0, 1, 2, 3].map((i) => corners[(k + i) % 4]);
-    const L1 = dist(q[0], q[1]), L2 = dist(q[2], q[3]);
-    const W1 = dist(q[3], q[0]), W2 = dist(q[1], q[2]);
-    const L = (L1 + L2) / 2, W = (W1 + W2) / 2;
-    if (L < 2 || W < 1.5) return false;
-    if (Math.abs(L1 - L2) / L > 0.35 || Math.abs(W1 - W2) / W > 0.35) return false;
-    const roofH = Math.min(4.5, Math.max(1.0, 0.32 * W));
-    const mid = (a, b) => ({ x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 });
-    let ridgeA, ridgeB;
-    if (L <= W * 1.08) {
-      const center = {
-        x: q.reduce((s, p) => s + p.x, 0) / 4,
-        z: q.reduce((s, p) => s + p.z, 0) / 4,
-      };
-      ridgeA = center; ridgeB = center;
-    } else {
-      const len = dist(q[0], q[1]) || 1;
-      const dx = (q[1].x - q[0].x) / len, dz = (q[1].z - q[0].z) / len;
-      const inset = Math.min(W / 2, L / 2);
-      const c0 = mid(q[0], q[3]), c1 = mid(q[1], q[2]);
-      ridgeA = { x: c0.x + dx * inset, z: c0.z + dz * inset };
-      ridgeB = { x: c1.x - dx * inset, z: c1.z - dz * inset };
-    }
+  _appendHipRoof(data, corners, height, tileW, tileH, cx, cz, pitchRatio = 0.32) {
+    const spec = computeHipRoofSpec(corners, height, { pitchRatio });
+    if (!spec) return false;
+    const { corners: q, ridgeA, ridgeB, roofHeight: roofH, apex } = spec;
     const at = (p, y) => ({ x: p.x - cx, y, z: p.z - cz });
     const e = q.map((p) => at(p, height));
     const rA = at(ridgeA, height + roofH);
     const rB = at(ridgeB, height + roofH);
-    const faces = (L <= W * 1.08)
+    const faces = apex
       ? [[e[0], e[1], rA], [e[1], e[2], rA], [e[2], e[3], rA], [e[3], e[0], rA]]
       : [[e[0], e[1], rB, rA], [e[2], e[3], rA, rB], [e[3], e[0], rA], [e[1], e[2], rB]];
     const avg = (list) => ({
@@ -295,14 +267,17 @@ export class BuildingFactory {
     const baseY = includeBase ? (Number(record.baseElevation) || 0) : 0;
     const eaveY = baseY + height;
     const data = { positions: [], normals: [], uvs: [], indices: [] };
-    const pitched = isPitchedRoofRecord(record);
+    const template = this._seriesTemplateFor(record);
+    const pitched = isPitchedRoofRecord(record, template);
+    const pitchRatio = template?.roof?.pitchRatio || 0.32;
 
     for (const part of record.polygons || []) {
       const outer = ringWithWinding(part.outer, true);
       if (outer.length < 3) continue;
       const holes = (part.holes || []).map((h) => ringWithWinding(h, false)).filter((h) => h.length >= 3);
-      if (pitched && outer.length === 4 && holes.length === 0
-        && this._appendHipRoof(data, outer, eaveY, tileW, tileH, cx, cz)) {
+      const outerSimple = canonicalRingXZ(simplifyRingXZ(outer), true);
+      if (pitched && outerSimple.length === 4 && holes.length === 0
+        && this._appendHipRoof(data, outerSimple, eaveY, tileW, tileH, cx, cz, pitchRatio)) {
         continue;
       }
       const flat = [];
@@ -372,10 +347,79 @@ export class BuildingFactory {
   }
 
   /**
+   * Собирает фичу для серийного редактируемого меша (одна часть футпринта).
+   */
+  _seriesFeatureForEdit(record, resolvedSeries) {
+    if (!record || record.polygons?.length !== 1) return null;
+    const poly = record.polygons[0];
+    if (!poly?.outer || poly.outer.length < 3) return null;
+    const props = record.feature?.properties || record.properties || {};
+    const feature = {
+      id: `${record.id}#0`,
+      footprint: poly.outer.map((p) => new Vector2(p.x, p.z)),
+      holes: (poly.holes || []).map((h) => h.map((p) => new Vector2(p.x, p.z))),
+      tags: props,
+      height: Number(record.height) > 0 ? Number(record.height) : 6,
+      floors: Number(record.floors) || undefined,
+      baseElevation: 0,
+      foundation: 0,
+      seriesTextureSet: resolvedSeries?.textureSetId || undefined,
+      seriesFamily: resolvedSeries
+        ? (resolvedSeries.family || (resolvedSeries.isFallback ? null : resolvedSeries.canonicalSeries))
+        : undefined,
+      seriesFallback: resolvedSeries ? Boolean(resolvedSeries.isFallback) : undefined,
+      recognizedRoofMaterial: record.recognizedRoofMaterial || null,
+      buildingType: record.type,
+      area: Number(record.area) || 0,
+    };
+    return feature;
+  }
+
+  /**
    * Редактируемый меш: основной меш стен (геометрия относительно центроида,
-   * позиция = центроид) с дочерним мешем крыши. Крыша наследует трансформ стен.
+   * позиция = центроид) с дочерними крышей и (для серийных домов) деталями.
    */
   createEditableMesh(record) {
+    const resolvedSeries = this.seriesPool ? resolveSeriesForRecord(record) : null;
+    if (resolvedSeries && record.polygons?.length === 1) {
+      const feature = this._seriesFeatureForEdit(record, resolvedSeries);
+      const prep = feature
+        ? prepareSeriesFeature(feature, this.seriesPool, {
+          windowedWalls: this.seriesDetails === 'off',
+        })
+        : null;
+      if (prep) {
+        const cx = record.centroid.x;
+        const cz = record.centroid.z;
+        const wallData = translateDataXZ(buildFeatureWallData(prep), -cx, -cz);
+        const wall = createMeshFromData(
+          `b_${record.id}_wall`, this.scene, wallData, this.getFacadeMaterial(record)
+        );
+        const roof = this.createRoofMesh(record, { centered: true, includeBase: false });
+        roof.parent = wall;
+        roof.metadata = { record, editable: true, part: 'roof' };
+        wall.metadata = { record, editable: true, part: 'wall', roofMesh: roof };
+        wall.receiveShadows = true;
+        if (this.seriesDetails !== 'off') {
+          const detailParts = buildSeriesDetailMeshes(this.scene, prep, {
+            mode: this.seriesDetails,
+            center: { x: cx, z: cz },
+          });
+          const detailMeshes = [];
+          for (const d of detailParts) {
+            d.mesh.parent = wall;
+            d.mesh.metadata = {
+              record, editable: true, part: 'seriesDetail', detailClass: d.detailClass,
+            };
+            d.mesh.receiveShadows = true;
+            detailMeshes.push(d.mesh);
+          }
+          wall.metadata.detailMeshes = detailMeshes;
+        }
+        wall.position.set(cx, Number(record.baseElevation) || 0, cz);
+        return wall;
+      }
+    }
     const wall = this.createWallMesh(record, { centered: true, includeBase: false });
     const roof = this.createRoofMesh(record, { centered: true, includeBase: false });
     roof.parent = wall;

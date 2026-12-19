@@ -1,0 +1,167 @@
+/**
+ * Единая сетка фасадных модулей (bay × floor) для серийных зданий:
+ * окна, балконные двери, входные двери. Используется и стенами (проёмы),
+ * и генератором рам/стекла/интерьеров, и деталями балконов/входов.
+ */
+import {
+  openRingXZ, simplifyRingXZ, canonicalRingXZ,
+  balconyBayIndices, entranceBayIndices, capEvenly,
+} from './facadeLayout.js';
+
+function toXZ(points) {
+  return (points || []).map((p) => ({
+    x: Number(p.x),
+    z: Number.isFinite(Number(p.z)) ? Number(p.z) : Number(p.y),
+  }));
+}
+
+function complexEdges(prep, bayWidthMeters) {
+  const feature = prep.feature || {};
+  const outer = canonicalRingXZ(simplifyRingXZ(openRingXZ(toXZ(feature.footprint))), true);
+  const holes = (feature.holes || [])
+    .map((h) => canonicalRingXZ(simplifyRingXZ(openRingXZ(toXZ(h))), false))
+    .filter((h) => h.length >= 3);
+  const rings = [outer, ...holes].filter((r) => r.length >= 3);
+  let globalIndex = 0;
+  const edges = [];
+  for (const ring of rings) {
+    for (let i = 0; i < ring.length; i++) {
+      const a = ring[i];
+      const b = ring[(i + 1) % ring.length];
+      const dx = b.x - a.x, dz = b.z - a.z;
+      const length = Math.hypot(dx, dz);
+      if (length < 1e-6) continue;
+      const ux = dx / length, uz = dz / length;
+      const nx = dz / length, nz = -dx / length;
+      const bays = length >= 2.2 ? Math.max(1, Math.round(length / bayWidthMeters)) : 0;
+      edges.push({
+        index: globalIndex++,
+        a: { x: a.x, z: a.z },
+        b: { x: b.x, z: b.z },
+        dx, dz, ux, uz, nx, nz, length,
+        alongMain: 0,
+        isFacade: false,
+        isEnd: true,
+        bays,
+        bayWidth: bays > 0 ? length / bays : 0,
+      });
+    }
+  }
+  return edges;
+}
+
+function moduleSize(type, bayWidth, floorHeight, wcfg) {
+  const maxW = Math.max(0.45, bayWidth - 0.34);
+  if (type === 'entranceDoor') {
+    const width = Math.min(wcfg.doorWidth || 1.45, maxW);
+    const height = Math.max(1.7, Math.min(wcfg.doorHeight || 2.25, floorHeight - 0.18));
+    return { width, height, sill: 0.03 };
+  }
+  if (type === 'balconyDoor') {
+    const width = Math.min(Math.max(0.55, bayWidth * (wcfg.balconyDoorWidthRatio ?? 0.72)), maxW);
+    const height = Math.max(1.6, Math.min(floorHeight * (wcfg.balconyDoorHeightRatio ?? 0.84), floorHeight - 0.12));
+    return { width, height, sill: 0.03 };
+  }
+  let width = Math.min(Math.max(0.5, bayWidth * (wcfg.widthRatio ?? 0.58)), maxW);
+  let sill = floorHeight * (wcfg.sillRatio ?? 0.27);
+  let height = Math.min(Math.max(0.7, floorHeight * (wcfg.heightRatio ?? 0.5)), floorHeight - 0.12);
+  if (sill + height > floorHeight - 0.12) {
+    height = Math.max(0.6, floorHeight - 0.12 - sill);
+  }
+  return { width, height, sill };
+}
+
+export function buildFacadePlan(prep) {
+  if (!prep) return { edges: [], modules: [], counts: { window: 0, balconyDoor: 0, entranceDoor: 0 } };
+  const template = prep.template || {};
+  const wcfg = template.windows || {};
+  const floors = Math.max(1, Math.round(Number(prep.floors) || 1));
+  const floorHeight = Number(prep.floorHeight) > 0 ? prep.floorHeight : (prep.height / floors);
+  const baseElevation = Number(prep.baseElevation) || 0;
+  const bayWidthDefault = Number(template.bayWidthMeters) > 0
+    ? Number(template.bayWidthMeters) : Number(prep.tileWidthMeters) || 3.0;
+  const layout = prep.layout;
+  const simple = Boolean(layout?.eligible && layout.edges?.length);
+  const baseEdges = simple ? layout.edges : complexEdges(prep, bayWidthDefault);
+
+  const primaryFacadeIndex = simple && layout.facades?.length ? layout.facades[0] : -1;
+  const bcfg = template.balconies;
+  const ecfg = template.entrances;
+  const edgePlans = [];
+  const modules = [];
+  const counts = { window: 0, balconyDoor: 0, entranceDoor: 0 };
+
+  for (const edge of baseEdges) {
+    if (!edge.bays || edge.bays <= 0) {
+      edgePlans.push({
+        edge, bays: 0, bayWidth: 0, modules: [],
+        balconyBays: new Set(), entranceBays: new Set(),
+      });
+      continue;
+    }
+    const bayWidth = edge.bayWidth > 0 ? edge.bayWidth : edge.length / edge.bays;
+    const balconyBays = new Set();
+    if (simple && edge.isFacade && bcfg && bcfg.kind !== 'none' && floors > 1) {
+      const bays = capEvenly(
+        balconyBayIndices(edge, bcfg),
+        Number(bcfg.maxColumnsPerFacade) || 3
+      );
+      for (const b of bays) balconyBays.add(b);
+    }
+    const entranceBays = new Set();
+    if (simple && edge.isFacade && ecfg && ecfg.sides !== 'none') {
+      const allowed = ecfg.sides === 'both' || edge.index === primaryFacadeIndex;
+      if (allowed) {
+        const bays = capEvenly(
+          entranceBayIndices(edge, ecfg),
+          Number(ecfg.maxPerFacade) || 4
+        );
+        for (const b of bays) entranceBays.add(b);
+      }
+    }
+
+    const edgeMods = [];
+    for (let f = 0; f < floors; f++) {
+      const floorY = baseElevation + f * floorHeight;
+      const floorTop = floorY + floorHeight;
+      for (let bay = 0; bay < edge.bays; bay++) {
+        let type = 'window';
+        if (f === 0 && entranceBays.has(bay)) type = 'entranceDoor';
+        else if (f >= 1 && balconyBays.has(bay)) type = 'balconyDoor';
+        const { width, height, sill } = moduleSize(type, bayWidth, floorHeight, wcfg);
+        const tL = bay * bayWidth;
+        const tR = (bay + 1) * bayWidth;
+        const tCenter = (bay + 0.5) * bayWidth;
+        const y0 = floorY + sill;
+        const y1 = Math.min(floorTop - 0.04, y0 + height);
+        const mod = {
+          edgeIndex: edge.index,
+          bay, floor: f, type,
+          tL, tR, tCenter,
+          width, height: Math.max(0.4, y1 - y0), sill,
+          openingT0: tCenter - width / 2,
+          openingT1: tCenter + width / 2,
+          y0, y1: Math.max(y0 + 0.4, y1),
+          floorY, floorTop,
+        };
+        edgeMods.push(mod);
+        modules.push(mod);
+        counts[type]++;
+      }
+    }
+    edgePlans.push({
+      edge, bays: edge.bays, bayWidth,
+      modules: edgeMods,
+      balconyBays, entranceBays,
+    });
+  }
+  return {
+    edges: edgePlans,
+    modules,
+    counts,
+    floors,
+    floorHeight,
+    baseElevation,
+    simple,
+  };
+}

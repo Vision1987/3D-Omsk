@@ -12,6 +12,7 @@ export const ROADS_URL = '/data/omsk_roads.geojson';
 export const WATER_URL = '/data/omsk_water.geojson';
 export const ROOFS_URL = '/data/omsk_roofs.json';
 export const FACADES_URL = '/data/omsk_facades.json';
+export const SERIES_URL = '/data/omsk_series.json';
 export const TERRAIN_URL = '/data/omsk_terrain.json';
 
 /**
@@ -46,6 +47,22 @@ export async function loadRoofRecognition(url = ROOFS_URL) {
 }
 
 export async function loadFacadeRecognition(url = FACADES_URL) {
+  try {
+    const data = await LoadingManager.loadJSON(url);
+    if (data && data.version === 1 && data.buildings && typeof data.buildings === 'object') {
+      return data;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Необязательный sidecar точных серий Омска (МинЖКХ).
+ * Отсутствие файла/ошибка — не критичны, работает fallback серий.
+ */
+export async function loadSeriesRecognition(url = SERIES_URL) {
   try {
     const data = await LoadingManager.loadJSON(url);
     if (data && data.version === 1 && data.buildings && typeof data.buildings === 'object') {

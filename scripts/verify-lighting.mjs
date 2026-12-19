@@ -121,7 +121,7 @@ assert.equal(manager.sunLight.isEnabled(), true, 'на золотом часе �
 const nightRes = manager.applyPreset('night');
 assert.ok(nightRes.elevationDeg < 0, 'ночь: солнце ниже горизонта');
 assert.equal(nightRes.intensity, 0, 'ночь: прямой солнечный свет 0');
-assert.equal(manager.sunLight.isEnabled(), false, 'ночь: солнце отключено');
+assert.equal(manager.sunLight.isEnabled(), true, 'ночь: солнце остаётся включённым (defines не меняются)');
 assert.ok(manager.sunLight.intensity === 0, 'ночь: интенсивность 0');
 assert.ok(lampMat.emissiveColor.r > dayLamp + 0.3, 'ночью фонари ярче');
 assert.ok(scene.fogColor.r !== dayFog.r || scene.fogColor.b !== dayFog.b, 'цвет тумана меняется по времени суток');
@@ -168,6 +168,82 @@ dn.setTimeOfDay(0.65);
 assert.ok(dn.sunLight && dn.shadowGenerator, 'DayNightCycle сохраняет sunLight/shadowGenerator');
 assert.equal(dn.timeOfDay, 0.65, 'DayNightCycle timeOfDay сохраняется');
 dn.dispose();
+
+// --- 5. Облегчённый пресет performance (тяжёлое освещение временно выключено) ---
+const scenePerf = new Scene(engine);
+const camPerf = new FreeCamera('verifyCamPerf', new Vector3(0, 20, -50), scenePerf);
+scenePerf.activeCamera = camPerf;
+const perfLampMat = new StandardMaterial('mat_lamp', scenePerf);
+const perf = new LightingManager(scenePerf, { city, camera: camPerf, quality: 'performance' });
+perf.init();
+assert.equal(perf.quality, 'performance');
+assert.equal(perf.shadowGenerator, null, 'performance: теней/CSM нет');
+assert.equal(perf.isCascadedShadows, false);
+assert.equal(perf.shadowConfig.disabled, true, 'performance: shadowConfig помечен disabled');
+assert.equal(perf.environmentProbe, null, 'performance: ReflectionProbe не создаётся');
+assert.equal(scenePerf.environmentTexture ?? null, null, 'performance: IBL отключён');
+assert.equal(scenePerf.environmentIntensity, 0, 'performance: environmentIntensity = 0');
+assert.equal(perf.pipeline, null, 'performance: пост-обработка отключена');
+assert.equal(perf.ssaoPipeline, null, 'performance: SSAO2 отключён');
+assert.equal(perf.skyFallback, true, 'performance: простой градиентный скайбокс вместо SkyMaterial');
+assert.ok(perf.skyMesh && perf.skyMaterial, 'performance: скайбокс-заглушка есть');
+assert.equal(scenePerf.fogEnabled, false, 'performance: туман отключён');
+assert.equal(scenePerf.fogMode, Scene.FOGMODE_NONE);
+const perfDay = perf.applyPreset('brightSunnyDay');
+assert.ok(perfDay.intensity > 1.2 && perfDay.intensity < 3.0, 'performance: солнце/ACES-масштаб сохранены');
+assert.equal(perf.sunLight.isEnabled(), true);
+assert.equal(scenePerf.environmentIntensity, 0, 'brightSunnyDay в performance не включает IBL');
+assert.equal(scenePerf.fogEnabled, false);
+perf.setTimeOfDay(0.1);
+assert.ok(perf.sunLight.intensity >= 0);
+// Замороженные материалы (как в main.js после сборки города) не должны ломаться
+// при переключении ночь → день: набор источников света остаётся неизменным,
+// а динамические материалы неба и фонарей размораживаются для обновления UBO.
+const perfTile = MeshBuilder.CreateBox('perfTile', { size: 10 }, scenePerf);
+const frozenTileMat = new StandardMaterial('frozenTileMat', scenePerf);
+perfTile.material = frozenTileMat;
+frozenTileMat.freeze();
+perf.skyMaterial.freeze();
+perfLampMat.freeze();
+assert.ok(perfTile.lightSources.includes(perf.sunLight), 'до ночи солнце есть в источниках меша');
+
+const perfNight = perf.applyPreset('night');
+assert.equal(perfNight.intensity, 0, 'performance: ночью прямой свет 0');
+assert.equal(perf.sunLight.isEnabled(), true, 'performance: ночью солнце остаётся включённым');
+assert.equal(frozenTileMat.isFrozen, true, 'замороженный материал здания не размораживается');
+assert.ok(perfTile.lightSources.includes(perf.sunLight), 'ночью солнце остаётся в источниках меша');
+assert.equal(perf.skyMaterial.isFrozen, false, 'fallback-небо разморожено для смены цвета');
+assert.equal(perfLampMat.isFrozen, false, 'материал фонарей разморожен для смены эмиссии');
+assert.ok(perf.skyMaterial.emissiveColor.r < 0.1 && perf.skyMaterial.emissiveColor.b < 0.15, 'ночное небо тёмное');
+assert.ok(perfLampMat.emissiveColor.r > 0.9, 'ночью фонари яркие');
+
+const perfDayAgain = perf.applyPreset('brightSunnyDay');
+assert.equal(perf.sunLight.isEnabled(), true, 'возврат в день: солнце включено');
+assert.ok(perfDayAgain.intensity > 1.2 && perfDayAgain.intensity < 3.0, 'возврат в день: яркость солнца восстановлена');
+assert.ok(perfTile.lightSources.includes(perf.sunLight), 'после возврата дня солнце в источниках меша');
+assert.ok(perf.skyMaterial.emissiveColor.r > 0.55 && perf.skyMaterial.emissiveColor.b > 0.85, 'небо вернулось к дневному цвету');
+assert.ok(perfLampMat.emissiveColor.r < 0.3, 'днём фонари снова приглушены');
+assert.equal(frozenTileMat.isFrozen, true, 'замороженный материал здания остаётся замороженным');
+
+// Циклическое переключение пресетов: после каждой ночи день снова видимый.
+for (const dayPreset of ['noon', 'goldenHour', 'brightSunnyDay', 'brightSunnyDay']) {
+  perf.applyPreset('night');
+  assert.equal(perf.sunLight.isEnabled(), true, `night не выключает солнце перед ${dayPreset}`);
+  const back = perf.applyPreset(dayPreset);
+  assert.equal(perf.sunLight.isEnabled(), true, `${dayPreset}: солнце включено после ночи`);
+  assert.ok(back.intensity > 0.3, `${dayPreset}: интенсивность солнца > 0 после ночи`);
+  assert.ok(perf.skyMaterial.emissiveColor.r > 0.3, `${dayPreset}: небо снова дневное после ночи`);
+}
+perf.dispose();
+
+const scenePerf2 = new Scene(engine);
+const dnPerf = new DayNightCycle(scenePerf2, city, { quality: 'performance', preset: 'brightSunnyDay' });
+dnPerf.init();
+assert.equal(dnPerf.lighting.quality, 'performance', 'DayNightCycle прокидывает quality');
+assert.equal(dnPerf.shadowGenerator, null, 'DayNightCycle performance без теней');
+assert.equal(dnPerf.lighting.pipeline, null, 'DayNightCycle performance без пост-обработки');
+dnPerf.dispose();
+console.log('performance: без CSM/IBL/SkyMaterial/пост-обработки/тумана, солнце и фонари работают');
 
 manager.dispose();
 engine.dispose();

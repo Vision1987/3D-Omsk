@@ -83,6 +83,21 @@ node scripts/fetch-textures.mjs --force  # перекачает все мате�
 
 Приложение не скачивает текстуры с внешних сайтов на лету: любые новые ассеты должны быть заранее положены в `public/textures/`.
 
+## Серийные фасады Омска (`public/textures/omsk/`)
+
+Для массового жилья фасад может назначаться по серии дома (`scripts/omskSeriesMapper.ts` → `scripts/OmskBuildingMaterialPool.ts`): текстура подбирается по `design:ref` (если тег есть), иначе — fallback по этажности и `building:material` (панель/кирпич × хрущёвка/брежневка). Серийные материалы — базовые панели/кирпич с процедурными окнами, швами и картой шероховатости; они скрыты из списка ручного выбора Edit Mode, чтобы не превышать лимит фасадов в UI.
+
+Базовые наборы (`stalin_stucco`, `stalin_brick`, `khrush_panel`, `khrush_brick`, `khrush_block`, `brezh_panel`, `late_panel`, `brezh_brick`, `brezh_block`) лежат в `public/textures/omsk/<base>/` и пересобираются скриптом:
+
+```bash
+python scripts/prepare_series_textures.py            # скачает отсутствующие исходники и соберёт базы
+python scripts/prepare_series_textures.py --force    # перекачает исходники заново
+```
+
+Исходные бесшовные albedo — с [rustextures.ru](https://rustextures.ru/) («Русские текстуры», автор **Птица Дятел**) под лицензией **CC BY 4.0**; окна/швы/roughness процедурные; normal-карты — ambientCG (CC0). Атрибуция выведена в футере приложения и в `public/textures/omsk/README.md`.
+
+Точная серия дома может приходить из sidecar `public/data/omsk_series.json` (реестр МинЖКХ; приоритет `design:ref` → sidecar → fallback, см. `docs/omsk-series-facades.md`). В каждой базе `public/textures/omsk/<base>/` есть `wall.jpg` + `wall_roughness.jpg` (стена без окон для генеративных стеклянных окон) и legacy-`albedo.jpg` + `roughness.jpg` (окна запечены, режим `off`). Геометрические детали, рамы (генеративный alpha-атлас в коде), полупрозрачное стекло и минимальные интерьеры используют общие материалы без внешних текстур (`src/city/series/detailMaterials.js`); режимы `full/silhouette/off` задаются параметром `?seriesDetails=` (или `?quality=low` → `off`). Скатные кровли 5-этажных серий используют существующий материал `roof_tiles_dark` из `manifest.json`.
+
 ## Распознавание кровель по снимкам
 
 Скрипт `scripts/recognize_roofs.py` (Python 3 + Pillow + NumPy) определяет фактический цвет крыш по снимкам **Esri World Imagery** и сохраняет результат в `public/data/omsk_roofs.json`:

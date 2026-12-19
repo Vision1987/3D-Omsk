@@ -263,6 +263,7 @@ export function buildBuildingRecords(geojson, projection, curatedNames) {
       recognizedFacadeMaterial: null,
       recognizedFacadeConfidence: 0,
       recognizedFacadeBasis: null,
+      seriesSidecar: null,
       description: buildingDescription({ type, address, floors }),
     });
   }
@@ -305,6 +306,35 @@ export function applyFacadeRecognition(records, facadeData) {
     record.recognizedFacadeConfidence = Number.isFinite(Number(hit.confidence))
       ? Number(hit.confidence) : 0;
     record.recognizedFacadeBasis = typeof hit.basis === 'string' ? hit.basis : null;
+    applied++;
+  }
+  return applied;
+}
+
+/**
+ * Применяет необязательный sidecar точных серий Омска (МинЖКХ).
+ * Запись сохраняется в record.seriesSidecar; при отсутствии/ошибке остаётся null.
+ * @returns {number} число записей с данными sidecar
+ */
+export function applySeriesRecognition(records, seriesData) {
+  const buildings = seriesData?.buildings;
+  if (!buildings || typeof buildings !== 'object') return 0;
+  let applied = 0;
+  for (const record of records) {
+    const hit = buildings[record.id];
+    if (!hit || typeof hit !== 'object') continue;
+    if (typeof hit.family !== 'string' && typeof hit.seriesRaw !== 'string') continue;
+    record.seriesSidecar = {
+      seriesRaw: typeof hit.seriesRaw === 'string' ? hit.seriesRaw : '',
+      family: typeof hit.family === 'string' ? hit.family : '',
+      mapperCanonical: typeof hit.mapperCanonical === 'string' ? hit.mapperCanonical : '',
+      textureSetId: typeof hit.textureSetId === 'string' ? hit.textureSetId : '',
+      year: Number.isFinite(Number(hit.year)) ? Number(hit.year) : null,
+      floors: Number.isFinite(Number(hit.floors)) ? Number(hit.floors) : null,
+      match: hit.match && typeof hit.match === 'object'
+        ? { method: String(hit.match.method || ''), confidence: Number(hit.match.confidence) || 0 }
+        : null,
+    };
     applied++;
   }
   return applied;

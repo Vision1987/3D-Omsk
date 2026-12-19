@@ -6,7 +6,7 @@
  * Сборка chunked: каждый тайл уступает поток, чтобы лоадер рисовал прогресс.
  */
 import {
-  TransformNode, Vector3, MeshBuilder, StandardMaterial, Color3, Mesh,
+  TransformNode, Vector2, Vector3, MeshBuilder, StandardMaterial, Color3, Mesh,
 } from '@babylonjs/core';
 import { BuildingFactory } from './BuildingFactory.js';
 import { LandmarkFactory } from './landmarks/LandmarkFactory.js';
@@ -16,7 +16,9 @@ import { WaterLayer } from './WaterLayer.js';
 import { StreetLights } from './StreetLights.js';
 import { Vegetation } from './Vegetation.js';
 import { FootprintIndex } from './FootprintIndex.js';
-import { resolveAllBuildingMaterials } from './materialResolver.js';
+import { resolveAllBuildingMaterials, SERIES_MATERIAL_PREFIX } from './materialResolver.js';
+import { buildOmskSeriesBatches, prepareSeriesFeature } from '../../scripts/LocalBuildingFeature.ts';
+import { buildSeriesDetailBatches } from './series/SeriesDetailBuilder.js';
 import { Terrain } from './Terrain.js';
 import { computeFootprintBaseElevation } from '../data/terrain/TerrainData.js';
 
@@ -31,6 +33,8 @@ export class CityBuilder {
     this.scene = scene;
     this.data = data; // { records, projection, materialCatalog? }
     this.materialCatalog = data.materialCatalog || null;
+    this.seriesPool = data.seriesPool || null;
+    this.seriesDetails = data.seriesDetails || 'full';
     this.terrainData = data.terrain || null;
     this.terrain = null;
     this.layers = {
@@ -57,7 +61,10 @@ export class CityBuilder {
       this._createGround(projection);
     }
 
-    const factory = new BuildingFactory(this.scene, this.layers.buildings, this.materialCatalog);
+    const factory = new BuildingFactory(this.scene, this.layers.buildings, this.materialCatalog, {
+      seriesPool: this.seriesPool,
+      seriesDetails: this.seriesDetails,
+    });
     this.factory = factory;
 
     // Лендмарки строятся отдельными детальными моделями, не тайлами.
@@ -72,13 +79,17 @@ export class CityBuilder {
       const key = `${tx}|${tz}`;
       let tile = tiles.get(key);
       if (!tile) {
-        tile = { walls: new Map(), roofs: new Map() };
+        tile = { walls: new Map(), roofs: new Map(), series: [] };
         tiles.set(key, tile);
       }
-      const wallKey = factory.facadeMaterialKey(r);
-      let wallList = tile.walls.get(wallKey);
-      if (!wallList) { wallList = []; tile.walls.set(wallKey, wallList); }
-      wallList.push(r);
+      if (this.seriesPool && String(r.facadeMaterial || '').startsWith(SERIES_MATERIAL_PREFIX)) {
+        tile.series.push(r);
+      } else {
+        const wallKey = factory.facadeMaterialKey(r);
+        let wallList = tile.walls.get(wallKey);
+        if (!wallList) { wallList = []; tile.walls.set(wallKey, wallList); }
+        wallList.push(r);
+      }
 
       const roofKey = factory.roofMaterialKey(r);
       let roofList = tile.roofs.get(roofKey);
@@ -136,6 +147,8 @@ export class CityBuilder {
       vegetation,
       factory,
       materialCatalog: this.materialCatalog,
+      seriesPool: this.seriesPool,
+      seriesDetails: this.seriesDetails,
       roadNetwork,
       waterLayer: this.waterLayer || null,
       streetLights: this.streetLights || null,
@@ -160,6 +173,121 @@ export class CityBuilder {
       const name = `tile_${key}_roof_${sanitizeKey(matKey)}`;
       this._mergeBucket(factory, recs, name, factory.materialForKey(matKey), 'roof');
     }
+    if (tile.series && tile.series.length > 0) {
+      this._buildSeriesWalls(tile.series, key);
+    }
+  }
+
+  _seriesFeaturesForRecords(records) {
+    const features = [];
+    const idToRecord = new Map();
+    for (const record of records) {
+      const props = record.feature?.properties || record.properties || {};
+      const baseElevation = Number(record.baseElevation) || 0;
+      const foundation = baseElevation > 0 ? 1.5 : 0;
+      const polygons = record.polygons || [];
+      polygons.forEach((poly, pi) => {
+        if (!poly?.outer || poly.outer.length < 3) return;
+        const featureId = `${record.id}#${pi}`;
+        idToRecord.set(featureId, record);
+        const facadeId = String(record.facadeMaterial || '');
+        const seriesTextureSet = facadeId.startsWith(SERIES_MATERIAL_PREFIX)
+          ? facadeId.slice(SERIES_MATERIAL_PREFIX.length) : undefined;
+        const feature = {
+          id: featureId,
+          footprint: poly.outer.map((p) => new Vector2(p.x, p.z)),
+          holes: (poly.holes || []).map((h) => h.map((p) => new Vector2(p.x, p.z))),
+          tags: props,
+          height: Number(record.height) > 0 ? Number(record.height) : 6,
+          floors: Number(record.floors) || undefined,
+          baseElevation,
+          foundation,
+          seriesTextureSet,
+          recognizedRoofMaterial: record.recognizedRoofMaterial || null,
+          buildingType: record.type,
+          area: Number(record.area) || 0,
+        };
+        if (record.seriesSidecar?.family) feature.seriesFamily = record.seriesSidecar.family;
+        features.push(feature);
+      });
+    }
+    return { features, idToRecord };
+  }
+
+  _createSeriesWallBuckets(records, tileKey) {
+    if (!this.seriesPool || !records.length) return [];
+    const { features, idToRecord } = this._seriesFeaturesForRecords(records);
+    if (!features.length) return [];
+    const results = buildOmskSeriesBatches(this.scene, features, this.seriesPool, {
+      groupKey: () => tileKey,
+      windowedWalls: this.seriesDetails === 'off',
+    });
+    const created = [];
+    for (const res of results) {
+      const mesh = res.mesh;
+      if (!mesh) continue;
+      mesh.name = `tile_${tileKey}_series_${sanitizeKey(res.textureSetId)}`;
+      mesh.parent = this.layers.buildings;
+      mesh.metadata = {
+        buildingTile: true,
+        part: 'wall',
+        series: res.textureSetId,
+        tileKey,
+        starts: res.starts,
+        records: res.featureIds.map((fid) => idToRecord.get(fid)),
+      };
+      mesh.receiveShadows = true;
+      mesh.doNotSyncBoundingInfo = true;
+      mesh.freezeWorldMatrix();
+      this.tileMeshes.push(mesh);
+      created.push(mesh);
+    }
+    return created;
+  }
+
+  _createSeriesDetailBuckets(records, tileKey, options = {}) {
+    if (!this.seriesPool || !records.length || this.seriesDetails === 'off') return [];
+    const { features, idToRecord } = this._seriesFeaturesForRecords(records);
+    if (!features.length) return [];
+    const preps = features
+      .map((f) => prepareSeriesFeature(f, this.seriesPool, { windowedWalls: false }))
+      .filter(Boolean);
+    if (!preps.length) return [];
+    const results = buildSeriesDetailBatches(this.scene, preps, {
+      mode: this.seriesDetails,
+      groupKey: () => tileKey,
+      onlyClass: options.onlyClass || null,
+    });
+    const created = [];
+    for (const res of results) {
+      const mesh = res.mesh;
+      if (!mesh) continue;
+      mesh.name = `tile_${tileKey}_detail_${sanitizeKey(res.detailClass)}`;
+      mesh.parent = this.layers.buildings;
+      mesh.metadata = {
+        buildingTile: true,
+        part: 'seriesDetail',
+        detailClass: res.detailClass,
+        tileKey,
+        starts: res.starts,
+        records: res.featureIds.map((fid) => idToRecord.get(fid)),
+      };
+      mesh.receiveShadows = true;
+      mesh.doNotSyncBoundingInfo = true;
+      mesh.freezeWorldMatrix();
+      this.tileMeshes.push(mesh);
+      created.push(mesh);
+    }
+    return created;
+  }
+
+  /**
+   * Стены и детали зданий с серийным фасадом (по тайлам), крыши — обычными бакетами.
+   */
+  _buildSeriesWalls(records, tileKey) {
+    if (!this.seriesPool || !records.length) return;
+    this._createSeriesWallBuckets(records, tileKey);
+    this._createSeriesDetailBuckets(records, tileKey);
   }
 
   _mergeBucket(factory, recs, name, material, part) {
@@ -199,10 +327,29 @@ export class CityBuilder {
     const name = tileMesh.name;
     const material = tileMesh.material;
     const part = tileMesh.metadata.part || 'wall';
+    const isSeriesWall = part === 'wall' && Boolean(tileMesh.metadata.series);
+    const isSeriesDetail = part === 'seriesDetail';
+    const detailClass = tileMesh.metadata.detailClass || null;
+    const tileKey = tileMesh.metadata.tileKey
+      || `${Math.floor((remaining[0] || tileMesh.metadata.records[0]).centroid.x / TILE_SIZE)}|${Math.floor((remaining[0] || tileMesh.metadata.records[0]).centroid.z / TILE_SIZE)}`;
     const idx = this.tileMeshes.indexOf(tileMesh);
     if (idx >= 0) this.tileMeshes.splice(idx, 1);
     tileMesh.dispose();
     if (remaining.length === 0) return null;
+    if (isSeriesWall) {
+      const created = this._createSeriesWallBuckets(remaining, tileKey);
+      const rebuilt = created[0] || null;
+      if (rebuilt) rebuilt.name = name;
+      return rebuilt;
+    }
+    if (isSeriesDetail) {
+      const created = this._createSeriesDetailBuckets(remaining, tileKey, {
+        onlyClass: detailClass,
+      });
+      const rebuilt = created[0] || null;
+      if (rebuilt) rebuilt.name = name;
+      return rebuilt;
+    }
     return this._mergeBucket(this.factory, remaining, name, material, part);
   }
 

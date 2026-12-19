@@ -50,7 +50,9 @@ for (const m of city.tileMeshes) {
   const r0 = m.metadata.records[0];
   const expected = m.metadata.part === 'wall'
     ? catalog.getMaterial(r0.facadeMaterial)
-    : catalog.getMaterial(r0.roofMaterial);
+    : m.metadata.part === 'roof'
+      ? catalog.getMaterial(r0.roofMaterial)
+      : m.material; // seriesDetail: материал класса детали
   assert.equal(m.material, expected, `${m.name}: материал бакета соответствует записи`);
 }
 
@@ -72,7 +74,7 @@ for (const m of city.tileMeshes) {
     assert.equal(CityBuilder.resolveFace(m, faceId).id, r.id, `${m.name}: resolveFace faceId ${faceId}`);
   });
   if (m.metadata.part === 'wall') resolvedWall++;
-  else resolvedRoof++;
+  else if (m.metadata.part === 'roof') resolvedRoof++;
 }
 assert.ok(resolvedWall > 0 && resolvedRoof > 0, 'resolveFace проверен на обоих типах мешей');
 

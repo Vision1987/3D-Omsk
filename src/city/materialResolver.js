@@ -4,9 +4,112 @@
  * OSM-тег → правило типа → правило категории → материал по умолчанию.
  */
 import { LANDMARK_MODELS } from './landmarks/models.js';
+import { resolveOmskBuildingTexture } from '../../scripts/omskSeriesMapper.ts';
+import { resolveSeriesTemplate } from './series/seriesTemplates.js';
+
+export const SERIES_MATERIAL_PREFIX = 'series_';
 
 export function isLandmarkRecord(record) {
   return Boolean(record && LANDMARK_MODELS[record.id]);
+}
+
+function isMassHousingRecord(record, props) {
+  const type = String(record?.type || props.building || '').trim().toLowerCase();
+  if (type === 'apartments' || type === 'residential' || type === 'dormitory') return true;
+  if (type !== 'yes') return false;
+  if (record?.category && record.category !== 'residential') return false;
+  const levels = parseFloat(props['building:levels']) || Number(record?.floors) || 0;
+  const area = Number(record?.area) || 0;
+  return levels >= 4 || area >= 350;
+}
+
+function propsWithoutDesignRef(props) {
+  const copy = { ...props };
+  delete copy['design:ref'];
+  return copy;
+}
+
+function eraFromTextureSet(textureSetId) {
+  const id = String(textureSetId || '');
+  if (id.startsWith('stalin_')) return 'stalin';
+  if (id.startsWith('khrush_')) return 'khrushchev';
+  if (id.startsWith('late_')) return 'late_soviet';
+  if (id.startsWith('brezh_')) return 'brezhnev';
+  return 'fallback';
+}
+
+/**
+ * Серия Омска для записи.
+ * Приоритет: OSM design:ref (если распознан) → sidecar МинЖКХ → fallback по этажности/материалу.
+ * Возвращает null для нежилых/малоэтажных объектов и лендмарков.
+ */
+export function resolveSeriesForRecord(record) {
+  if (!record || isLandmarkRecord(record)) return null;
+  const props = osmProperties(record);
+  if (!isMassHousingRecord(record, props)) return null;
+
+  const rawRef = props['design:ref'];
+  const refResolved = typeof rawRef === 'string' && rawRef.trim()
+    ? resolveOmskBuildingTexture(props)
+    : null;
+  if (refResolved && !refResolved.isFallback) {
+    return { ...refResolved, family: null, source: 'design:ref', seriesRaw: rawRef };
+  }
+
+  const side = record.seriesSidecar;
+  if (side && typeof side === 'object' && (side.family || side.seriesRaw || side.textureSetId)) {
+    const sideRef = side.mapperCanonical || side.seriesRaw;
+    let mapped = null;
+    if (sideRef) {
+      const r = resolveOmskBuildingTexture({ 'design:ref': sideRef });
+      if (!r.isFallback) mapped = r;
+    }
+    if (mapped) {
+      const textureSetId = (side.textureSetId && typeof side.textureSetId === 'string')
+        ? side.textureSetId : mapped.textureSetId;
+      return {
+        ...mapped,
+        canonicalSeries: side.mapperCanonical || mapped.canonicalSeries,
+        textureSetId,
+        era: eraFromTextureSet(textureSetId),
+        isFallback: false,
+        family: side.family || null,
+        source: 'mingkh',
+        seriesRaw: side.seriesRaw || '',
+      };
+    }
+    if (side.textureSetId && typeof side.textureSetId === 'string') {
+      return {
+        canonicalSeries: side.mapperCanonical || side.family || side.seriesRaw || 'MINGKH',
+        textureSetId: side.textureSetId,
+        era: eraFromTextureSet(side.textureSetId),
+        isFallback: false,
+        family: side.family || null,
+        source: 'mingkh',
+        seriesRaw: side.seriesRaw || '',
+      };
+    }
+    // Неподдерживаемая семейная запись: шаблон уйдёт в fallback-архетип,
+    // а текстура — в fallback по этажности/материалу.
+    const fallback = resolveOmskBuildingTexture(propsWithoutDesignRef(props));
+    return {
+      ...fallback,
+      family: side.family || null,
+      source: 'mingkh-unsupported',
+      seriesRaw: side.seriesRaw || '',
+    };
+  }
+
+  return refResolved || resolveOmskBuildingTexture(props);
+}
+
+export function seriesMaterialId(textureSetId) {
+  return `${SERIES_MATERIAL_PREFIX}${textureSetId}`;
+}
+
+export function resolveSeriesMaterialId(record) {
+  const series = resolveSeriesForRecord(record);
+  return series ? seriesMaterialId(series.textureSetId) : null;
 }
 
 function osmProperties(record) {
@@ -41,6 +144,26 @@ function selectRuleMaterial(rule, record, channel, catalog) {
  */
 export function resolveAutoChannelMaterial(record, channel, catalog) {
   if (!record || isLandmarkRecord(record)) return null;
+
+  // Серийные фасады Омска (точная серия или fallback) для массового жилья.
+  if (channel === 'facade' && catalog?.hasMaterial) {
+    const seriesId = resolveSeriesMaterialId(record);
+    if (seriesId && catalog.hasMaterial(seriesId, 'facade')) {
+      return seriesId;
+    }
+  }
+
+  // Серийная скатная кровля: материал задаётся шаблоном (напр. roof_tiles_dark),
+  // но только когда серийные фасады активны (материалы серии зарегистрированы).
+  if (channel === 'roof' && catalog?.hasMaterial) {
+    const series = resolveSeriesForRecord(record);
+    if (series && catalog.hasMaterial(seriesMaterialId(series.textureSetId), 'facade')) {
+      const template = resolveSeriesTemplate(record, series)?.template;
+      const roofMat = template?.roof?.materialId;
+      if (roofMat && catalog.hasMaterial(roofMat, 'roof')) return roofMat;
+    }
+  }
+
   const recognized = channel === 'facade'
     ? record.recognizedFacadeMaterial
     : record.recognizedRoofMaterial;

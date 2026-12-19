@@ -311,6 +311,7 @@ export class MapEditorManager {
       recognizedFacadeMaterial: null,
       recognizedFacadeConfidence: 0,
       recognizedFacadeBasis: null,
+      seriesSidecar: null,
       baseElevation: 0,
     };
     record.description = buildingDescription(record);

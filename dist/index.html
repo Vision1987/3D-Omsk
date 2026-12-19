@@ -90,6 +90,14 @@
     }
     #camera-presets button:hover, #camera-presets button.active { background: rgba(255,255,255,0.1); color: #fff; }
 
+    /* Атрибуция текстур (CC BY 4.0) */
+    #texture-credits {
+      position: absolute; bottom: 6px; right: 12px; max-width: 46vw;
+      font-size: 0.65rem; line-height: 1.25; color: rgba(232, 237, 242, 0.6);
+      text-align: right; text-shadow: 0 1px 2px rgba(0,0,0,0.6);
+    }
+    #texture-credits a { color: rgba(180, 210, 240, 0.8); }
+
     /* Режим редактирования */
     #edit-toggle.active { background: #2a6cb8; color: #fff; border-color: #2a6cb8; }
     #edit-toolbar {
@@ -169,7 +177,7 @@
     @keyframes spin { to { transform: rotate(360deg); } }
     #loader .error { color: #ff6b6b; margin-top: 12px; font-size: 0.85rem; max-width: 400px; text-align: center; }
   </style>
-  <script type="module" crossorigin src="/assets/index-B29W5eYa.js"></script>
+  <script type="module" crossorigin src="/assets/index-C3ILaXi4.js"></script>
 </head>
 <body>
   <canvas id="renderCanvas"></canvas>
@@ -247,6 +255,11 @@
       <button data-preset="overview" class="active">Обзор</button>
       <button data-preset="birdseye">С высоты птичьего полёта</button>
       <button data-preset="street">Уличный ракурс</button>
+    </div>
+
+    <div id="texture-credits">
+      Фасады серий: <a href="https://rustextures.ru/" target="_blank" rel="noopener">«Русские текстуры»</a>
+      — Птица Дятел, CC BY 4.0 · ambientCG, CC0
     </div>
   </div>
 

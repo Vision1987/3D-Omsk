@@ -1,0 +1,689 @@
+/**
+ * Headless-проверка серийных фасадов и детализации v1:
+ * sidecar МинЖКХ, приоритет серий, шаблоны, байковый UV, детали фасада/кровли,
+ * режимы детализации, батчинг/picking/Edit Mode.
+ * Запуск: node scripts/verify-series-details.mjs
+ */
+import { readFileSync } from 'node:fs';
+import assert from 'node:assert/strict';
+import { NullEngine, Scene, Texture, Vector2, Vector3 } from '@babylonjs/core';
+import { MaterialCatalog } from '../src/city/MaterialCatalog.js';
+import { OmskBuildingMaterialPool } from '../scripts/OmskBuildingMaterialPool.ts';
+import { registerSeriesMaterials } from '../src/city/seriesMaterials.js';
+import { resolveBuildingMaterials, resolveSeriesForRecord } from '../src/city/materialResolver.js';
+import {
+  buildBuildingRecords, applySeriesRecognition, applyFacadeRecognition, applyRoofRecognition,
+} from '../src/data/buildingModel.js';
+import { createProjection } from '../src/data/projection.js';
+import { curatedNameSet } from '../src/data/landmarks.js';
+import { LANDMARK_MODELS } from '../src/city/landmarks/models.js';
+import { normalizeStreet, parseHouseNumber, matchMingkhToOsm } from './match_mingkh_series.mjs';
+import {
+  SERIES_FACADE_TEMPLATES, ARCHETYPE_TEMPLATES, resolveSeriesTemplate,
+  getTemplateByKey, allTemplateKeys,
+} from '../src/city/series/seriesTemplates.js';
+import {
+  analyzeFacadeLayout, seriesHash01, balconyBayIndices, entranceBayIndices,
+} from '../src/city/series/facadeLayout.js';
+import { DetailBuffer, facadeFrame, offsetData } from '../src/city/series/detailKit.js';
+import { getDetailMaterial, getDetailMaterialKeys } from '../src/city/series/detailMaterials.js';
+import {
+  generateDetailsForPrep, buildSeriesDetailBatches, buildSeriesDetailMeshes,
+} from '../src/city/series/SeriesDetailBuilder.js';
+import { prepareSeriesFeature } from '../scripts/LocalBuildingFeature.ts';
+import { buildFacadePlan } from '../src/city/series/facadeModules.js';
+import { isPitchedRoofRecord } from '../src/city/roofShape.js';
+import { CityBuilder } from '../src/city/CityBuilder.js';
+import { Picker } from '../src/interaction/Picker.js';
+import { getSeriesDetailsMode } from '../src/city/series/seriesSettings.js';
+
+// --- 1. Sidecar, матчер, приоритет серий ---
+assert.equal(normalizeStreet('улица Орловского'), normalizeStreet('ул. Орловского.'));
+assert.equal(normalizeStreet('1-я Амурская улица'), normalizeStreet('ул. Амурская 1-я'));
+assert.equal(normalizeStreet('бульвар Архитекторов'), normalizeStreet('б-р. Архитекторов'));
+assert.deepEqual(parseHouseNumber('14 к1'), parseHouseNumber('14, к. 1'));
+assert.deepEqual(parseHouseNumber('14к1'), { base: '14', corpus: '1' });
+assert.deepEqual(parseHouseNumber('7А'), { base: '7А', corpus: '' });
+
+// Матчер: адрес, разные формы, отбрасывание конфликтов и неоднозначностей.
+const mingkhRows = [
+  {
+    house_id: '1', address: 'ул. 1 Мая, д. 14', area_m2: '900', year: '1960', floors: '5',
+    series_raw: '1-335-А', series_kind: 'series', series: '1-335-А',
+    family: '1-335 / 1-335А', mapper_texture_set: 'khrush_panel_335',
+  },
+  {
+    house_id: '2', address: 'ул. 1 Мая, д. 16', area_m2: '900', year: '1960', floors: '5',
+    series_raw: '1-335-А', series_kind: 'series', series: '1-335-А',
+    family: '1-335 / 1-335А', mapper_texture_set: 'khrush_panel_335',
+  },
+];
+const osmFixture = [
+  {
+    id: 'way/1', addressKey: normalizeStreet('улица 1 Мая'), streetType: 'ul', streetName: '1 мая',
+    houseBase: '14', houseCorpus: '', houseKeyList: ['14'], type: 'apartments', floors: 5, year: 1960, area: 180,
+  },
+  // Конфликт по этажности и два одинаковых кандидата (неоднозначность).
+  {
+    id: 'way/2', addressKey: normalizeStreet('улица 1 Мая'), streetType: 'ul', streetName: '1 мая',
+    houseBase: '16', houseCorpus: '', houseKeyList: ['16'], type: 'apartments', floors: 9, year: 1960, area: 180,
+  },
+];
+const matchA = matchMingkhToOsm(mingkhRows, osmFixture);
+const matchB = matchMingkhToOsm(mingkhRows, osmFixture);
+assert.deepEqual(matchA, matchB, 'матчер детерминирован');
+assert.equal(matchA.stats.matched, 1, 'дом 14 сопоставлен');
+assert.ok(matchA.buildings['way/1'], 'запись sidecar по OSM id');
+assert.equal(matchA.buildings['way/1'].seriesRaw, '1-335-А');
+assert.equal(matchA.buildings['way/1'].textureSetId, 'khrush_panel_335');
+assert.ok(!matchA.buildings['way/2'], 'конфликт по этажности отброшен');
+assert.equal(matchA.stats.conflicts, 1);
+
+// Загрузка sidecar в записи и отсутствие файла.
+const sideRecords = [{ id: 'way/1', seriesSidecar: null }, { id: 'way/2', seriesSidecar: null }];
+assert.equal(applySeriesRecognition(sideRecords, null), 0, 'без sidecar ничего не падает');
+assert.equal(
+  applySeriesRecognition(sideRecords, { version: 1, buildings: matchA.buildings }),
+  1
+);
+assert.equal(sideRecords[0].seriesSidecar.textureSetId, 'khrush_panel_335');
+assert.equal(sideRecords[1].seriesSidecar, null);
+
+const manifest = JSON.parse(readFileSync(new URL('../public/textures/manifest.json', import.meta.url), 'utf8'));
+const engine = new NullEngine();
+const scene = new Scene(engine);
+const catalog = await MaterialCatalog.load(scene, {
+  manifest,
+  createTexture: async () => new Texture(null, scene, false, true),
+});
+const pool = new OmskBuildingMaterialPool(scene, '/textures/omsk', {
+  textureFactory: (url, sc) => new Texture(null, sc, false, true),
+});
+registerSeriesMaterials(catalog, pool);
+
+function record(type, props = {}, overrides = {}) {
+  const floors = props['building:levels'] ? Number(props['building:levels']) : 5;
+  return {
+    id: overrides.id || 'way/100',
+    type,
+    category: overrides.category || 'residential',
+    floors,
+    height: floors * 3,
+    area: 800,
+    feature: { properties: props },
+    facadeMaterial: null,
+    roofMaterial: null,
+    facadeOverride: null,
+    roofOverride: null,
+    recognizedRoofMaterial: null,
+    recognizedFacadeMaterial: null,
+    seriesSidecar: null,
+    ...overrides,
+  };
+}
+
+const noSide = resolveSeriesForRecord(record('apartments', { 'building:levels': '5' }));
+assert.equal(noSide.textureSetId, 'fallback_panel_khrush', 'без sidecar — fallback');
+assert.equal(noSide.source, undefined);
+
+const withSide = record('apartments', { 'building:levels': '5' }, {
+  seriesSidecar: {
+    seriesRaw: '1-335-А', family: '1-335 / 1-335А', mapperCanonical: '1-335',
+    textureSetId: 'khrush_panel_335',
+  },
+});
+const sideResolved = resolveSeriesForRecord(withSide);
+assert.equal(sideResolved.textureSetId, 'khrush_panel_335');
+assert.equal(sideResolved.family, '1-335 / 1-335А');
+assert.equal(sideResolved.source, 'mingkh');
+assert.equal(sideResolved.isFallback, false);
+resolveBuildingMaterials(withSide, catalog);
+assert.equal(withSide.facadeMaterial, 'series_khrush_panel_335');
+
+const refWins = record('apartments', { 'building:levels': '5', 'design:ref': '1-447С-33' }, {
+  seriesSidecar: {
+    seriesRaw: '1-335-А', family: '1-335 / 1-335А', mapperCanonical: '1-335',
+    textureSetId: 'khrush_panel_335',
+  },
+});
+const refResolved = resolveSeriesForRecord(refWins);
+assert.equal(refResolved.textureSetId, 'khrush_brick_447s', 'design:ref приоритетнее sidecar');
+assert.equal(refResolved.source, 'design:ref');
+
+const unsupported = record('apartments', { 'building:levels': '9' }, {
+  seriesSidecar: {
+    seriesRaw: '333', family: 'прочее / индивидуальный проект / неясный код',
+    mapperCanonical: '', textureSetId: '',
+  },
+});
+const unsupportedResolved = resolveSeriesForRecord(unsupported);
+assert.equal(unsupportedResolved.isFallback, true, 'неподдерживаемая серия → fallback');
+assert.equal(unsupportedResolved.textureSetId, 'fallback_panel_brezh');
+assert.equal(unsupportedResolved.family, 'прочее / индивидуальный проект / неясный код');
+
+console.log('sidecar/матчер/резолвер: OK');
+
+// --- 2. Шаблоны и байковая раскладка ---
+const keys = allTemplateKeys();
+assert.equal(keys.length, 9, '5 точных шаблонов + 4 fallback-архетипа');
+for (const key of keys) {
+  const t = getTemplateByKey(key);
+  assert.ok(t, `шаблон ${key} существует`);
+  assert.ok(t.bayWidthMeters > 0 && t.floorHeightMeters > 0);
+  assert.ok(t.plinth && t.cornice && t.balconies && t.entrances && t.roof);
+}
+const exactCases = [
+  ['1-335 / 1-335А (модификации)', '1-335'],
+  ['1-335-ОМ', '1-335'],
+  ['1-335ПК', '1-335'],
+  ['111-90 (ОКПС-90 / Омск-90)', '111-90'],
+  ['97 / 111-97', '97'],
+  ['1-447С', '1-447s'],
+  ['1-464Д', '1-464d'],
+];
+for (const [family, key] of exactCases) {
+  const r = resolveSeriesTemplate({ floors: 5, height: 15, feature: { properties: {} } }, { family, textureSetId: '' });
+  assert.equal(r.exact, true, `семейство ${family} → точный шаблон`);
+  assert.equal(r.template.key, key);
+  assert.ok(SERIES_FACADE_TEMPLATES[key]);
+}
+const fbCases = [
+  ['fallback_panel_khrush', 'panel_khrush'],
+  ['fallback_brick_khrush', 'brick_khrush'],
+  ['fallback_panel_brezh', 'panel_brezh'],
+  ['fallback_brick_brezh', 'brick_brezh'],
+];
+for (const [textureSetId, key] of fbCases) {
+  const r = resolveSeriesTemplate({ floors: 5, height: 15, feature: { properties: {} } }, { family: null, textureSetId });
+  assert.equal(r.exact, false);
+  assert.equal(r.template.key, key);
+  assert.ok(ARCHETYPE_TEMPLATES[key]);
+}
+
+const rectLayout = analyzeFacadeLayout({
+  id: 'r1',
+  outer: [{ x: -10, z: -5 }, { x: 10, z: -5 }, { x: 10, z: 5 }, { x: -10, z: 5 }],
+  holes: [],
+}, SERIES_FACADE_TEMPLATES['1-447s']);
+assert.equal(rectLayout.eligible, true);
+assert.equal(rectLayout.ring.length, 4);
+assert.ok(rectLayout.facades.length === 2, 'две длинные стороны — фасады');
+assert.ok(rectLayout.ends.length === 2, 'два торца');
+for (const e of rectLayout.edges) {
+  assert.ok(Number.isInteger(e.bays) && e.bays >= 1, 'целое число байков');
+  assert.ok(Math.abs(e.bays * e.bayWidth - e.length) < 1e-6);
+}
+const longEdge = rectLayout.edges.find((e) => e.isFacade && Math.abs(e.length - 20) < 1e-6);
+assert.equal(longEdge.bays, Math.round(20 / SERIES_FACADE_TEMPLATES['1-447s'].bayWidthMeters));
+assert.ok(balconyBayIndices(longEdge, SERIES_FACADE_TEMPLATES['1-447s'].balconies).length >= 1);
+assert.ok(entranceBayIndices(longEdge, SERIES_FACADE_TEMPLATES['1-447s'].entrances).length >= 1);
+
+const lShape = analyzeFacadeLayout({
+  outer: [
+    { x: 0, z: 0 }, { x: 20, z: 0 }, { x: 20, z: 10 },
+    { x: 10, z: 10 }, { x: 10, z: 20 }, { x: 0, z: 20 },
+  ],
+  holes: [],
+}, SERIES_FACADE_TEMPLATES['1-335']);
+assert.equal(lShape.eligible, false, 'L-образный контур деградирует');
+assert.equal(lShape.reason, 'complex-ring');
+
+const courtyard = analyzeFacadeLayout({
+  outer: [{ x: -10, z: -10 }, { x: 10, z: -10 }, { x: 10, z: 10 }, { x: -10, z: 10 }],
+  holes: [[{ x: -3, z: -3 }, { x: 3, z: -3 }, { x: 3, z: 3 }, { x: -3, z: 3 }]],
+}, SERIES_FACADE_TEMPLATES['111-90']);
+assert.equal(courtyard.eligible, false);
+assert.equal(courtyard.reason, 'holes');
+
+const h1 = seriesHash01('way/1', 0, 2, 7);
+assert.equal(h1, seriesHash01('way/1', 0, 2, 7), 'хэш детерминирован');
+assert.ok(h1 >= 0 && h1 <= 1);
+console.log('шаблоны и раскладка: OK');
+
+// --- 3. Кит деталей, материалы, фасад/кровля, режимы ---
+const matKeys = getDetailMaterialKeys();
+assert.ok(matKeys.length >= 10 && matKeys.length <= 16, 'общие материалы деталей + стекло/интерьеры');
+const m1 = getDetailMaterial(scene, 'concreteLight');
+const m2 = getDetailMaterial(scene, 'concreteLight');
+assert.equal(m1, m2, 'материал детали кэшируется на сцене');
+assert.notEqual(m1, getDetailMaterial(scene, 'metalDark'));
+const glassMat = getDetailMaterial(scene, 'glass');
+assert.ok(glassMat.alpha > 0 && glassMat.alpha < 1, 'стекло полупрозрачное');
+assert.equal(glassMat.transparencyMode, 2, 'стекло в режиме ALPHABLEND (2)');
+for (const key of ['windowFrame', 'frameSolid', 'interiorWall', 'interiorFloor', 'doorDark']) {
+  assert.ok(matKeys.includes(key), `материал ${key} существует`);
+}
+const frameMat = getDetailMaterial(scene, 'windowFrame');
+assert.equal(frameMat.transparencyMode, 1, 'рамы используют alpha-test атлас (1)');
+assert.equal(typeof frameMat.albedoTexture, 'object', 'у рам есть генеративный атлас');
+// Решётка: вертикальные прутья + боковые ограждения, нормали согласованы.
+const { railingLattice } = await import('../src/city/series/detailKit.js');
+const railBuf = new DetailBuffer();
+railingLattice(railBuf, 'metalDark', { a: { x: 0, z: 0 }, ux: 1, uz: 0, nx: 0, nz: 1 }, {
+  t: 1.5, n: 1.2, yBottom: 0.2, width: 1.6, height: 1.0, depth: 1.2, frontBars: 6, sideBars: 2,
+});
+const railTris = railBuf.triangleCount('metalDark');
+assert.ok(railTris >= 50 && railTris <= 120, `бюджет решётки (${railTris} тр.)`);
+assertBufferNormals(railBuf, 'railingLattice');
+// Legacy-вариант пула: windowed albedo.
+const legacyPool = new OmskBuildingMaterialPool(scene, '/textures/omsk', {
+  wallVariant: 'windowed',
+  textureFactory: (url, sc) => new Texture(null, sc, false, true),
+});
+assert.ok(pool.getAlbedoRelativePath('khrush_panel_335').endsWith('/wall.jpg'));
+assert.ok(legacyPool.getAlbedoRelativePath('khrush_panel_335').endsWith('/albedo.jpg'));
+assert.ok(pool.getRoughnessRelativePath('khrush_panel_335').endsWith('/wall_roughness.jpg'));
+
+function assertBufferNormals(buffer, label) {
+  for (const [classKey, d] of buffer.byClass) {
+    for (let i = 0; i < d.indices.length; i += 3) {
+      const ia = d.indices[i], ib = d.indices[i + 1], ic = d.indices[i + 2];
+      const ax = d.positions[ia * 3], ay = d.positions[ia * 3 + 1], az = d.positions[ia * 3 + 2];
+      const bx = d.positions[ib * 3], by = d.positions[ib * 3 + 1], bz = d.positions[ib * 3 + 2];
+      const cx = d.positions[ic * 3], cy = d.positions[ic * 3 + 1], cz = d.positions[ic * 3 + 2];
+      const ux = bx - ax, uy = by - ay, uz = bz - az;
+      const vx = cx - ax, vy = cy - ay, vz = cz - az;
+      const gx = uy * vz - uz * vy;
+      const gy = uz * vx - ux * vz;
+      const gz = ux * vy - uy * vx;
+      const dot = gx * d.normals[ia * 3] + gy * d.normals[ia * 3 + 1] + gz * d.normals[ia * 3 + 2];
+      assert.ok(dot >= -1e-4, `${label}: ${classKey} грань ${i / 3} согласована с нормалью (${dot})`);
+    }
+  }
+}
+
+const buf = new DetailBuffer();
+const frame = { a: { x: 0, z: 0 }, ux: 1, uz: 0, nx: 0, nz: 1 };
+buf.addBoxLocal('concreteLight', frame, { t: 1, n: 0.5, y: 1 }, { t: 2, n: 1, y: 2 });
+const boxData = buf.byClass.get('concreteLight');
+assert.equal(boxData.indices.length / 3, 12, 'бокс = 12 треугольников');
+assert.equal(boxData.positions.length, boxData.normals.length);
+assert.equal(boxData.uvs.length / 2, boxData.positions.length / 3);
+for (let i = 0; i < boxData.normals.length; i += 3) {
+  const len = Math.hypot(boxData.normals[i], boxData.normals[i + 1], boxData.normals[i + 2]);
+  assert.ok(Math.abs(len - 1) < 1e-5, 'нормали единичные');
+}
+const offsetted = offsetData(boxData, -1, 0, -2);
+assert.equal(offsetted.positions[0], boxData.positions[0] - 1);
+assert.equal(offsetted.positions[2], boxData.positions[2] - 2);
+assert.equal(buf.triangleCount(), 12);
+assertBufferNormals(buf, 'box');
+
+function makeFeature(id, w, h, tags, extra = {}) {
+  const hw = w / 2, hd = h / 2;
+  return {
+    id,
+    footprint: [
+      new Vector2(-hw, -hd), new Vector2(hw, -hd), new Vector2(hw, hd), new Vector2(-hw, hd),
+    ],
+    tags,
+    height: 15,
+    floors: 5,
+    baseElevation: 0,
+    foundation: 0,
+    buildingType: 'apartments',
+    area: 400,
+    ...extra,
+  };
+}
+
+// Кирпичный 5-эт. 1-447С (плоская кровля).
+const f447 = makeFeature('way/447', 20, 10, { 'design:ref': '1-447С-33', 'building:levels': '5' });
+const prep447 = prepareSeriesFeature(f447, pool);
+assert.ok(prep447, 'prepareSeriesFeature 1-447С');
+assert.equal(prep447.layout.eligible, true);
+assert.equal(prep447.template.key, '1-447s');
+assert.equal(isPitchedRoofRecord({ recognizedRoofMaterial: null }, prep447.template), true, '1-447С — скатная крыша по шаблону');
+assert.equal(prep447.template.roof.materialId, 'roof_tiles_dark');
+const plan447 = buildFacadePlan(prep447);
+assert.ok(plan447.counts.window > 50, `окон в сетке 1-447С: ${plan447.counts.window}`);
+assert.ok(plan447.counts.entranceDoor >= 1, 'входные двери в сетке');
+assert.ok(plan447.counts.balconyDoor >= 1, 'балконные двери в сетке');
+const full447 = generateDetailsForPrep(prep447, { mode: 'full' });
+const keys447 = full447.classKeys();
+for (const key of ['concreteDark', 'concreteLight', 'metalDark', 'roofEquip', 'glass', 'windowFrame',
+  'interiorWall', 'interiorFloor', 'doorDark']) {
+  assert.ok(keys447.includes(key), `1-447С: класс ${key}`);
+}
+assertBufferNormals(full447, '1-447С full');
+// Потолочная плита не должна иметь грани на topY — иначе z-fighting с кровлей.
+const floorSlabData = full447.byClass.get('interiorFloor');
+let maxSlabY = -Infinity;
+for (let i = 1; i < floorSlabData.positions.length; i += 3) {
+  maxSlabY = Math.max(maxSlabY, floorSlabData.positions[i]);
+}
+assert.ok(maxSlabY <= 15 - 0.15, `верх перекрытия ниже плоскости кровли (${maxSlabY})`);
+assert.ok(full447.triangleCount() > 500 && full447.triangleCount() <= 20000,
+  `бюджет деталей 5-эт. (${full447.triangleCount()} тр.)`);
+
+// Панельный 9-эт. 111-90 (лоджии + лифтовые надстройки).
+const f111 = makeFeature('way/111', 44, 12, { 'design:ref': '111-90-05', 'building:levels': '9' }, { height: 25.2, floors: 9 });
+const prep111 = prepareSeriesFeature(f111, pool);
+assert.equal(prep111.template.key, '111-90');
+const full111 = generateDetailsForPrep(prep111, { mode: 'full' });
+assert.equal(isPitchedRoofRecord({ recognizedRoofMaterial: 'roof_tiles_red' }, prep111.template), false, '111-90 — плоская по шаблону');
+const keys111 = full111.classKeys();
+assert.ok(keys111.includes('glass') && keys111.includes('windowFrame'), '111-90: стекло и рамы');
+assert.ok(keys111.includes('metalDark'), 'ограждение кровли');
+assert.ok(keys111.includes('roofEquip'), 'вентшахты/лифтовые надстройки');
+assert.ok(keys111.includes('interiorWall') && keys111.includes('interiorFloor'), '111-90: интерьеры');
+assertBufferNormals(full111, '111-90 full');
+assert.ok(full111.triangleCount() > 500 && full111.triangleCount() <= 30000,
+  `бюджет деталей 9-эт. (${full111.triangleCount()} тр.)`);
+
+// Сложный контур и двор: окна/интерьеры и обрезанные по контуру перегородки.
+const fL = {
+  id: 'way/L', footprint: [
+    new Vector2(0, 0), new Vector2(20, 0), new Vector2(20, 10),
+    new Vector2(10, 10), new Vector2(10, 20), new Vector2(0, 20),
+  ],
+  tags: { 'design:ref': '1-335-А', 'building:levels': '5' },
+  height: 15, floors: 5, baseElevation: 0, foundation: 0, buildingType: 'apartments', area: 400,
+};
+const prepL = prepareSeriesFeature(fL, pool);
+assert.equal(prepL.layout.eligible, false);
+const planL = buildFacadePlan(prepL);
+assert.ok(planL.counts.window > 0, 'сложный контур получает сетку окон');
+assert.equal(planL.simple, false);
+const fullL = generateDetailsForPrep(prepL, { mode: 'full' });
+assert.ok(fullL.classKeys().includes('glass') && fullL.classKeys().includes('interiorFloor'),
+  'сложный контур: стекло и перекрытия');
+assert.ok(fullL.classKeys().includes('interiorWall') && fullL.triangleCount('interiorWall') > 0,
+  'сложный контур: перегородки внутри');
+assertBufferNormals(fullL, 'complex L');
+// Перегородки L-образного контура не выходят в отсутствующий угол (x>10, z>10).
+const lWalls = fullL.byClass.get('interiorWall');
+let outsideL = 0;
+for (let i = 0; i < lWalls.positions.length; i += 3) {
+  if (lWalls.positions[i] > 10.05 && lWalls.positions[i + 2] > 10.05) outsideL++;
+}
+assert.equal(outsideL, 0, 'перегородки L-образного контура обрезаны по футпринту');
+assert.ok(fullL.triangleCount() > 0);
+assert.equal(generateDetailsForPrep(prepL, { mode: 'off' }).triangleCount(), 0);
+assertBufferNormals(fullL, 'complex L');
+
+const fCourt = makeFeature('way/court', 24, 14, { 'design:ref': '1-447С-33', 'building:levels': '5' });
+fCourt.holes = [[new Vector2(-3, -2), new Vector2(3, -2), new Vector2(3, 2), new Vector2(-3, 2)]];
+const prepCourt = prepareSeriesFeature(fCourt, pool);
+assert.equal(prepCourt.layout.eligible, false);
+const fullCourt = generateDetailsForPrep(prepCourt, { mode: 'full' });
+assert.ok(fullCourt.classKeys().includes('glass'), 'двор: окна на кольцах');
+assert.ok(fullCourt.classKeys().includes('interiorWall') && fullCourt.triangleCount('interiorWall') > 0,
+  'двор: перегородки внутри');
+const courtWalls = fullCourt.byClass.get('interiorWall');
+let insideHole = 0;
+for (let i = 0; i < courtWalls.positions.length; i += 3) {
+  const x = courtWalls.positions[i], z = courtWalls.positions[i + 2];
+  if (x > -2.95 && x < 2.95 && z > -1.95 && z < 1.95) insideHole++;
+}
+assert.equal(insideHole, 0, 'перегородки не проходят через двор');
+assertBufferNormals(fullCourt, 'courtyard');
+assert.ok(fullCourt.triangleCount() > 0);
+
+// Скатная кровля: совместимые трубы/шахты; complex roof — без кровельных деталей.
+const fPitch = makeFeature('way/pitch', 20, 10, { 'design:ref': '1-447С-33', 'building:levels': '5' }, {
+  recognizedRoofMaterial: 'roof_tiles_red',
+});
+const prepPitch = prepareSeriesFeature(fPitch, pool);
+const fullPitch = generateDetailsForPrep(prepPitch, { mode: 'full' });
+assert.ok(fullPitch.classKeys().includes('roofEquip'), 'скатная кровля: трубы/вентшахты');
+const silPitch = generateDetailsForPrep(prepPitch, { mode: 'silhouette' });
+assert.ok(!silPitch.classKeys().includes('roofEquip'), 'silhouette: без кровельных надстроек');
+const fPitchComplex = {
+  ...fL, id: 'way/pitchL', recognizedRoofMaterial: 'roof_tiles_red',
+};
+const fullPitchComplex = generateDetailsForPrep(prepareSeriesFeature(fPitchComplex, pool), { mode: 'full' });
+assert.ok(!fullPitchComplex.classKeys().includes('roofEquip'), 'сложная кровля без кровельных надстроек');
+
+// Режимы детализации.
+const sil447 = generateDetailsForPrep(prep447, { mode: 'silhouette' });
+const off447 = generateDetailsForPrep(prep447, { mode: 'off' });
+assert.equal(off447.triangleCount(), 0, 'off — деталей нет');
+assert.ok(sil447.triangleCount() > 0 && sil447.triangleCount() < full447.triangleCount(),
+  'silhouette — меньше деталей, чем full');
+assert.ok(!sil447.classKeys().includes('roofEquip'), 'silhouette без кровельного оборудования');
+assert.ok(!sil447.classKeys().includes('interiorWall') && !sil447.classKeys().includes('interiorFloor'),
+  'silhouette без интерьеров');
+assert.ok(sil447.classKeys().includes('glass') && sil447.classKeys().includes('windowFrame'),
+  'silhouette сохраняет стеклянные окна и рамы');
+assert.ok(sil447.classKeys().includes('concreteDark') && sil447.classKeys().includes('metalDark'),
+  'silhouette сохраняет цоколь/решётки');
+
+// Батчинг по (группа, класс) и меши для редактирования.
+const batches = buildSeriesDetailBatches(scene, [prep447, prep111], {
+  mode: 'full', groupKey: () => 'tile0',
+});
+assert.ok(batches.length >= 4, 'несколько классов материалов в батчах');
+for (const b of batches) {
+  assert.ok(b.mesh && b.starts.length === b.featureIds.length);
+  assert.ok(b.mesh.metadata === null || b.mesh.metadata === undefined || typeof b.mesh.metadata === 'object');
+  assert.ok(b.mesh.material === getDetailMaterial(scene, b.detailClass), 'материал батча = материал класса');
+}
+const offBatches = buildSeriesDetailBatches(scene, [prep447], { mode: 'off' });
+assert.equal(offBatches.length, 0, 'off — батчей деталей нет');
+const editMeshes = buildSeriesDetailMeshes(scene, prep447, { mode: 'full', center: { x: 0, z: 0 } });
+assert.ok(editMeshes.length >= 2, 'меши деталей редактируемого здания');
+for (const m of editMeshes) {
+  assert.ok(m.mesh.material === getDetailMaterial(scene, m.detailClass));
+  assert.ok(m.triangles > 0);
+}
+console.log('детали/кровля/режимы/батчинг: OK');
+console.log(`  треугольники деталей: 1-447С full=${full447.triangleCount()} sil=${sil447.triangleCount()}, 111-90 full=${full111.triangleCount()}`);
+
+// --- 4. Интеграция CityBuilder: батчи, picking, detach/rebuild, editable, режимы ---
+assert.equal(getSeriesDetailsMode(''), 'full', 'режим по умолчанию full');
+assert.equal(getSeriesDetailsMode('?seriesDetails=silhouette'), 'silhouette');
+assert.equal(getSeriesDetailsMode('?quality=low'), 'off');
+assert.equal(getSeriesDetailsMode('?seriesDetails=bad'), 'full');
+
+const projection = {
+  bounds: { minX: -200, maxX: 200, minZ: -200, maxZ: 200 },
+  center: { x: 0, z: 0 },
+  extent: { width: 400, depth: 400 },
+};
+function makeCityRecord(id, cx, props, sidecar = null) {
+  const v = (x, z) => new Vector3(x, 0, z);
+  return {
+    id, osmId: id, type: 'apartments', category: 'residential',
+    floors: 5, height: 15, area: 400,
+    centroid: new Vector3(cx, 0, 0),
+    polygons: [{
+      outer: [v(cx - 10, -5), v(cx + 10, -5), v(cx + 10, 5), v(cx - 10, 5)],
+      holes: [],
+    }],
+    feature: {
+      type: 'Feature',
+      properties: { '@id': id, building: 'apartments', 'building:levels': '5', ...props },
+      geometry: null,
+    },
+    facadeMaterial: null, roofMaterial: null, facadeOverride: null, roofOverride: null,
+    recognizedFacadeMaterial: null, recognizedRoofMaterial: null,
+    seriesSidecar: sidecar, baseElevation: 0,
+  };
+}
+const rec1 = makeCityRecord('way/900001', 20, { 'design:ref': '1-447С-33' });
+const rec2 = makeCityRecord('way/900002', 60, {}, {
+  seriesRaw: '1-335-А', family: '1-335 / 1-335А', mapperCanonical: '1-335',
+  textureSetId: 'khrush_panel_335',
+});
+const scene3 = new Scene(new NullEngine());
+const catalog3 = await MaterialCatalog.load(scene3, {
+  manifest,
+  createTexture: async () => new Texture(null, scene3, false, true),
+});
+const pool3 = new OmskBuildingMaterialPool(scene3, '/textures/omsk', {
+  textureFactory: (url, sc) => new Texture(null, sc, false, true),
+});
+registerSeriesMaterials(catalog3, pool3);
+const builder3 = new CityBuilder(scene3, {
+  records: [rec1, rec2], projection, materialCatalog: catalog3,
+  seriesPool: pool3, seriesDetails: 'full',
+});
+const city3 = await builder3.build();
+
+assert.equal(rec1.roofMaterial, 'roof_tiles_dark', '1-447С получает тёмно-серую черепицу');
+assert.equal(rec2.roofMaterial, 'roof_tiles_dark', '1-335 (по sidecar) получает скатную кровлю');
+for (const key of ['111-90', '97', '1-464d', 'panel_brezh', 'brick_brezh']) {
+  const tpl = (await import('../src/city/series/seriesTemplates.js')).getTemplateByKey(key);
+  assert.equal(tpl.roof.form, 'flat', `${key} — плоская кровля по шаблону`);
+  assert.equal(isPitchedRoofRecord({ recognizedRoofMaterial: 'roof_tiles_red' }, tpl), false);
+}
+const roofBuckets3 = city3.tileMeshes.filter((m) => m.metadata.part === 'roof');
+let roofMaxY = -Infinity;
+for (const m of roofBuckets3) {
+  const pos = m.getVerticesData('position');
+  for (let i = 1; i < pos.length; i += 3) roofMaxY = Math.max(roofMaxY, pos[i]);
+}
+assert.ok(roofMaxY > 16.5, `вальмовая крыша поднята над карнизом (${roofMaxY})`);
+
+const detailBuckets = city3.tileMeshes.filter((m) => m.metadata.part === 'seriesDetail');
+const seriesWallBuckets = city3.tileMeshes.filter((m) => m.metadata.part === 'wall' && m.metadata.series);
+assert.ok(seriesWallBuckets.length >= 2, 'стеновые батчи по наборам серий');
+assert.ok(detailBuckets.length >= 8, 'детали слиты в батчи по классам (а не по зданиям)');
+assert.ok(detailBuckets.length < 30, 'нет отдельного меша на балкон/здание');
+const allIds = new Set(city3.tileMeshes.flatMap((m) => m.metadata.records.map((r) => r.id)));
+assert.ok(allIds.has('way/900001') && allIds.has('way/900002'), 'оба здания в тайлах');
+for (const m of detailBuckets) {
+  assert.equal(m.metadata.buildingTile, true);
+  assert.ok(m.metadata.starts.length === m.metadata.records.length);
+  assert.equal(m.parent, city3.layers.buildings, 'детали в слое зданий');
+  assert.equal(m.material, getDetailMaterial(scene3, m.metadata.detailClass));
+  assert.ok(m.getTotalIndices() > 0);
+}
+let detailTrisTotal = 0;
+for (const m of detailBuckets) detailTrisTotal += m.getTotalIndices() / 3;
+assert.ok(detailTrisTotal > 500 && detailTrisTotal < 60000, `суммарный бюджет деталей (${detailTrisTotal} тр.)`);
+// Скрытие слоя зданий скрывает и детали (общий родитель layers.buildings).
+city3.layers.buildings.setEnabled(false);
+assert.equal(detailBuckets[0].isEnabled(), false, 'слой зданий скрывает детали');
+city3.layers.buildings.setEnabled(true);
+assert.equal(detailBuckets[0].isEnabled(), true, 'возврат слоя показывает детали');
+
+const picker3 = new Picker(scene3, city3, {});
+for (const m of detailBuckets) {
+  m.metadata.records.forEach((r, i) => {
+    const faceId = m.metadata.starts[i];
+    assert.equal(CityBuilder.resolveFace(m, faceId).id, r.id, 'resolveFace по грани детали');
+    assert.equal(picker3.resolvePick({ hit: true, pickedMesh: m, faceId }).id, r.id, 'Picker по детали');
+  });
+}
+
+// Извлечение серийного здания: уходят стены/крыша/все детальные бакеты, остальные сохраняют детали.
+const affected = city3.tileMeshes.filter((m) => m.metadata.records.includes(rec1));
+assert.ok(affected.some((m) => m.metadata.part === 'seriesDetail'), 'у записи есть детальные бакеты');
+const affectedCount = affected.length;
+const standalone = city3.builder.detachRecord(rec1);
+assert.ok(affected.every((m) => m.isDisposed()), 'все затронутые бакеты (включая детали) пересобраны');
+assert.ok(affectedCount >= 6, 'стена + крыша + несколько классов деталей');
+assert.ok(city3.tileMeshes.every((m) => !m.metadata.records.includes(rec1)), 'записи нет ни в одном бакете, включая детали');
+assert.ok(standalone?.metadata?.editable && standalone.metadata.record === rec1);
+assert.ok(standalone.metadata.roofMesh, 'у редактируемого меша есть крыша');
+assert.ok(Array.isArray(standalone.metadata.detailMeshes) && standalone.metadata.detailMeshes.length >= 2,
+  'редактируемый меш серийного дома содержит детали');
+for (const dm of standalone.metadata.detailMeshes) {
+  assert.equal(dm.metadata.record, rec1);
+  assert.equal(dm.metadata.editable, true);
+  assert.equal(picker3.resolvePick({ hit: true, pickedMesh: dm, faceId: 0 }).id, rec1.id, 'picking дочерней детали');
+  assert.equal(dm.parent, standalone);
+}
+assert.ok(Math.abs(standalone.position.x - rec1.centroid.x) < 1e-6 && Math.abs(standalone.position.z - rec1.centroid.z) < 1e-6,
+  'редактируемый меш центрирован на центроиде');
+
+const rec2Details = city3.tileMeshes.filter((m) => m.metadata.part === 'seriesDetail' && m.metadata.records.includes(rec2));
+assert.ok(rec2Details.length >= 2, 'после извлечения сосед сохраняет детали');
+assert.ok(rec2Details.every((m) => m.getTotalIndices() > 0));
+
+// Перестройка высоты серийного дома сохраняет детали.
+rec1.height = 18;
+rec1.floors = 6;
+rec1.centroid.y = 0;
+const rebuiltEdit = city3.factory.createEditableMesh(rec1);
+assert.ok(rebuiltEdit.metadata.detailMeshes?.length >= 2, 'после смены высоты детали пересобраны');
+rebuiltEdit.dispose();
+
+// Переключение режима детализации меняет состав деталей без ошибок.
+const prevMode = builder3.seriesDetails;
+builder3.seriesDetails = 'off';
+const createdOff = builder3._createSeriesDetailBuckets([rec2], '99|99');
+assert.equal(createdOff.length, 0, 'off — детальные бакеты не создаются');
+builder3.seriesDetails = 'silhouette';
+const createdSil = builder3._createSeriesDetailBuckets([rec2], '98|98');
+assert.ok(createdSil.length > 0, 'silhouette — детали создаются');
+assert.ok(createdSil.every((m) => m.metadata.detailClass !== 'roofEquip'), 'silhouette без кровельного оборудования');
+assert.ok(createdSil.some((m) => m.metadata.detailClass === 'glass'), 'silhouette: стекло остаётся');
+assert.ok(createdSil.every((m) => m.metadata.detailClass !== 'interiorWall'), 'silhouette без интерьеров');
+builder3.seriesDetails = prevMode;
+
+// Режим off: legacy-текстура с окнами и цельные квады стен, деталей нет.
+const scene4 = new Scene(new NullEngine());
+const catalog4 = await MaterialCatalog.load(scene4, {
+  manifest,
+  createTexture: async () => new Texture(null, scene4, false, true),
+});
+const pool4 = new OmskBuildingMaterialPool(scene4, '/textures/omsk', {
+  wallVariant: 'windowed',
+  textureFactory: (url, sc) => new Texture(null, sc, false, true),
+});
+registerSeriesMaterials(catalog4, pool4);
+const recOff = makeCityRecord('way/900003', 20, { 'design:ref': '1-447С-33' });
+const city4 = await new CityBuilder(scene4, {
+  records: [recOff], projection, materialCatalog: catalog4,
+  seriesPool: pool4, seriesDetails: 'off',
+}).build();
+assert.equal(city4.tileMeshes.filter((m) => m.metadata.part === 'seriesDetail').length, 0,
+  'off: детальных батчей нет');
+const wallOff = city4.tileMeshes.find((m) => m.metadata.part === 'wall' && m.metadata.series);
+assert.ok(wallOff, 'off: серийная стена существует');
+assert.equal(wallOff.getVerticesData('position').length / 3, 16,
+  'off: legacy-стена — 4 цельных ребра (16 вершин)');
+assert.ok(catalog4.getDefinition('series_khrush_brick_447s').maps.albedo.endsWith('/albedo.jpg'));
+console.log(`CityBuilder/picking/Edit: батчей деталей ${detailBuckets.length}, суммарно ${detailTrisTotal} тр., извлечение и режимы OK`);
+
+// --- 5. Полная сборка города с sidecar и деталями (бюджет треугольников) ---
+const fullGeo = JSON.parse(readFileSync(new URL('../public/data/omsk_buildings.geojson', import.meta.url), 'utf8'));
+const fullProjection = createProjection(fullGeo.features);
+const fullRecords = buildBuildingRecords(fullGeo, fullProjection, curatedNameSet());
+applyFacadeRecognition(fullRecords, JSON.parse(readFileSync(new URL('../public/data/omsk_facades.json', import.meta.url), 'utf8')));
+applyRoofRecognition(fullRecords, JSON.parse(readFileSync(new URL('../public/data/omsk_roofs.json', import.meta.url), 'utf8')));
+const sidecarData = JSON.parse(readFileSync(new URL('../public/data/omsk_series.json', import.meta.url), 'utf8'));
+assert.equal(applySeriesRecognition(fullRecords, sidecarData), sidecarData.stats.matched, 'применён sidecar');
+
+const sceneFull = new Scene(new NullEngine());
+const catalogFull = await MaterialCatalog.load(sceneFull, {
+  manifest, createTexture: async () => new Texture(null, sceneFull, false, true),
+});
+const poolFull = new OmskBuildingMaterialPool(sceneFull, '/textures/omsk', {
+  textureFactory: (url, sc) => new Texture(null, sc, false, true),
+});
+registerSeriesMaterials(catalogFull, poolFull);
+const fullCity = await new CityBuilder(sceneFull, {
+  records: fullRecords, projection: fullProjection, materialCatalog: catalogFull,
+  seriesPool: poolFull, seriesDetails: 'full',
+}).build();
+
+const regularFull = fullRecords.filter((r) => !LANDMARK_MODELS[r.id]);
+const wallsFull = fullCity.tileMeshes.filter((m) => m.metadata.part === 'wall');
+const roofsFull = fullCity.tileMeshes.filter((m) => m.metadata.part === 'roof');
+const detailsFull = fullCity.tileMeshes.filter((m) => m.metadata.part === 'seriesDetail');
+const wallIdSet = new Set(wallsFull.flatMap((m) => m.metadata.records.map((r) => r.id)));
+const roofIdSet = new Set(roofsFull.flatMap((m) => m.metadata.records.map((r) => r.id)));
+assert.equal(wallIdSet.size, regularFull.length, 'все обычные здания в стеновых батчах');
+assert.equal(roofIdSet.size, regularFull.length, 'все обычные здания в кровельных батчах');
+assert.ok(detailsFull.length > 0 && detailsFull.length < regularFull.length / 10, 'детали слиты в тайловые батчи');
+let fullDetailTris = 0;
+const detailRecordIds = new Set();
+for (const m of detailsFull) {
+  assert.ok(m.metadata.buildingTile && m.metadata.starts.length === m.metadata.records.length);
+  assert.equal(m.parent, fullCity.layers.buildings);
+  fullDetailTris += m.getTotalIndices() / 3;
+  for (const r of m.metadata.records) detailRecordIds.add(r.id);
+}
+assert.ok(detailRecordIds.size > 500, `детализировано серийных домов: ${detailRecordIds.size}`);
+assert.ok(fullDetailTris > 500000 && fullDetailTris < 40000000,
+  `суммарный бюджет деталей города: ${Math.round(fullDetailTris)} тр.`);
+const sidecarInCity = regularFull.filter((r) => r.seriesSidecar).length;
+assert.equal(sidecarInCity, sidecarData.stats.matched, 'записи sidecar в городе');
+console.log(`полный город: серийных домов ${regularFull.filter((r) => String(r.facadeMaterial || '').startsWith('series_')).length}, ` +
+  `с деталями ${detailRecordIds.size}, батчей деталей ${detailsFull.length}, бюджет ${Math.round(fullDetailTris)} тр. (среднее ${(fullDetailTris / detailRecordIds.size).toFixed(0)} тр./дом), sidecar ${sidecarInCity}`);
+
+console.log('\nOK: verify-series-details пройден');

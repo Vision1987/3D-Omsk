@@ -219,6 +219,17 @@ export class MaterialCatalog {
     }
   }
 
+  /**
+   * Регистрирует внешний материал (например, серийный фасад из OmskBuildingMaterialPool).
+   * Он доступен в getMaterial/hasMaterial/getDefinition, но скрыт из списков UI
+   * при def.hidden = true (лимит на число фасадов в панели редактирования).
+   */
+  registerExternalMaterial(def, material) {
+    if (!def || !def.id || !material) return false;
+    this.materials.set(def.id, { def, material, mapsLoaded: {} });
+    return true;
+  }
+
   hasMaterial(id, channel = null) {
     const entry = this.materials.get(id);
     if (!entry) return false;
@@ -237,9 +248,11 @@ export class MaterialCatalog {
     return this.materials.get(id) || null;
   }
 
-  listMaterials(channel = null) {
+  listMaterials(channel = null, options = {}) {
+    const includeHidden = Boolean(options.includeHidden);
     const out = [];
     for (const entry of this.materials.values()) {
+      if (!includeHidden && entry.def.hidden) continue;
       if (!channel || entry.def.channel === channel) out.push(entry.def);
     }
     return out;
