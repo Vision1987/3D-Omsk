@@ -50,6 +50,7 @@ function addFacadeDetails(buffer, prep, mode, plan) {
   if (!layout || !template) return;
   if (!layout.eligible && !template.complexDetails) return;
   const topY = baseElevation + height;
+  const residentialTop = baseElevation + floors * floorHeight;
   const facadeEdgePlans = plan.edges
     .filter((ep) => ep.edge.isFacade && ep.bays > 0)
     .sort((a, b) => b.edge.length - a.edge.length);
@@ -105,7 +106,7 @@ function addFacadeDetails(buffer, prep, mode, plan) {
           const depth = bcfg.depth ?? 0.55;
           const slabT = bcfg.slabThickness ?? 0.16;
           const yStart = baseElevation + floorHeight;
-          const yEnd = topY;
+          const yEnd = residentialTop;
           const wFrame = template.windows || {};
           const glassN = depth - 0.035;
           // Остеклённый лоджийный столбец: стекло + рама.
@@ -318,13 +319,22 @@ export function buildWindowGlowPlan(prep, plan) {
   return result;
 }
 
-function addWindowGlow(buffer, frame, edge, t0, t1, y0, y1, n, cell) {
+function windowGlowMeta(prep, mod) {
+  const id = prep.feature?.id || '';
+  const phase = seriesHash01(id, mod.edgeIndex, mod.bay, mod.floor + 401);
+  const period = 24 + seriesHash01(id, mod.edgeIndex, mod.bay, mod.floor + 409) * 52;
+  const duty = 0.78 + seriesHash01(id, mod.edgeIndex, mod.bay, mod.floor + 419) * 0.17;
+  const seed = seriesHash01(id, mod.edgeIndex, mod.bay, mod.floor + 431);
+  return [phase, period, duty, seed];
+}
+
+function addWindowGlow(buffer, frame, edge, t0, t1, y0, y1, n, cell, meta) {
   if (t1 - t0 < 0.08 || y1 - y0 < 0.08) return;
   const P = (tt, yy) => framePoint(frame, tt, n, yy);
   buffer.addQuad(
     'windowGlow',
     P(t0, y0), P(t1, y0), P(t1, y1), P(t0, y1),
-    edge.nx, 0, edge.nz, glowCellUV(cell)
+    edge.nx, 0, edge.nz, glowCellUV(cell), meta
   );
 }
 
@@ -367,7 +377,7 @@ function addOpenings(buffer, prep, mode, plan) {
           addWindowGlow(
             buffer, frame, edge,
             t0 + ft, t1 - ft, transomY + mt / 2, y1 - ft,
-            -glassInset + 0.004, glowCell
+            -glassInset + 0.004, glowCell, windowGlowMeta(prep, mod)
           );
         }
         continue;
@@ -396,9 +406,92 @@ function addOpenings(buffer, prep, mode, plan) {
         addWindowGlow(
           buffer, frame, edge,
           t0 + 0.01, t1 - 0.01, y0 + 0.01, y1 - 0.01,
-          -glassInset + 0.004, glowCell
+          -glassInset + 0.004, glowCell, windowGlowMeta(prep, mod)
         );
       }
+    }
+  }
+}
+
+// --- Технический этаж под кровлей ---
+
+function addTechnicalFloorDetails(buffer, prep, plan) {
+  const { template, floors, floorHeight, height, baseElevation, technicalHeight } = prep;
+  const tcfg = prep.technicalFloor || template?.technicalFloor;
+  if (!tcfg || tcfg.enabled === false || !(technicalHeight > 0.5)) return;
+  if (!plan?.edges?.length) return;
+
+  const topY = baseElevation + height;
+  const residentialTop = baseElevation + floors * floorHeight;
+  const techBottom = Math.max(residentialTop, topY - technicalHeight);
+  const techTop = topY;
+  if (techTop - techBottom < 0.5) return;
+
+  const ventMaterial = tcfg.ventMaterial || 'concreteDark';
+  const slatMaterial = tcfg.slatMaterial || 'metalDark';
+  const protrude = Number.isFinite(tcfg.protrude) ? tcfg.protrude : 0.045;
+  const corniceH = Number(template?.cornice?.height) || 0;
+  const ventTopLimit = techTop - Math.max(0.06, corniceH + 0.05);
+  const ventBottomLimit = techBottom + Math.max(0.1, (techTop - techBottom) * 0.1);
+  const availH = Math.max(0.25, ventTopLimit - ventBottomLimit);
+  const vh = Math.min(
+    availH * 0.9,
+    Math.max(0.42, (techTop - techBottom) * (tcfg.ventHeightRatio ?? 0.55))
+  );
+  const vy0 = ventBottomLimit + (availH - vh) / 2;
+  const vy1 = vy0 + vh;
+  const spacing = Math.max(1, Math.round(Number(tcfg.ventSpacingBays) || 3));
+  const widthRatio = Number(tcfg.ventWidthRatio) > 0 ? Number(tcfg.ventWidthRatio) : 0.24;
+
+  for (const edgePlan of plan.edges) {
+    const edge = edgePlan?.edge;
+    if (!edge || edge.length < 0.4) continue;
+    const frame = facadeFrame(edge);
+    // Техэтаж остаётся частью основной стены с её текстурой/цветом:
+    // поверх стены добавляем только вентрешётки и небольшие козырьки.
+    const bays = Math.max(0, Number(edgePlan.bays) || 0);
+    const bayW = bays > 0 && edgePlan.bayWidth > 0 ? edgePlan.bayWidth : edge.length / Math.max(1, bays);
+    const ventSpecs = [];
+    if (bays > 0) {
+      for (let b = 0; b < bays; b += spacing) {
+        ventSpecs.push({
+          t: (b + 0.5) * bayW,
+          vw: Math.max(0.32, Math.min(1.1, bayW * widthRatio)),
+        });
+      }
+    } else if (edge.length >= 1.0) {
+      ventSpecs.push({ t: edge.length / 2, vw: Math.min(0.9, edge.length * 0.45) });
+    }
+
+    for (const { t, vw } of ventSpecs) {
+      const t0 = Math.max(0.12, t - vw / 2);
+      const t1 = Math.min(edge.length - 0.12, t + vw / 2);
+      if (t1 - t0 < 0.24) continue;
+      const n = 0.012;
+      const P = (tt, yy) => framePoint(frame, tt, n, yy);
+      buffer.addQuad(ventMaterial, P(t0, vy0), P(t1, vy0), P(t1, vy1), P(t0, vy1), edge.nx, 0, edge.nz);
+      // Жалюзи вентиляционного проёма.
+      for (let s = 0; s < 2; s++) {
+        const yy = vy0 + vh * ((s + 0.5) / 2);
+        const sh = Math.max(0.035, vh * 0.05);
+        const nn = n + 0.007;
+        const PS = (tt, y2) => framePoint(frame, tt, nn, y2);
+        buffer.addQuad(
+          slatMaterial,
+          PS(t0, yy - sh / 2), PS(t1, yy - sh / 2), PS(t1, yy + sh / 2), PS(t0, yy + sh / 2),
+          edge.nx, 0, edge.nz
+        );
+      }
+      // Козырёк над проёмом.
+      const nnC = Math.max(0.03, protrude);
+      const canopyY = Math.min(techTop - 0.08, vy1 + 0.04);
+      const PC = (tt, yy) => framePoint(frame, tt, nnC, yy);
+      buffer.addQuad(
+        slatMaterial,
+        PC(t0 - 0.04, canopyY), PC(t1 + 0.04, canopyY),
+        PC(t1 + 0.04, canopyY + 0.05), PC(t0 - 0.04, canopyY + 0.05),
+        edge.nx, 0, edge.nz
+      );
     }
   }
 }
@@ -564,6 +657,17 @@ function addInteriors(buffer, prep, mode, plan) {
       if (!isRoofSlab) {
         buffer.addTriangle('interiorFloor', top[0], top[1], top[2], 0, 1, 0);
       }
+      buffer.addTriangle('interiorFloor', bot[0], bot[1], bot[2], 0, -1, 0);
+    }
+  }
+  // Перекрытие между верхним жилым и техническим этажом.
+  const technicalHeight = Number(prep.technicalHeight) || 0;
+  if (technicalHeight > 0.5) {
+    const techY = baseY + floors * floorHeight;
+    for (const tri of slabTris) {
+      const top = tri.map((p) => ({ x: p.x, y: techY, z: p.z }));
+      const bot = tri.map((p) => ({ x: p.x, y: techY - slabT, z: p.z }));
+      buffer.addTriangle('interiorFloor', top[0], top[1], top[2], 0, 1, 0);
       buffer.addTriangle('interiorFloor', bot[0], bot[1], bot[2], 0, -1, 0);
     }
   }
@@ -821,6 +925,7 @@ export function generateDetailsForPrep(prep, options = {}) {
   const plan = buildFacadePlan(prep);
   addFacadeDetails(buffer, prep, mode, plan);
   addOpenings(buffer, prep, mode, plan);
+  addTechnicalFloorDetails(buffer, prep, plan);
   if (mode === 'full') addInteriors(buffer, prep, mode, plan);
   addRoofDetails(buffer, prep, mode);
   return buffer;
@@ -855,7 +960,7 @@ export function buildSeriesDetailBatches(scene, preps, options = {}) {
 
   const results = [];
   for (const group of groups.values()) {
-    const merged = { positions: [], normals: [], uvs: [], indices: [] };
+    const merged = { positions: [], normals: [], uvs: [], windowMeta: [], indices: [] };
     const starts = new Uint32Array(group.entries.length);
     let acc = 0;
     for (let i = 0; i < group.entries.length; i++) {
@@ -867,6 +972,9 @@ export function buildSeriesDetailBatches(scene, preps, options = {}) {
       for (let k = 0; k < src.positions.length; k++) merged.positions.push(src.positions[k]);
       for (let k = 0; k < src.normals.length; k++) merged.normals.push(src.normals[k]);
       for (let k = 0; k < src.uvs.length; k++) merged.uvs.push(src.uvs[k]);
+      if (src.windowMeta) {
+        for (let k = 0; k < src.windowMeta.length; k++) merged.windowMeta.push(src.windowMeta[k]);
+      }
       for (let k = 0; k < src.indices.length; k++) merged.indices.push(src.indices[k] + base);
     }
     const mesh = createDetailMesh(

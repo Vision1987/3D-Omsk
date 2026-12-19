@@ -174,7 +174,7 @@ assert.ok(embRailingBB.maximumWorld.y - embWallBB.maximumWorld.y > 1.1,
 assert.ok(fixtureCity.roadNetwork.embankmentSegments >= 2, 'сегменты набережных построены');
 assert.ok(fixtureCity.roadNetwork.embankmentStairCount >= 1, 'лестница набережной построена');
 
-// Фонари в зоне мостов: стоят на деке (не под водой/мостом), без больших пятен под мостом.
+// Фонари в зоне мостов: стоят на деке (не под водой/мостом), пятно кладётся на деку.
 const bridgeLamps = fixtureCity.streetLights.lamps.filter((l) => l.onBridge);
 const groundLamps = fixtureCity.streetLights.lamps.filter((l) => !l.onBridge);
 assert.ok(bridgeLamps.length > 0, `на мостах есть фонари (${bridgeLamps.length})`);
@@ -183,8 +183,18 @@ assert.ok(Math.max(...bridgeLamps.map((l) => l.y)) > 1.0,
 assert.ok(bridgeLamps.every((l) => l.y > 0.2), 'ни один фонарь моста не под водой/землёй');
 assert.equal(fixtureCity.streetLights.haloMesh.thinInstanceCount, fixtureCity.streetLights.count,
   'ореолы у всех фонарей, включая мостовые');
-assert.equal(fixtureCity.streetLights.poolMesh?.thinInstanceCount ?? 0, groundLamps.length,
-  'световые пятна только у наземных фонарей (не под мостами)');
+assert.equal(fixtureCity.streetLights.poolMesh?.thinInstanceCount ?? 0, fixtureCity.streetLights.count,
+  'световые пятна у всех фонарей, включая мостовые');
+const fixturePoolMatrices = fixtureCity.streetLights.poolMesh?.thinInstanceGetWorldMatrices?.() || [];
+for (let i = 0; i < bridgeLamps.length; i++) {
+  const lampIndex = fixtureCity.streetLights.lamps.indexOf(bridgeLamps[i]);
+  const m = fixturePoolMatrices[lampIndex];
+  if (m) {
+    const ty = Array.isArray(m.m) || m.m instanceof Float32Array ? m.m[13] : m[13];
+    assert.ok(Math.abs(ty - (bridgeLamps[i].surfaceY + 0.08)) < 0.02,
+      'пятно мостового фонаря лежит на деке, а не под мостом');
+  }
+}
 const sidePos = sidewalkMesh.getVerticesData('position');
 let sideMinY = Infinity, sideMaxY = -Infinity;
 for (let i = 1; i < sidePos.length; i += 3) { sideMinY = Math.min(sideMinY, sidePos[i]); sideMaxY = Math.max(sideMaxY, sidePos[i]); }
@@ -405,8 +415,8 @@ if (roads && roads.features.length > 0) {
   assert.ok(Math.max(...realBridgeLamps.map((l) => l.y)) > 1.0, 'фонари на мостах подняты на деки');
   assert.equal(city.streetLights.haloMesh.thinInstanceCount, city.streetLights.count,
     'ореолы всех фонарей включают мостовые');
-  assert.equal(city.streetLights.poolMesh?.thinInstanceCount ?? 0, realGroundLamps.length,
-    'пятна на земле только у наземных фонарей');
+  assert.equal(city.streetLights.poolMesh?.thinInstanceCount ?? 0, city.streetLights.count,
+    'пятна у всех фонарей, включая мостовые');
   assert.ok(city.roadNetwork.paths.length > 500, 'магистралей много');
   assert.ok(city.streetLights && city.streetLights.count > 0, 'фонари вдоль реальных магистралей');
   console.log(`дороги: ${city.roadNetwork.roadMeshes.length} классов, ${city.roadNetwork.paths.length} сегментов, фонари ${city.streetLights.count}`);

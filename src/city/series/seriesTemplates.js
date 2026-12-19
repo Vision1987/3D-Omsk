@@ -88,9 +88,24 @@ function makeTemplate(cfg) {
       liftShaft: false,
       ...(cfg.interiors || {}),
     },
+    technicalFloor: {
+      enabled: true,
+      heightRatio: 0.6,
+      minHeight: 1.4,
+      maxHeight: 2.0,
+      protrude: 0.045,
+      ventSpacingBays: 3,
+      ventWidthRatio: 0.24,
+      ventHeightRatio: 0.55,
+      ventMaterial: 'concreteDark',
+      slatMaterial: 'metalDark',
+      ...(cfg.technicalFloor || {}),
+    },
     ...cfg,
   };
 }
+
+const NO_TECHNICAL_FLOOR = { enabled: false };
 
 /** Точные шаблоны основных массовых серий v1. */
 export const SERIES_FACADE_TEMPLATES = {
@@ -219,6 +234,7 @@ export const SERIES_FACADE_TEMPLATES = {
       chimneys: true, chimneysCount: 12,
       liftRooms: false,
     },
+    technicalFloor: NO_TECHNICAL_FLOOR,
   }),
   '1-464d': makeTemplate({
     key: '1-464d',

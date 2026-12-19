@@ -4,13 +4,17 @@
  */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { NullEngine, Scene, Constants, Texture, Vector3 } from '@babylonjs/core';
+import { NullEngine, Scene, Constants, Texture, Vector3, FreeCamera } from '@babylonjs/core';
 import { createProjection } from '../src/data/projection.js';
 import { CityBuilder } from '../src/city/CityBuilder.js';
 import { MaterialCatalog } from '../src/city/MaterialCatalog.js';
 import { OmskBuildingMaterialPool } from '../scripts/OmskBuildingMaterialPool.ts';
 import { registerSeriesMaterials } from '../src/city/seriesMaterials.js';
 import { DayNightCycle } from '../src/environment/DayNightCycle.js';
+import {
+  MAX_STREET_POINT_LIGHTS, isStreetLevelCamera,
+} from '../src/environment/StreetLevelLights.js';
+import { advanceWindowFlicker } from '../src/city/series/detailMaterials.js';
 
 const buildings = JSON.parse(
   readFileSync(new URL('../public/data/omsk_buildings.geojson', import.meta.url), 'utf8')
@@ -173,6 +177,36 @@ assert.equal(windowGlowMat.transparencyMode, 2, 'windowGlow в прозрачн�
 assert.equal(windowGlowMat.disableLighting, true, 'windowGlow unlit');
 assert.equal(windowGlowMat.disableDepthWrite, true, 'windowGlow без записи глубины');
 assert.ok(windowGlowMat.diffuseTexture, 'windowGlow использует атлас как множитель');
+// Динамическое включение/выключение окон: атрибут цикла на каждом окне + shader-плагин.
+const windowGlowMetaPresent = windowGlowMeshes.every((m) => m.isVerticesDataPresent('windowMeta'));
+assert.ok(windowGlowMetaPresent, 'windowGlow несёт vertex-атрибут windowMeta');
+let windowMetaVertices = 0;
+const phases = new Set();
+let minPeriod = Infinity, maxPeriod = 0, minDuty = Infinity, maxDuty = 0;
+for (const m of windowGlowMeshes) {
+  const wm = m.getVerticesData('windowMeta');
+  assert.ok(wm && wm.length === m.getTotalVertices() * 4, 'windowMeta = vec4 на вершину');
+  windowMetaVertices += wm.length / 4;
+  for (let i = 0; i < wm.length; i += 4) {
+    phases.add(Math.round(wm[i] * 1e4));
+    minPeriod = Math.min(minPeriod, wm[i + 1]); maxPeriod = Math.max(maxPeriod, wm[i + 1]);
+    minDuty = Math.min(minDuty, wm[i + 2]); maxDuty = Math.max(maxDuty, wm[i + 2]);
+  }
+}
+assert.ok(windowMetaVertices > 0, 'у окон есть данные анимации');
+assert.ok(phases.size > 1, 'фазы окон различаются');
+assert.ok(minPeriod >= 24 && maxPeriod <= 76, `периоды переключения ${minPeriod.toFixed(1)}..${maxPeriod.toFixed(1)} с`);
+assert.ok(minDuty >= 0.78 && maxDuty <= 0.95, `доля включения ${minDuty.toFixed(2)}..${maxDuty.toFixed(2)}`);
+assert.ok(windowGlowMat.metadata?.windowFlicker, 'windowGlow использует WindowFlickerPlugin');
+assert.equal(windowGlowMat.metadata.windowFlicker.getClassName(), 'WindowFlickerPlugin');
+const pluginAttrs = [];
+windowGlowMat.metadata.windowFlicker.getAttributes(pluginAttrs);
+assert.ok(pluginAttrs.includes('windowMeta'), 'WindowFlickerPlugin запрашивает атрибут windowMeta');
+const flickerController = windowGlowMat.metadata.windowFlickerController;
+assert.ok(flickerController, 'контроллер времени окон создан');
+const tBefore = flickerController.time;
+advanceWindowFlicker(windowScene, 12.5);
+assert.ok(flickerController.time >= tBefore + 12.5, 'время анимации окон продвигается');
 
 const windowCycle = new DayNightCycle(windowScene, windowCity, {
   quality: 'performance', preset: 'brightSunnyDay', forceSkyFallback: true,
@@ -201,8 +235,58 @@ const windowTris = windowGlowMeshes.reduce((s, m) => s + m.getTotalIndices() / 3
 assert.ok(windowTris > 0 && windowTris % 2 === 0, `windowGlow: квады (${windowTris} тр.)`);
 windowCycle.dispose();
 
+// --- PointLight ≤10 только для уличного ракурса ночью ---
+const pointScene = new Scene(engine);
+const pointCity = await new CityBuilder(pointScene, {
+  records: [], projection, roads: roadsFixture, water: null,
+}).build();
+const pointLamps = pointCity.streetLights.lamps;
+assert.ok(pointLamps.length > 0, 'для точечных фонарей есть лампы');
+const pointCam = new FreeCamera('pointCam', new Vector3(
+  pointLamps[0].x + 4, pointLamps[0].y + 12, pointLamps[0].z + 4
+), pointScene);
+pointCam.setTarget(new Vector3(pointLamps[0].x, pointLamps[0].y + 2, pointLamps[0].z));
+pointScene.activeCamera = pointCam;
+assert.equal(isStreetLevelCamera(pointCam, pointCity.terrainData), true, 'камера у земли — уличный ракурс');
+assert.equal(isStreetLevelCamera({ position: new Vector3(0, 300, 0) }, null), false, 'высокая камера — не уличный ракурс');
+assert.equal(isStreetLevelCamera({ position: new Vector3(0, 5, 0), beta: 0.2 }, null), false,
+  'орбитальная камера сверху — не уличный ракурс');
+const pointCycle = new DayNightCycle(pointScene, pointCity, {
+  camera: pointCam, quality: 'performance', preset: 'brightSunnyDay', forceSkyFallback: true,
+});
+pointCycle.init();
+const pointLights = pointScene.lights.filter((l) => l.getClassName() === 'PointLight');
+assert.ok(pointLights.length > 0 && pointLights.length <= MAX_STREET_POINT_LIGHTS,
+  `PointLight не больше 10 (${pointLights.length})`);
+assert.ok(pointLights.every((l) => l.intensity === 0), 'днём PointLight выключены');
+assert.ok(pointScene.materials.every((m) => !('maxSimultaneousLights' in m)
+  || m.maxSimultaneousLights >= pointScene.lights.length),
+'material поддерживает все PointLight сцены');
+pointCycle.applyPreset('night');
+const streetLightsCtl = pointCycle.lighting.streetLevelLights;
+assert.ok(streetLightsCtl?.active, 'ночью в уличном ракурсе PointLight активны');
+assert.ok(streetLightsCtl.activeCount > 0 && streetLightsCtl.activeCount <= MAX_STREET_POINT_LIGHTS,
+  `активных PointLight не больше 10 (${streetLightsCtl.activeCount})`);
+assert.equal(pointLights.filter((l) => l.intensity > 0).length, streetLightsCtl.activeCount,
+  'число горящих PointLight = activeCount');
+assert.ok(pointLights.some((l) => Math.abs(l.position.y - (pointLamps[0].y + 7.2)) < 0.02),
+  'PointLight стоит на высоте головы ближайшего фонаря');
+pointCam.position.y += 400;
+streetLightsCtl.refresh(true);
+assert.equal(streetLightsCtl.active, false, 'высокая камера выключает уличные PointLight');
+assert.ok(pointLights.every((l) => l.intensity === 0), 'в обзоре PointLight интенсивность 0');
+pointCam.position.y -= 400;
+streetLightsCtl.refresh(true);
+assert.equal(streetLightsCtl.active, true, 'возврат к земле снова включает PointLight');
+pointCycle.applyPreset('noon');
+assert.ok(pointLights.every((l) => l.intensity === 0), 'днём после ночи PointLight снова 0');
+const pointCountAtEnd = pointScene.lights.filter((l) => l.getClassName() === 'PointLight').length;
+assert.equal(pointCountAtEnd, pointLights.length, 'набор PointLight не меняется при смене времени суток');
+pointCycle.dispose();
+
 dayNight.dispose();
 engine.dispose();
-console.log(`ночной свет фонарей: ${lights.count} фонарей, ${poolInstances} пятен, ${haloInstances} ореолов, без PointLight`);
-console.log(`ночные окна: ${windowGlowMeshes.length} батч(ей), ${windowTris} тр., слой buildings скрывает свечение`);
+console.log(`ночной свет фонарей: ${lights.count} фонарей, ${poolInstances} пятен, ${haloInstances} ореолов, без PointLight в обзорном режиме`);
+console.log(`ночные окна: ${windowGlowMeshes.length} батч(ей), ${windowTris} тр., окна динамически переключаются, слой buildings скрывает свечение`);
+console.log(`уличный ракурс: ${pointLights.length} PointLight (≤${MAX_STREET_POINT_LIGHTS}), активны ночью у земли`);
 console.log('OK: verify-night-glow пройден');

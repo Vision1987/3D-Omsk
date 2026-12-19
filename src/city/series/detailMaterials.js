@@ -2,7 +2,7 @@
  * Общие материалы геометрических деталей серийных фасадов (6–8 цветов, без новых текстур).
  */
 import {
-  PBRMaterial, StandardMaterial, Color3, RawTexture, Texture, Constants, Material,
+  PBRMaterial, StandardMaterial, Color3, RawTexture, Texture, Constants, Material, MaterialPluginBase,
 } from '@babylonjs/core';
 
 export const DETAIL_MATERIAL_DEFS = {
@@ -187,6 +187,97 @@ function getFrameAtlas(scene) {
 
 export const FRAME_ATLAS_CELLS = 4;
 
+const WINDOW_FLICKER_CONTROLLERS = new WeakMap();
+
+export function getWindowFlickerController(scene) {
+  let c = WINDOW_FLICKER_CONTROLLERS.get(scene);
+  if (!c) {
+    c = { time: 0 };
+    scene.onBeforeRenderObservable.add(() => {
+      const delta = scene.getEngine?.()?.getDeltaTime?.() ?? 16.67;
+      c.time += Math.min(250, Math.max(0, Number(delta) || 0)) / 1000;
+    });
+    WINDOW_FLICKER_CONTROLLERS.set(scene, c);
+  }
+  return c;
+}
+
+export function advanceWindowFlicker(scene, seconds) {
+  const c = getWindowFlickerController(scene);
+  c.time += Math.max(0, Number(seconds) || 0);
+  return c.time;
+}
+
+/**
+ * Shader-плагин динамического включения/выключения света в окнах.
+ * windowMeta = (фаза 0..1, период сек, доля включения, seed):
+ * у каждого окна свой цикл, плавное включение/выключение и лёгкое «дыхание».
+ */
+class WindowFlickerPlugin extends MaterialPluginBase {
+  constructor(material, controller) {
+    super(material, 'WindowFlicker', 200, { WINDOW_FLICKER: true });
+    this.controller = controller;
+    this._enable(true);
+  }
+
+  getClassName() {
+    return 'WindowFlickerPlugin';
+  }
+
+  prepareDefines(defines) {
+    defines.WINDOW_FLICKER = true;
+  }
+
+  getAttributes(attributes) {
+    attributes.push('windowMeta');
+  }
+
+  getUniforms() {
+    return {
+      ubo: [{ name: 'uWindowTime', size: 1, type: 'float' }],
+      fragment: `#ifdef WINDOW_FLICKER
+uniform float uWindowTime;
+#endif`,
+    };
+  }
+
+  bindForSubMesh(uniformBuffer) {
+    uniformBuffer.updateFloat('uWindowTime', this.controller.time);
+  }
+
+  getCustomCode(shaderType) {
+    if (shaderType === 'vertex') {
+      return {
+        CUSTOM_VERTEX_DEFINITIONS: `#ifdef WINDOW_FLICKER
+attribute vec4 windowMeta;
+varying vec4 vWindowMeta;
+#endif`,
+        CUSTOM_VERTEX_MAIN_END: `#ifdef WINDOW_FLICKER
+vWindowMeta = windowMeta;
+#endif`,
+      };
+    }
+    return {
+      CUSTOM_FRAGMENT_DEFINITIONS: `#ifdef WINDOW_FLICKER
+varying vec4 vWindowMeta;
+float windowGlowFlicker(vec4 meta, float t) {
+  float phase = meta.x;
+  float period = max(4.0, meta.y);
+  float duty = clamp(meta.z, 0.05, 0.95);
+  float cycle = fract(t / period + phase);
+  float edge = 0.025;
+  float on = smoothstep(0.0, edge, cycle) * (1.0 - smoothstep(duty, duty + edge, cycle));
+  float breathe = 0.94 + 0.06 * sin(t * (0.7 + meta.w * 1.3) + phase * 31.0);
+  return on * breathe;
+}
+#endif`,
+      CUSTOM_FRAGMENT_BEFORE_FOG: `#ifdef WINDOW_FLICKER
+color.rgb *= windowGlowFlicker(vWindowMeta, uWindowTime);
+#endif`,
+    };
+  }
+}
+
 export function getDetailMaterialKeys() {
   return Object.keys(DETAIL_MATERIAL_DEFS);
 }
@@ -222,6 +313,13 @@ export function getDetailMaterial(scene, classKey) {
     mat.backFaceCulling = false;
     mat.useLogarithmicDepth = true;
     // dynamic: материал меняет эмиссию в ночном режиме, поэтому не замораживается.
+    const controller = getWindowFlickerController(scene);
+    const flickerPlugin = new WindowFlickerPlugin(mat, controller);
+    mat.metadata = {
+      ...(mat.metadata || {}),
+      windowFlicker: flickerPlugin,
+      windowFlickerController: controller,
+    };
     sceneCache.set(key, mat);
     return mat;
   }

@@ -12,6 +12,7 @@ import {
 import { SkyMaterial } from '@babylonjs/materials';
 import { computeSunPosition } from './solarPosition.js';
 import { Skybox } from './Skybox.js';
+import { StreetLevelLights } from './StreetLevelLights.js';
 
 export const DEFAULT_OMSK_LAT = 54.98;
 export const DEFAULT_OMSK_LON = 73.37;
@@ -154,6 +155,7 @@ export class LightingManager {
     this.isCascadedShadows = false;
     this.shadowConfig = null;
     this.ssaoConfig = { radius: 2.0, totalStrength: 0.85, base: 0.1, samples: 16, maxZ: 450 };
+    this.streetLevelLights = null;
   }
 
   /**
@@ -179,6 +181,19 @@ export class LightingManager {
     this._initShadowGenerator();
     this._initFog();
     this._initPostProcessing();
+
+    // Ограниченные PointLight (≤10) для уличного ракурса: создаём до первой
+    // заморозки материалов, чтобы шейдеры сразу знали их число.
+    if (this.camera && this.city?.streetLights?.lamps?.length) {
+      try {
+        this.streetLevelLights = new StreetLevelLights(this.scene, this.city, {
+          camera: this.camera,
+        });
+      } catch (err) {
+        console.warn('LightingManager: точечные фонари уличного ракурса недоступны', err);
+        this.streetLevelLights = null;
+      }
+    }
 
     if (this.initialDate) this.setDate(this.initialDate);
     else if (this.initialPreset) this.applyPreset(this.initialPreset);
@@ -464,6 +479,7 @@ export class LightingManager {
 
     this._setLamps(night);
     this._setNightGlow(night);
+    this._setStreetPointLights(night);
 
     this.environmentProbe?.cubeTexture?.resetRefreshCounter?.();
     this.environmentProbe?.resetRefreshCounter?.();
@@ -608,6 +624,11 @@ export class LightingManager {
     }
   }
 
+  /** Ограниченный набор PointLight (≤10) только для уличного ракурса ночью. */
+  _setStreetPointLights(k) {
+    this.streetLevelLights?.setNight?.(k);
+  }
+
   /** Эмиссия фонарей: 0 днём, 1 ночью. */
   _setLamps(k) {
     const lampMat = this.scene.getMaterialByName('mat_lamp');
@@ -622,6 +643,8 @@ export class LightingManager {
       this.camera?.onViewMatrixChangedObservable?.remove(this._cameraObserver);
       this._cameraObserver = null;
     }
+    this.streetLevelLights?.dispose?.();
+    this.streetLevelLights = null;
     this.ssaoPipeline?.dispose?.();
     this.pipeline?.dispose?.();
     this.environmentProbe?.dispose?.();

@@ -182,6 +182,9 @@ for (const key of keys) {
   assert.ok(t, `шаблон ${key} существует`);
   assert.ok(t.bayWidthMeters > 0 && t.floorHeightMeters > 0);
   assert.ok(t.plinth && t.cornice && t.balconies && t.entrances && t.roof);
+  assert.ok(t.technicalFloor, `шаблон ${key}: секция technicalFloor`);
+  if (key === 'stalin_stucco_shops') assert.equal(t.technicalFloor.enabled, false, 'сталинка-референс без техэтажа');
+  else assert.notEqual(t.technicalFloor.enabled, false, `шаблон ${key}: техэтаж включён`);
 }
 const exactCases = [
   ['1-335 / 1-335А (модификации)', '1-335'],
@@ -379,6 +382,28 @@ for (const key of ['concreteDark', 'concreteLight', 'metalDark', 'roofEquip', 'g
   assert.ok(keys447.includes(key), `1-447С: класс ${key}`);
 }
 assertBufferNormals(full447, '1-447С full');
+// Технический этаж: верхний жилой этаж не заходит в техполосу, детали техэтажа в геометрии.
+assert.ok(prep447.technicalHeight > 1.0 && prep447.technicalHeight <= 2.0,
+  `1-447С: высота техэтажа ${prep447.technicalHeight.toFixed(2)} м`);
+assert.ok(Math.abs((prep447.height - prep447.technicalHeight) - prep447.floors * prep447.floorHeight) < 1e-6,
+  'жилая часть + техэтаж = полная высота');
+const residentialTop447 = prep447.baseElevation + prep447.floors * prep447.floorHeight;
+assert.ok(plan447.modules.every((m) => m.y1 <= residentialTop447 + 1e-4),
+  'окна и двери не попадают на технический этаж');
+assert.ok(prep447.height / prep447.floorHeight > prep447.floors,
+  '1-447С: техэтаж использует UV основной стены (без отдельной серой полосы)');
+const bandConcreteDark = full447.byClass.get('concreteDark').positions;
+let hasVentVertex = false;
+for (let i = 1; i < bandConcreteDark.length; i += 3) {
+  if (bandConcreteDark[i] > residentialTop447 + 0.05 && bandConcreteDark[i] < prep447.baseElevation + prep447.height - 0.1) {
+    hasVentVertex = true; break;
+  }
+}
+assert.ok(hasVentVertex, '1-447С: вентрешётки техэтажа присутствуют');
+const glowPos447 = full447.byClass.get('windowGlow').positions;
+for (let i = 1; i < glowPos447.length; i += 3) {
+  assert.ok(glowPos447[i] <= residentialTop447 + 0.02, 'светящиеся окна только на жилых этажах');
+}
 // Светящиеся окна: квартирная группировка 2–3 окна, палитра 4+1 источников, 30–50% квартир.
 function glowPlanStats(prep, plan) {
   const map = buildWindowGlowPlan(prep, plan);

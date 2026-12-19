@@ -170,19 +170,21 @@ export class StreetLights {
     for (let i = 0; i < this.lamps.length; i++) {
       const lamp = this.lamps[i];
       const width = Number(lamp.width) || 5;
-      // На мосту не кладём большое пятно на землю/воду под декой — только ореол лампы.
-      if (!lamp.onBridge) {
-        const radius = clamp(width * 0.85 + 4.5, 8, 14);
-        const ground = Math.max(Number.isFinite(lamp.groundY) ? lamp.groundY : 0, waterLevel);
-        const poolY = ground + 0.33;
-        const poolMatrix = Matrix.Compose(
-          new Vector3(radius, 1, radius),
-          Quaternion.Identity(),
-          new Vector3(lamp.x, poolY, lamp.z)
-        );
-        const p = poolMatrix.toArray();
-        for (let k = 0; k < 16; k++) poolMatrices.push(p[k]);
-      }
+      // Фонари на мосту кладут пятно на деку (surfaceY), а не на землю/воду под ней.
+      const radius = lamp.onBridge
+        ? clamp(width * 0.55 + 3, 5, 9)
+        : clamp(width * 0.85 + 4.5, 8, 14);
+      const ground = lamp.onBridge
+        ? (Number.isFinite(lamp.surfaceY) ? lamp.surfaceY : lamp.y + 0.1)
+        : Math.max(Number.isFinite(lamp.groundY) ? lamp.groundY : 0, waterLevel);
+      const poolY = ground + (lamp.onBridge ? 0.08 : 0.33);
+      const poolMatrix = Matrix.Compose(
+        new Vector3(radius, 1, radius),
+        Quaternion.Identity(),
+        new Vector3(lamp.x, poolY, lamp.z)
+      );
+      const p = poolMatrix.toArray();
+      for (let k = 0; k < 16; k++) poolMatrices.push(p[k]);
 
       const haloScale = 1.05 + ((i * 37) % 100) / 100 * 0.35;
       const haloMatrix = Matrix.Compose(

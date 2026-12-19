@@ -71,6 +71,11 @@ export interface PreparedSeriesFeature {
   baseElevation: number;
   foundation: number;
   floorHeight: number;
+  /** Высота технического этажа под кровлей (0 — отключён). */
+  technicalHeight: number;
+  /** Высота жилой части без техэтажа. */
+  residentialHeight: number;
+  technicalFloor: any;
   tileWidthMeters: number;
   tileHeightMeters: number;
   /** Физический размер тайла базовой текстуры (м) для UV в метрах; null — UV по байкам/этажам. */
@@ -172,6 +177,23 @@ export function prepareSeriesFeature(
     template || { bayWidthMeters: metrics.tileWidthMeters }
   );
 
+  const rawFloorHeight = floors > 0 && height > 0 ? height / floors : metrics.tileHeightMeters;
+  const tfCfg = template?.technicalFloor;
+  let technicalHeight = 0;
+  if (!options.windowedWalls && tfCfg && tfCfg.enabled !== false && floors >= 2 && height > 0) {
+    const minH = Number(tfCfg.minHeight) > 0 ? Number(tfCfg.minHeight) : 1.4;
+    const maxH = Number(tfCfg.maxHeight) > 0 ? Number(tfCfg.maxHeight) : 2.0;
+    const ratio = Number(tfCfg.heightRatio) > 0 ? Number(tfCfg.heightRatio) : 0.6;
+    let h = Math.min(maxH, Math.max(minH, rawFloorHeight * ratio));
+    const maxByFloors = height - floors * 2.1;
+    h = Math.min(h, maxByFloors, height * 0.22);
+    technicalHeight = h >= 1.0 ? h : 0;
+  }
+  const residentialHeight = Math.max(0.1, height - technicalHeight);
+  const floorHeight = floors > 0 && residentialHeight > 0
+    ? residentialHeight / floors
+    : metrics.tileHeightMeters;
+
   return {
     feature,
     textureSetId,
@@ -182,7 +204,10 @@ export function prepareSeriesFeature(
     floors,
     baseElevation,
     foundation,
-    floorHeight: floors > 0 && height > 0 ? height / floors : metrics.tileHeightMeters,
+    floorHeight,
+    technicalHeight,
+    residentialHeight,
+    technicalFloor: technicalHeight > 0 ? tfCfg : null,
     tileWidthMeters: metrics.tileWidthMeters,
     tileHeightMeters: metrics.tileHeightMeters,
     uvTileSize: pool.getUvTileSize(textureSetId),

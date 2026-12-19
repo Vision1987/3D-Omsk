@@ -30,13 +30,13 @@ export class DetailBuffer {
   dataFor(classKey) {
     let d = this.byClass.get(classKey);
     if (!d) {
-      d = { positions: [], normals: [], uvs: [], indices: [] };
+      d = { positions: [], normals: [], uvs: [], windowMeta: [], indices: [] };
       this.byClass.set(classKey, d);
     }
     return d;
   }
 
-  addQuad(classKey, p0, p1, p2, p3, nx, ny, nz, uvOverride = null) {
+  addQuad(classKey, p0, p1, p2, p3, nx, ny, nz, uvOverride = null, vertexMeta = null) {
     const d = this.dataFor(classKey);
     // Согласуем обход вершин с заданной нормалью: (p1-p0)x(p2-p0) должен
     // смотреть в ту же сторону, что и нормаль (иначе будут тёмные/вывернутые грани).
@@ -58,6 +58,10 @@ export class DetailBuffer {
       d.positions.push(pts[i].x, pts[i].y, pts[i].z);
       d.normals.push(nx, ny, nz);
       d.uvs.push(uv[i][0], uv[i][1]);
+      if (classKey === 'windowGlow' || vertexMeta) {
+        const m = vertexMeta || [0, 0, 1, 0];
+        d.windowMeta.push(m[0] ?? 0, m[1] ?? 0, m[2] ?? 1, m[3] ?? 0);
+      }
     }
     d.indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
   }
@@ -155,6 +159,9 @@ export class DetailBuffer {
     for (let i = 0; i < data.positions.length; i++) target.positions.push(data.positions[i]);
     for (let i = 0; i < data.normals.length; i++) target.normals.push(data.normals[i]);
     for (let i = 0; i < data.uvs.length; i++) target.uvs.push(data.uvs[i]);
+    if (data.windowMeta) {
+      for (let i = 0; i < data.windowMeta.length; i++) target.windowMeta.push(data.windowMeta[i]);
+    }
     for (let i = 0; i < data.indices.length; i++) target.indices.push(data.indices[i] + base);
   }
 }
@@ -165,7 +172,10 @@ export function offsetData(data, dx, dy, dz) {
   for (let i = 0; i < p.length; i += 3) {
     p[i] += dx; p[i + 1] += dy; p[i + 2] += dz;
   }
-  return { positions: p, normals: data.normals, uvs: data.uvs, indices: data.indices };
+  return {
+    positions: p, normals: data.normals, uvs: data.uvs,
+    windowMeta: data.windowMeta, indices: data.indices,
+  };
 }
 
 export function createDetailMesh(name, scene, data, material) {
@@ -177,6 +187,9 @@ export function createDetailMesh(name, scene, data, material) {
   vd.uvs = data.uvs instanceof Float32Array ? data.uvs : new Float32Array(data.uvs);
   vd.indices = data.indices instanceof Uint32Array ? data.indices : new Uint32Array(data.indices);
   vd.applyToMesh(mesh);
+  if (data.windowMeta?.length) {
+    mesh.setVerticesData('windowMeta', new Float32Array(data.windowMeta), false, 4);
+  }
   if (material) mesh.material = material;
   return mesh;
 }

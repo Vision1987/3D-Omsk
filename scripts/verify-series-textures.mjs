@@ -208,7 +208,10 @@ for (let i = 1; i < plainData.normals.length; i += 3) {
 }
 let maxPlainV = -Infinity;
 for (let i = 1; i < plainData.uvs.length; i += 2) maxPlainV = Math.max(maxPlainV, plainData.uvs[i]);
-assert.ok(Math.abs(maxPlainV - 5) < 1e-4, `V стен = 5 этажей (${maxPlainV})`);
+const expectedPlainV = plainPrep.height / plainPrep.floorHeight;
+assert.ok(plainPrep.technicalHeight > 0, 'у 1-447С есть техэтаж');
+assert.ok(Math.abs(maxPlainV - expectedPlainV) < 1e-4,
+  `V стен продолжает основной фасад до верха техэтажа (${maxPlainV.toFixed(3)})`);
 // Обход каждого треугольника согласован с заданной наружной нормалью (включая цоколь).
 for (let t = 0; t < plainData.indices.length; t += 3) {
   const ia = plainData.indices[t] * 3, ib = plainData.indices[t + 1] * 3, ic = plainData.indices[t + 2] * 3;
