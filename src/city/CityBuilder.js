@@ -16,11 +16,15 @@ import { WaterLayer } from './WaterLayer.js';
 import { StreetLights } from './StreetLights.js';
 import { Vegetation } from './Vegetation.js';
 import { FootprintIndex } from './FootprintIndex.js';
-import { resolveAllBuildingMaterials, SERIES_MATERIAL_PREFIX } from './materialResolver.js';
+import {
+  resolveAllBuildingMaterials, resolveSeriesForRecord, SERIES_MATERIAL_PREFIX,
+} from './materialResolver.js';
 import { buildOmskSeriesBatches, prepareSeriesFeature } from '../../scripts/LocalBuildingFeature.ts';
 import { buildSeriesDetailBatches } from './series/SeriesDetailBuilder.js';
 import { Terrain } from './Terrain.js';
-import { computeFootprintTerrainProfile } from '../data/terrain/TerrainData.js';
+import {
+  computeFootprintTerrainProfile, gradeTerrainForBuildings, resampleTerrainData,
+} from '../data/terrain/TerrainData.js';
 import { NightGlow } from '../environment/NightGlow.js';
 import { compactMeshData, compactSceneGeometry } from './compactGeometry.js';
 
@@ -57,6 +61,12 @@ export class CityBuilder {
     if (this.materialCatalog) resolveAllBuildingMaterials(records, this.materialCatalog);
 
     if (this.terrainData) {
+      // DEM 40 м слишком груб для локальных террас — уточняем до 20 м,
+      // затем планируем площадки под крутыми зданиями и их соседями.
+      if (this.terrainData.cellSize >= 30 && !this.terrainData.isFallback) {
+        this.terrainData = resampleTerrainData(this.terrainData);
+      }
+      gradeTerrainForBuildings(records, this.terrainData);
       for (const r of records) {
         const profile = computeFootprintTerrainProfile(r, this.terrainData);
         r.baseElevation = profile.base;
@@ -224,6 +234,9 @@ export class CityBuilder {
         ? Math.max(0, Number(record.foundation))
         : (baseElevation > 0 ? 1.5 : 0);
       const polygons = record.polygons || [];
+      const facadeIdForSeries = String(record.facadeMaterial || '');
+      const resolvedSeries = facadeIdForSeries.startsWith(SERIES_MATERIAL_PREFIX)
+        ? resolveSeriesForRecord(record) : null;
       polygons.forEach((poly, pi) => {
         if (!poly?.outer || poly.outer.length < 3) return;
         const featureId = `${record.id}#${pi}`;
@@ -241,6 +254,7 @@ export class CityBuilder {
           baseElevation,
           foundation,
           seriesTextureSet,
+          templateKey: resolvedSeries?.templateKey || undefined,
           recognizedRoofMaterial: record.recognizedRoofMaterial || null,
           buildingType: record.type,
           area: Number(record.area) || 0,

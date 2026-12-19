@@ -19,6 +19,7 @@ export const DETAIL_MATERIAL_DEFS = {
   interiorWall: { color: '#d9d3c7', roughness: 0.92, metallic: 0.0 },
   interiorFloor: { color: '#77716a', roughness: 0.94, metallic: 0.0 },
   doorDark: { color: '#4d3f35', roughness: 0.72, metallic: 0.05 },
+  shopSign: { color: '#25426e', roughness: 0.6, metallic: 0.1 },
   glass: {
     color: '#a9c7dc', roughness: 0.06, metallic: 0.0,
     transparent: true, alpha: 0.36,

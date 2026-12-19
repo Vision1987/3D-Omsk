@@ -28,6 +28,8 @@ export interface LocalBuildingFeature {
   height?: number;
   /** Этажность (для выравнивания ряда окон по этажам) */
   floors?: number;
+  /** Явный ключ шаблона детализации (архитектурный override по референсу) */
+  templateKey?: string;
   /** Отметка земли/подошвы (метры) */
   baseElevation?: number;
   /** Заглубление фундамента вниз (метры) */
@@ -152,6 +154,7 @@ export function prepareSeriesFeature(
 
   const seriesLike = {
     textureSetId,
+    templateKey: (feature as { templateKey?: string }).templateKey,
     family: feature.seriesFamily !== undefined
       ? feature.seriesFamily
       : (resolved.isFallback ? null : resolved.canonicalSeries),

@@ -35,6 +35,7 @@ export interface PoolOptions {
 export const SERIES_UV_SCALES: Record<string, TextureScaleConfig> = {
   // Сталинки: высокие потолки и широкий шаг окон
   stalin_brick_stucco_204: { tileWidthMeters: 3.6, tileHeightMeters: 3.1 },
+  stalin_stucco_shops: { tileWidthMeters: 3.6, tileHeightMeters: 3.1 },
   stalin_brick_stucco_207: { tileWidthMeters: 3.6, tileHeightMeters: 3.1 },
   stalin_brick_211: { tileWidthMeters: 3.5, tileHeightMeters: 3.1 },
   stalin_brick_228: { tileWidthMeters: 3.5, tileHeightMeters: 3.1 },
@@ -100,6 +101,7 @@ export const SERIES_TEXTURE_PHYSICAL_TILE_METERS: Record<
 
 export const SERIES_TEXTURE_LAYOUT: Record<string, SeriesTextureLayout> = {
   stalin_brick_stucco_204: { base: 'stalin_stucco', label: 'Сталинка 1-204 (штукатурка)', tint: '#e8dfcf' },
+  stalin_stucco_shops: { base: 'stalin_stucco', label: 'Сталинка 5 эт. с магазинами (штукатурка)', tint: '#ffc287' },
   stalin_brick_stucco_207: { base: 'stalin_stucco', label: 'Сталинка 1-207 (штукатурка)', tint: '#d9cfbf' },
   stalin_brick_211: { base: 'stalin_brick', label: 'Сталинка 1-211 (кирпич)', tint: '#d9b590' },
   stalin_brick_228: { base: 'stalin_brick', label: 'Сталинка 1-228 (кирпич)', tint: '#cba182' },

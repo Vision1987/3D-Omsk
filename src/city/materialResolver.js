@@ -43,10 +43,27 @@ function eraFromTextureSet(textureSetId) {
  * Приоритет: OSM design:ref (если распознан) → sidecar МинЖКХ → fallback по этажности/материалу.
  * Возвращает null для нежилых/малоэтажных объектов и лендмарков.
  */
+// Архитектурные исключения по референсным фото (здание сверено с фото).
+const REFERENCE_OVERRIDES = {
+  'way/31634306': {
+    canonicalSeries: 'STALIN_STUCCO_5_SHOPS',
+    textureSetId: 'stalin_stucco_shops',
+    era: 'stalin',
+    isFallback: false,
+    family: null,
+    templateKey: 'stalin_stucco_shops',
+    source: 'reference',
+    seriesRaw: '',
+  },
+};
+
 export function resolveSeriesForRecord(record) {
   if (!record || isLandmarkRecord(record) || record.untextured) return null;
   const props = osmProperties(record);
   if (!isMassHousingRecord(record, props)) return null;
+
+  const override = REFERENCE_OVERRIDES[record.id];
+  if (override) return { ...override };
 
   const rawRef = props['design:ref'];
   const refResolved = typeof rawRef === 'string' && rawRef.trim()

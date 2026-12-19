@@ -7,7 +7,7 @@ import {
   MeshBuilder, StandardMaterial, Color3, Vector3, Vector2, Mesh, VertexData,
 } from '@babylonjs/core';
 import earcut from 'earcut';
-import { isPitchedRoofRecord, computeHipRoofSpec } from './roofShape.js';
+import { isPitchedRoofRecord, computeHipRoofSpec, computeHipRoofSpecsForRing } from './roofShape.js';
 import { resolveSeriesForRecord } from './materialResolver.js';
 import { resolveSeriesTemplate } from './series/seriesTemplates.js';
 import { simplifyRingXZ, canonicalRingXZ } from './series/facadeLayout.js';
@@ -242,11 +242,16 @@ export class BuildingFactory {
   _appendHipRoof(data, corners, height, tileW, tileH, cx, cz, pitchRatio = 0.32) {
     const spec = computeHipRoofSpec(corners, height, { pitchRatio });
     if (!spec) return false;
+    this._appendHipRoofSpec(data, spec, height, tileW, tileH, cx, cz);
+    return true;
+  }
+
+  _appendHipRoofSpec(data, spec, eaveY, tileW, tileH, cx, cz) {
     const { corners: q, ridgeA, ridgeB, roofHeight: roofH, apex } = spec;
     const at = (p, y) => ({ x: p.x - cx, y, z: p.z - cz });
-    const e = q.map((p) => at(p, height));
-    const rA = at(ridgeA, height + roofH);
-    const rB = at(ridgeB, height + roofH);
+    const e = q.map((p) => at(p, eaveY));
+    const rA = at(ridgeA, eaveY + roofH);
+    const rB = at(ridgeB, eaveY + roofH);
     const faces = apex
       ? [[e[0], e[1], rA], [e[1], e[2], rA], [e[2], e[3], rA], [e[3], e[0], rA]]
       : [[e[0], e[1], rB, rA], [e[2], e[3], rA, rB], [e[3], e[0], rA], [e[1], e[2], rB]];
@@ -288,7 +293,6 @@ export class BuildingFactory {
       for (let i = 1; i < verts.length - 1; i++) data.indices.push(base, base + i, base + i + 1);
     };
     faces.forEach(addFace);
-    return true;
   }
 
   /**
@@ -312,9 +316,20 @@ export class BuildingFactory {
       if (outer.length < 3) continue;
       const holes = (part.holes || []).map((h) => ringWithWinding(h, false)).filter((h) => h.length >= 3);
       const outerSimple = canonicalRingXZ(simplifyRingXZ(outer), true);
-      if (pitched && outerSimple.length === 4 && holes.length === 0
-        && this._appendHipRoof(data, outerSimple, eaveY, tileW, tileH, cx, cz, pitchRatio)) {
-        continue;
+      if (pitched && holes.length === 0) {
+        if (outerSimple.length === 4
+          && this._appendHipRoof(data, outerSimple, eaveY, tileW, tileH, cx, cz, pitchRatio)) {
+          continue;
+        }
+        if (outerSimple.length !== 4) {
+          const specs = computeHipRoofSpecsForRing(outerSimple, eaveY, { pitchRatio });
+          if (specs.length) {
+            for (const spec of specs) {
+              this._appendHipRoofSpec(data, spec, eaveY, tileW, tileH, cx, cz);
+            }
+            continue;
+          }
+        }
       }
       const flat = [];
       for (const p of outer) flat.push(p.x, p.z);
@@ -400,6 +415,7 @@ export class BuildingFactory {
       baseElevation: 0,
       foundation: this._foundationFor(record),
       seriesTextureSet: resolvedSeries?.textureSetId || undefined,
+      templateKey: resolvedSeries?.templateKey || undefined,
       seriesFamily: resolvedSeries
         ? (resolvedSeries.family || (resolvedSeries.isFallback ? null : resolvedSeries.canonicalSeries))
         : undefined,

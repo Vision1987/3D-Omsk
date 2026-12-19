@@ -185,6 +185,41 @@ export const SERIES_FACADE_TEMPLATES = {
       liftRooms: false,
     },
   }),
+  'stalin_stucco_shops': makeTemplate({
+    key: 'stalin_stucco_shops',
+    exact: false,
+    complexDetails: true,
+    label: 'Сталинка 5 эт. с магазинами (штукатурка, по референсу)',
+    archetype: 'brick',
+    bayWidthMeters: 3.0,
+    floorHeightMeters: 2.8,
+    plinth: { height: 0.95, protrude: 0.055, material: 'doorDark' },
+    cornice: { height: 0.48, protrude: 0.16, material: 'concreteLight' },
+    balconies: {
+      kind: 'balcony', spacingBays: 3, startBay: 1, skipEndBays: 1,
+      widthRatio: 0.66, depth: 1.2, slabThickness: 0.16,
+      railHeight: 1.0, railStyle: 'bars', railMaterial: 'accentLight',
+      accentMaterials: ['accentLight'], maxColumnsPerFacade: 16,
+      frontBars: 7, sideBars: 2, railThickness: 0.045,
+    },
+    entrances: {
+      sides: 'one', spacingBays: 4, startBay: 1, skipEndBays: 1,
+      widthBays: 0.72, height: 2.45, depth: 0.35,
+      canopyDepth: 0.9, canopyHeight: 0.16, steps: 3, maxPerFacade: 4,
+    },
+    windows: { widthRatio: 0.5, heightRatio: 0.52, sillRatio: 0.25, cols: 2, rows: 2 },
+    shopfront: {
+      enabled: true, widthRatio: 0.78, heightRatio: 0.62, sillRatio: 0.15,
+      signHeight: 0.42, signMaterial: 'shopSign', signProtrude: 0.1,
+    },
+    roof: {
+      form: 'hip', materialId: 'roof_metal', pitchRatio: 0.3,
+      parapet: false, railing: false,
+      vents: false, ventsCount: 0,
+      chimneys: true, chimneysCount: 12,
+      liftRooms: false,
+    },
+  }),
   '1-464d': makeTemplate({
     key: '1-464d',
     label: '1-464Д (панель, 9/12 эт.)',
@@ -393,6 +428,10 @@ function archetypeFromSeries(record, series) {
  */
 export function resolveSeriesTemplate(record, series) {
   if (!series) return null;
+  if (series.templateKey) {
+    const direct = SERIES_FACADE_TEMPLATES[series.templateKey] || ARCHETYPE_TEMPLATES[series.templateKey];
+    if (direct) return { template: direct, exact: true };
+  }
   const byFamily = templateKeyForFamily(series.family);
   if (byFamily && SERIES_FACADE_TEMPLATES[byFamily]) {
     return { template: SERIES_FACADE_TEMPLATES[byFamily], exact: true };

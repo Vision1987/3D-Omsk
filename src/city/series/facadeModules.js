@@ -4,7 +4,7 @@
  * и генератором рам/стекла/интерьеров, и деталями балконов/входов.
  */
 import {
-  openRingXZ, simplifyRingXZ, canonicalRingXZ,
+  openRingXZ, simplifyRingXZ, canonicalRingXZ, footprintFrame,
   balconyBayIndices, entranceBayIndices, capEvenly,
 } from './facadeLayout.js';
 
@@ -21,6 +21,7 @@ function complexEdges(prep, bayWidthMeters) {
   const holes = (feature.holes || [])
     .map((h) => canonicalRingXZ(simplifyRingXZ(openRingXZ(toXZ(h))), false))
     .filter((h) => h.length >= 3);
+  const outerFrame = footprintFrame(outer);
   const rings = [outer, ...holes].filter((r) => r.length >= 3);
   let globalIndex = 0;
   const edges = [];
@@ -34,14 +35,17 @@ function complexEdges(prep, bayWidthMeters) {
       const ux = dx / length, uz = dz / length;
       const nx = dz / length, nz = -dx / length;
       const bays = length >= 2.2 ? Math.max(1, Math.round(length / bayWidthMeters)) : 0;
+      const alongMain = Math.abs(ux * outerFrame.ax + uz * outerFrame.az);
+      // Длинные крылья сложного контура тоже считаются фасадами.
+      const isFacade = length >= 6 && (alongMain >= 0.5 || length >= 18);
       edges.push({
         index: globalIndex++,
         a: { x: a.x, z: a.z },
         b: { x: b.x, z: b.z },
         dx, dz, ux, uz, nx, nz, length,
-        alongMain: 0,
-        isFacade: false,
-        isEnd: true,
+        alongMain,
+        isFacade,
+        isEnd: !isFacade,
         bays,
         bayWidth: bays > 0 ? length / bays : 0,
       });
@@ -50,8 +54,15 @@ function complexEdges(prep, bayWidthMeters) {
   return edges;
 }
 
-function moduleSize(type, bayWidth, floorHeight, wcfg) {
+function moduleSize(type, bayWidth, floorHeight, wcfg, shopCfg = null) {
   const maxW = Math.max(0.45, bayWidth - 0.34);
+  if (type === 'shopWindow') {
+    const scfg = shopCfg || {};
+    const width = Math.min(Math.max(0.8, bayWidth * (scfg.widthRatio ?? 0.78)), maxW);
+    const sill = floorHeight * (scfg.sillRatio ?? 0.15);
+    const height = Math.min(Math.max(0.9, floorHeight * (scfg.heightRatio ?? 0.62)), floorHeight - sill - 0.12);
+    return { width, height, sill };
+  }
   if (type === 'entranceDoor') {
     const width = Math.min(wcfg.doorWidth || 1.45, maxW);
     const height = Math.max(1.7, Math.min(wcfg.doorHeight || 2.25, floorHeight - 0.18));
@@ -84,12 +95,21 @@ export function buildFacadePlan(prep) {
   const simple = Boolean(layout?.eligible && layout.edges?.length);
   const baseEdges = simple ? layout.edges : complexEdges(prep, bayWidthDefault);
 
-  const primaryFacadeIndex = simple && layout.facades?.length ? layout.facades[0] : -1;
+  let primaryFacadeIndex = simple && layout.facades?.length ? layout.facades[0] : -1;
+  if (primaryFacadeIndex < 0) {
+    let longest = null;
+    for (const e of baseEdges) {
+      if (e.isFacade && (!longest || e.length > longest.length)) longest = e;
+    }
+    primaryFacadeIndex = longest ? longest.index : -1;
+  }
   const bcfg = template.balconies;
   const ecfg = template.entrances;
+  const shopCfg = template.shopfront?.enabled ? template.shopfront : null;
+  const allowComplex = Boolean(template.complexDetails);
   const edgePlans = [];
   const modules = [];
-  const counts = { window: 0, balconyDoor: 0, entranceDoor: 0 };
+  const counts = { window: 0, balconyDoor: 0, entranceDoor: 0, shopWindow: 0 };
 
   for (const edge of baseEdges) {
     if (!edge.bays || edge.bays <= 0) {
@@ -101,7 +121,7 @@ export function buildFacadePlan(prep) {
     }
     const bayWidth = edge.bayWidth > 0 ? edge.bayWidth : edge.length / edge.bays;
     const balconyBays = new Set();
-    if (simple && edge.isFacade && bcfg && bcfg.kind !== 'none' && floors > 1) {
+    if ((simple || allowComplex) && edge.isFacade && bcfg && bcfg.kind !== 'none' && floors > 1) {
       const bays = capEvenly(
         balconyBayIndices(edge, bcfg),
         Number(bcfg.maxColumnsPerFacade) || 3
@@ -109,7 +129,7 @@ export function buildFacadePlan(prep) {
       for (const b of bays) balconyBays.add(b);
     }
     const entranceBays = new Set();
-    if (simple && edge.isFacade && ecfg && ecfg.sides !== 'none') {
+    if ((simple || allowComplex) && edge.isFacade && ecfg && ecfg.sides !== 'none') {
       const allowed = ecfg.sides === 'both' || edge.index === primaryFacadeIndex;
       if (allowed) {
         const bays = capEvenly(
@@ -127,8 +147,9 @@ export function buildFacadePlan(prep) {
       for (let bay = 0; bay < edge.bays; bay++) {
         let type = 'window';
         if (f === 0 && entranceBays.has(bay)) type = 'entranceDoor';
+        else if (f === 0 && shopCfg && edge.index === primaryFacadeIndex) type = 'shopWindow';
         else if (f >= 1 && balconyBays.has(bay)) type = 'balconyDoor';
-        const { width, height, sill } = moduleSize(type, bayWidth, floorHeight, wcfg);
+        const { width, height, sill } = moduleSize(type, bayWidth, floorHeight, wcfg, shopCfg);
         const tL = bay * bayWidth;
         const tR = (bay + 1) * bayWidth;
         const tCenter = (bay + 0.5) * bayWidth;

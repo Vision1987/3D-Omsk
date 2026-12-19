@@ -176,7 +176,7 @@ console.log('sidecar/матчер/резолвер: OK');
 
 // --- 2. Шаблоны и байковая раскладка ---
 const keys = allTemplateKeys();
-assert.equal(keys.length, 11, '5 точных шаблонов + 6 fallback-архетипов (включая высотные)');
+assert.equal(keys.length, 12, '6 точных шаблонов + 6 fallback-архетипов (включая высотные)');
 for (const key of keys) {
   const t = getTemplateByKey(key);
   assert.ok(t, `шаблон ${key} существует`);

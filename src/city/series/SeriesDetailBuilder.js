@@ -28,7 +28,7 @@ import {
   seriesHash01,
 } from './facadeLayout.js';
 import { buildFacadePlan } from './facadeModules.js';
-import { isPitchedRoofRecord, computeHipRoofSpec } from '../roofShape.js';
+import { isPitchedRoofRecord, computeHipRoofSpec, computeHipRoofSpecsForRing } from '../roofShape.js';
 
 function flatQuad(buffer, classKey, frame, t0, t1, y0, y1, n, nx, ny, nz) {
   if (t1 - t0 < 1e-5 || y1 - y0 < 1e-5) return;
@@ -47,13 +47,18 @@ function pickAccent(cfg, featureId, edgeIndex, bayIndex) {
 
 function addFacadeDetails(buffer, prep, mode, plan) {
   const { feature, layout, template, floors, floorHeight, height, baseElevation } = prep;
-  if (!layout?.eligible || !template) return;
+  if (!layout || !template) return;
+  if (!layout.eligible && !template.complexDetails) return;
   const topY = baseElevation + height;
-  const edgePlanByIndex = new Map(plan.edges.map((ep) => [ep.edge.index, ep]));
+  const facadeEdgePlans = plan.edges
+    .filter((ep) => ep.edge.isFacade && ep.bays > 0)
+    .sort((a, b) => b.edge.length - a.edge.length);
+  const primaryFacadeIndex = facadeEdgePlans[0]?.edge.index ?? -1;
+  const shopCfg = template.shopfront?.enabled ? template.shopfront : null;
 
-  for (const edge of layout.edges) {
+  for (const edgePlan of plan.edges) {
+    const edge = edgePlan.edge;
     const frame = facadeFrame(edge);
-    const edgePlan = edgePlanByIndex.get(edge.index);
 
     if (template.plinth && template.plinth.height > 0) {
       const p = template.plinth;
@@ -74,9 +79,24 @@ function addFacadeDetails(buffer, prep, mode, plan) {
 
     if (!edge.isFacade) continue;
 
+    // Вывески над витринами первого этажа на главном фасаде.
+    if (shopCfg && edge.index === primaryFacadeIndex && edgePlan.bays > 0) {
+      const signH = shopCfg.signHeight ?? 0.42;
+      const y1 = baseElevation + floorHeight - 0.06;
+      const y0 = y1 - signH;
+      const nOut = shopCfg.signProtrude ?? 0.1;
+      const gap = Math.min(0.12, edge.bayWidth * 0.06);
+      for (let bay = 0; bay < edgePlan.bays; bay++) {
+        if (edgePlan.entranceBays.has(bay)) continue;
+        flatQuad(buffer, shopCfg.signMaterial || 'shopSign', frame,
+          bay * edge.bayWidth + gap, (bay + 1) * edge.bayWidth - gap,
+          y0, y1, nOut, edge.nx, 0, edge.nz);
+      }
+    }
+
     // Балконы / лоджии вертикальными столбцами.
     const bcfg = template.balconies;
-    if (bcfg && bcfg.kind !== 'none' && floors > 1 && edgePlan) {
+    if (bcfg && bcfg.kind !== 'none' && floors > 1) {
       for (const bay of edgePlan.balconyBays) {
         const t = (bay + 0.5) * edge.bayWidth;
         const width = Math.max(0.85, Math.min(edge.bayWidth * (bcfg.widthRatio ?? 0.68), 2.2));
@@ -126,7 +146,7 @@ function addFacadeDetails(buffer, prep, mode, plan) {
               width, depth, thickness: slabT,
             });
             if ((bcfg.railStyle || 'bars') === 'bars') {
-              railBars(buffer, 'metalDark', frame, {
+              railBars(buffer, bcfg.railMaterial || 'metalDark', frame, {
                 t, n: depth - 0.03, yBottom: yF + slabT,
                 width: width * 0.92, height: railH,
                 depth: Math.max(0.2, depth - 0.06),
@@ -158,7 +178,7 @@ function addFacadeDetails(buffer, prep, mode, plan) {
     // Входные группы: дверной проём уже вырезан в стене (facadeModules),
     // здесь только козырёк и ступени.
     const ecfg = template.entrances;
-    if (ecfg && edgePlan) {
+    if (ecfg) {
       for (const bay of edgePlan.entranceBays) {
         const t = (bay + 0.5) * edge.bayWidth;
         const width = Math.max(1.2, Math.min(edge.bayWidth * (ecfg.widthBays ?? 0.7), 2.2));
@@ -193,6 +213,7 @@ function addFrameRect(buffer, frame, edge, t0, t1, y0, y1, ft, n, material) {
 
 function frameCellFor(type, wcfg) {
   if (type === 'balconyDoor') return 3;
+  if (type === 'shopWindow') return 1;
   const cols = Math.max(1, Number(wcfg.cols) || 2);
   const rows = Math.max(1, Number(wcfg.rows) || 2);
   if (cols === 3 && rows === 1) return 1;
@@ -660,7 +681,7 @@ function addInteriors(buffer, prep, mode, plan) {
 
 function addRoofDetails(buffer, prep, mode) {
   const { feature, layout, template, floors, height, baseElevation } = prep;
-  if (mode === 'off' || !layout?.eligible || !template) return;
+  if (mode === 'off' || !layout?.ring || !template) return;
   const rcfg = template.roof;
   if (!rcfg) return;
   const eaveY = baseElevation + height;
@@ -675,41 +696,55 @@ function addRoofDetails(buffer, prep, mode) {
   const pitched = isPitchedRoofRecord(roofRecord, template);
 
   if (pitched) {
-    const spec = computeHipRoofSpec(layout.ring, eaveY, {
+    const specs = computeHipRoofSpecsForRing(layout.ring, eaveY, {
       pitchRatio: template?.roof?.pitchRatio || 0.32,
     });
-    if (!spec) return;
+    if (!specs.length) return;
+    if (!layout.eligible && !template.complexDetails) return;
     if (mode !== 'full') return;
     const countWanted = rcfg.chimneys
       ? Number(rcfg.chimneysCount) || 0
       : (rcfg.vents ? Number(rcfg.ventsCount) || 0 : 0);
     if (countWanted <= 0) return;
-    const count = Math.min(4, Math.max(1, countWanted));
-    const topY = eaveY + spec.roofHeight;
-    if (spec.apex) {
-      const cx = spec.ridgeA.x, cz = spec.ridgeA.z;
-      const half = Math.min(spec.L, spec.W) * 0.22;
-      for (let i = 0; i < count; i++) {
-        const f = count === 1 ? 0 : (i / (count - 1) - 0.5) * 2 * half;
-        buffer.addBoxWorld('roofEquip', {
-          x: cx + f, y: topY + 0.25, z: cz, w: 0.55, h: 1.4, d: 0.55,
-        });
-      }
-    } else {
-      const dx = spec.ridgeB.x - spec.ridgeA.x;
-      const dz = spec.ridgeB.z - spec.ridgeA.z;
-      const len = Math.hypot(dx, dz) || 1;
-      for (let i = 0; i < count; i++) {
-        const t = (i + 1) / (count + 1);
-        buffer.addBoxOriented('roofEquip', {
-          x: spec.ridgeA.x + dx * t,
-          y: topY + 0.25,
-          z: spec.ridgeA.z + dz * t,
-        }, { t: 0.55, n: 0.55, y: 1.4 }, dx / len, dz / len);
+    const count = Math.min(16, Math.max(1, countWanted));
+    const ridgeLen = (spec) => {
+      if (spec.apex) return 0;
+      return Math.hypot(spec.ridgeB.x - spec.ridgeA.x, spec.ridgeB.z - spec.ridgeA.z);
+    };
+    const totalRidge = specs.reduce((s, spec) => s + ridgeLen(spec), 0);
+    for (const spec of specs) {
+      const share = specs.length === 1
+        ? 1 : (totalRidge > 0 ? ridgeLen(spec) / totalRidge : 1 / specs.length);
+      const countHere = specs.length === 1 ? count : Math.max(2, Math.round(count * share));
+      const topY = eaveY + spec.roofHeight;
+      if (spec.apex) {
+        const cx = spec.ridgeA.x, cz = spec.ridgeA.z;
+        const half = Math.min(spec.L, spec.W) * 0.22;
+        for (let i = 0; i < countHere; i++) {
+          const f = countHere === 1 ? 0 : (i / (countHere - 1) - 0.5) * 2 * half;
+          buffer.addBoxWorld('roofEquip', {
+            x: cx + f, y: topY + 0.25, z: cz, w: 0.55, h: 1.4, d: 0.55,
+          });
+        }
+      } else {
+        const dx = spec.ridgeB.x - spec.ridgeA.x;
+        const dz = spec.ridgeB.z - spec.ridgeA.z;
+        const len = Math.hypot(dx, dz) || 1;
+        for (let i = 0; i < countHere; i++) {
+          const t = (i + 1) / (countHere + 1);
+          buffer.addBoxOriented('roofEquip', {
+            x: spec.ridgeA.x + dx * t,
+            y: topY + 0.25,
+            z: spec.ridgeA.z + dz * t,
+          }, { t: 0.55, n: 0.55, y: 1.4 }, dx / len, dz / len);
+        }
       }
     }
     return;
   }
+
+  // Плоская кровля: парапет/ограждения/шахты только для простых прямоугольных контуров.
+  if (!layout.eligible) return;
 
   const pHeight = rcfg.parapetHeight ?? 0.72;
   const pThick = rcfg.parapetThickness ?? 0.2;

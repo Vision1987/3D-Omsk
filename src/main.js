@@ -186,7 +186,6 @@ async function bootstrap() {
 
     // 11. Рендер-цикл
     sceneManager.start();
-    window.__omskDebug = { scene, cameraController, city, dayNight };
     loader.classList.add('hidden');
 
   } catch (err) {

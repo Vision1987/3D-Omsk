@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { NullEngine, Scene, Vector3 } from '@babylonjs/core';
 import {
   TerrainData, computeFootprintBaseElevation, computeFootprintTerrainProfile,
+  gradeTerrainForBuildings,
 } from '../src/data/terrain/TerrainData.js';
 import { Terrain } from '../src/city/Terrain.js';
 import { BuildingFactory } from '../src/city/BuildingFactory.js';
@@ -169,6 +170,27 @@ let localMinY = Infinity;
 for (let i = 1; i < localPos.length; i += 3) localMinY = Math.min(localMinY, localPos[i]);
 assert.ok(localMinY <= -slopeRecord.foundation + 1e-6, 'редактируемый меш сохраняет фундамент локально');
 console.log(`склон: перепад ${(slopeProfile.max - slopeProfile.min).toFixed(1)} м → цоколь ${slopeProfile.base.toFixed(1)}, фундамент ${slopeProfile.foundation.toFixed(1)} м OK`);
+
+// Здание на крутом склоне: площадка выравнивается, фундамент не 4 этажа.
+const gradeTerrain = new TerrainData({
+  version: 1, source: 'test-grade', attribution: '', cellSize: 10, width: 2, height: 2,
+  origin: { x: 0, z: 0 }, bounds: { minX: 0, maxX: 10, minZ: 0, maxZ: 10 },
+  lon0: 0, lat0: 0, kx: 111320, kz: 110574, waterLevel: 0, minElevation: 10, maxElevation: 16,
+  heights: new Float32Array([10, 14, 12, 16]),
+});
+const gradeRecord = {
+  ...slopeRecord,
+  id: 'test/terrain/grade', baseElevation: 0, foundation: 0,
+};
+const pads = gradeTerrainForBuildings([gradeRecord], gradeTerrain, {
+  rangeThreshold: 4, innerRadius: 5, outerRadius: 16,
+});
+assert.equal(pads, 1, 'крутой склон получает планировочную площадку');
+const gradedProfile = computeFootprintTerrainProfile(gradeRecord, gradeTerrain);
+assert.ok(gradedProfile.max - gradedProfile.min < 1.5,
+  `после планировки перепад под пятном ${(gradedProfile.max - gradedProfile.min).toFixed(2)} м`);
+assert.ok(gradedProfile.foundation < 4, `фундамент после планировки ${gradedProfile.foundation.toFixed(2)} м`);
+console.log(`планировка склона: перепад 6.0 → ${(gradedProfile.max - gradedProfile.min).toFixed(2)} м, фундамент ${gradedProfile.foundation.toFixed(2)} м OK`);
 
 engine.dispose();
 console.log('OK: рельеф прошёл headless-проверку');
