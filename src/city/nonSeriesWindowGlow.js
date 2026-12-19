@@ -91,6 +91,9 @@ function appendRecordGlow(record, target, ctx) {
   // Частный сектор < 12 м получает целые ряды/байки (как в BuildingFactory._buildWallData).
   const alignedHouseBays = height < 12 && record.category === 'residential'
     && floorCount > 0 && !record.untextured;
+  // Нежилые здания и частные дома 1–3 этажей: только 2 оттенка — тёплый жёлтый (0)
+  // и тёплый белый (1), без холодного/синего/ТВ-света.
+  const restrictedPalette = !isPrivateHouse || floorCount <= 3;
   const offX = center ? -center.x : 0;
   const offZ = center ? -center.z : 0;
   const offY = relativeToBase ? -base : 0;
@@ -151,7 +154,9 @@ function appendRecordGlow(record, target, ctx) {
             if (quadCount >= maxQuads) break;
             const hp = seriesHash01(id, slot, bayIdx, 131);
             let col;
-            if (isMedical) {
+            if (restrictedPalette) {
+              col = hp < 0.62 ? 0 : 1;
+            } else if (isMedical) {
               if (hp < 0.38) col = 1;
               else if (hp < 0.72) col = 2;
               else if (hp < 0.94) col = 0;

@@ -267,7 +267,7 @@ float windowGlowFlicker(vec4 meta, float t) {
   float cycle = fract(t / period + phase);
   float edge = 0.025;
   float on = smoothstep(0.0, edge, cycle) * (1.0 - smoothstep(duty, duty + edge, cycle));
-  float breathe = 0.94 + 0.06 * sin(t * (0.7 + meta.w * 1.3) + phase * 31.0);
+  float breathe = 0.995 + 0.005 * sin(t * (0.7 + meta.w * 1.3) + phase * 31.0);
   return on * breathe;
 }
 #endif`,

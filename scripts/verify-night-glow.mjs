@@ -275,6 +275,17 @@ assert.ok(nonSeriesGlowMeshes.every((m) => windowCity.nightGlow.meshes.has(m)),
   'не-серийные окна зарегистрированы в NightGlow');
 assert.ok(nonSeriesGlowMeshes[0].getTotalIndices() / 3 >= 8,
   'у торговли/больницы есть несколько светящихся окон');
+// Нежилые и частные дома 1–3 эт.: палитра только белый/жёлтый (2 оттенка).
+const nonSeriesUv = nonSeriesGlowMeshes[0].getVerticesData('uv');
+const nonSeriesPaletteCols = new Set();
+for (let i = 0; i < nonSeriesUv.length; i += 8) {
+  const minU = Math.min(nonSeriesUv[i], nonSeriesUv[i + 2], nonSeriesUv[i + 4], nonSeriesUv[i + 6]);
+  const col = Math.min(7, Math.floor(minU * 8 + 1e-6));
+  nonSeriesPaletteCols.add(col);
+}
+assert.ok(nonSeriesPaletteCols.size >= 1 && nonSeriesPaletteCols.size <= 2
+  && [...nonSeriesPaletteCols].every((c) => c === 0 || c === 1),
+`нежилые и частные дома: только 2 оттенка белого/жёлтого (${[...nonSeriesPaletteCols].join(', ')})`);
 assert.ok(windowGlowMeshes.every((m) => m.metadata.buildingTile && m.parent === windowCity.layers.buildings),
   'windowGlow в слое buildings');
 assert.ok(windowGlowMeshes.every((m) => windowCity.nightGlow.meshes.has(m)),
@@ -308,6 +319,9 @@ assert.ok(minPeriod >= 24 && maxPeriod <= 76, `периоды переключе
 assert.ok(minDuty >= 0.78 && maxDuty <= 0.95, `доля включения ${minDuty.toFixed(2)}..${maxDuty.toFixed(2)}`);
 assert.ok(windowGlowMat.metadata?.windowFlicker, 'windowGlow использует WindowFlickerPlugin');
 assert.equal(windowGlowMat.metadata.windowFlicker.getClassName(), 'WindowFlickerPlugin');
+const flickerFrag = windowGlowMat.metadata.windowFlicker.getCustomCode('fragment').CUSTOM_FRAGMENT_DEFINITIONS;
+assert.ok(flickerFrag.includes('0.995') && flickerFrag.includes('0.005'),
+  'коэффициент динамического мерцания минимальный (±0.5%)');
 const pluginAttrs = [];
 windowGlowMat.metadata.windowFlicker.getAttributes(pluginAttrs);
 assert.ok(pluginAttrs.includes('windowMeta'), 'WindowFlickerPlugin запрашивает атрибут windowMeta');
