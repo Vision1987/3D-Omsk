@@ -44,7 +44,7 @@ function eraFromTextureSet(textureSetId) {
  * Возвращает null для нежилых/малоэтажных объектов и лендмарков.
  */
 export function resolveSeriesForRecord(record) {
-  if (!record || isLandmarkRecord(record)) return null;
+  if (!record || isLandmarkRecord(record) || record.untextured) return null;
   const props = osmProperties(record);
   if (!isMassHousingRecord(record, props)) return null;
 
@@ -144,6 +144,8 @@ function selectRuleMaterial(rule, record, channel, catalog) {
  */
 export function resolveAutoChannelMaterial(record, channel, catalog) {
   if (!record || isLandmarkRecord(record)) return null;
+  // Мелкие нежилые здания (10–300 м²) — серый примитив без текстур и окон.
+  if (record.untextured) return null;
 
   // Серийные фасады Омска (точная серия или fallback) для массового жилья.
   if (channel === 'facade' && catalog?.hasMaterial) {

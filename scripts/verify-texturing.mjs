@@ -49,9 +49,9 @@ for (const m of city.tileMeshes) {
   assert.ok(m.metadata.buildingTile && m.metadata.starts.length === m.metadata.records.length, `${m.name}: metadata picking`);
   const r0 = m.metadata.records[0];
   const expected = m.metadata.part === 'wall'
-    ? catalog.getMaterial(r0.facadeMaterial)
+    ? city.factory.getFacadeMaterial(r0)
     : m.metadata.part === 'roof'
-      ? catalog.getMaterial(r0.roofMaterial)
+      ? city.factory.getRoofMaterial(r0)
       : m.material; // seriesDetail: материал класса детали
   assert.equal(m.material, expected, `${m.name}: материал бакета соответствует записи`);
 }
@@ -59,7 +59,7 @@ for (const m of city.tileMeshes) {
 // Число мешей зависит от тайлов/материалов, а не от числа зданий
 const tileKeys = new Set(regular.map((r) => `${Math.floor(r.centroid.x / 1000)}|${Math.floor(r.centroid.z / 1000)}`));
 const maxBucketsPerTile = manifest.materials.filter((m) => m.channel === 'facade').length
-  + manifest.materials.filter((m) => m.channel === 'roof').length;
+  + manifest.materials.filter((m) => m.channel === 'roof').length + 2; // + серый примитив стен/крыши
 assert.ok(city.tileMeshes.length <= tileKeys.size * maxBucketsPerTile,
   `мешей ${city.tileMeshes.length} <= тайлов ${tileKeys.size} × материалов ${maxBucketsPerTile}`);
 assert.ok(city.tileMeshes.length < regular.length / 10, 'мешей на порядок меньше числа зданий');
@@ -146,6 +146,34 @@ assert.equal(standalone.metadata.roofMesh.material, catalog.getMaterial('roof_me
 assert.equal(city.tileMeshes.reduce((s, m) => s + m.getTotalIndices() / 3, 0), facesTileAfterMaterial, 'тайлы не изменились');
 assert.ok(city.tileMeshes.every((m) => !m.metadata.records.includes(sample)), 'дублей в тайлах нет');
 console.log('извлечение: удалено граней', removedFaces, ', standalone без дублей, смена материала безопасна');
+
+// Малоэтажный частный дом: окна режутся целыми рядами по этажности и байками по стенам.
+const lowHouse = {
+  id: 'test/lowhouse', category: 'residential', untextured: false,
+  height: 6.4, floors: 2, baseElevation: 0, facadeMaterial: 'facade_plaster',
+  polygons: [{ outer: [{ x: 0, z: 0 }, { x: 7.4, z: 0 }, { x: 7.4, z: 5.5 }, { x: 0, z: 5.5 }], holes: [] }],
+};
+const wallData = city.factory._buildWallData(lowHouse);
+assert.ok(wallData.positions.length > 0, 'стены малоэтажного дома построены');
+for (let e = 0; e < wallData.uvs.length / 8; e++) {
+  const o = e * 8;
+  const u0 = wallData.uvs[o], u1 = wallData.uvs[o + 2];
+  const vBot = wallData.uvs[o + 1], vTop = wallData.uvs[o + 5];
+  assert.equal(vBot, 0, 'низ стены — начало ряда окон');
+  assert.equal(vTop, 2, 'окна по этажности: 2 целых ряда для 2 этажей');
+  assert.equal(u0, 0, 'стена начинается с целого окна');
+  assert.ok(Number.isInteger(u1) && u1 >= 1, `окон на стене целое число байков (${u1})`);
+}
+const lowHouseOnSlope = { ...lowHouse, baseElevation: 65, height: 7.5, floors: 3 };
+const slopeWallData = city.factory._buildWallData(lowHouseOnSlope);
+for (let e = 0; e < slopeWallData.uvs.length / 8; e++) {
+  assert.equal(slopeWallData.uvs[e * 8 + 5], 3, 'на склоне окна всё равно целыми 3 рядами');
+  assert.ok(slopeWallData.uvs[e * 8 + 1] < 0, 'фундамент уходит ниже нулевого ряда (скрыт грунтом)');
+}
+const plainRec = { ...lowHouse, id: 'test/plain', untextured: true, facadeMaterial: null, roofMaterial: null };
+assert.equal(city.factory.getFacadeMaterial(plainRec), city.factory.materials.plain, 'мелкое нежилое — серый примитив стен');
+assert.equal(city.factory.getRoofMaterial(plainRec), city.factory.materials.plainRoof, 'мелкое нежилое — серая крыша');
+console.log('малоэтажные дома: окна целыми рядами по этажности; мелкие нежилые — серый примитив');
 
 engine.dispose();
 console.log('OK: текстурированные тайлы прошли headless-проверку');

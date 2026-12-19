@@ -89,6 +89,8 @@ export class BuildingFactory {
       landmark: this._mat('mat_lmk', new Color3(0.65, 0.55, 0.40)),
       other: this._mat('mat_oth', new Color3(0.48, 0.47, 0.45)),
       roof: this._mat('mat_roof_fallback', new Color3(0.27, 0.27, 0.29)),
+      plain: this._mat('mat_plain_grey', new Color3(0.50, 0.50, 0.49)),
+      plainRoof: this._mat('mat_plain_grey_roof', new Color3(0.36, 0.36, 0.36)),
     };
   }
 
@@ -101,23 +103,35 @@ export class BuildingFactory {
     return m;
   }
 
+  /** Глубина фундамента: из профиля рельефа записи либо базовые 1.5 м на склоне. */
+  _foundationFor(record) {
+    if (record && Number.isFinite(Number(record.foundation))) {
+      return Math.max(0, Number(record.foundation));
+    }
+    return (Number(record?.baseElevation) || 0) > 0 ? 1.5 : 0;
+  }
+
   setCatalog(catalog) {
     this.catalog = catalog;
   }
 
   facadeMaterialKey(record) {
+    if (record?.untextured) return 'plain';
     const id = record?.facadeMaterial;
     if (id && this.catalog?.getMaterial(id)) return `tex:${id}`;
     return `fallback:${record?.category || 'other'}`;
   }
 
   roofMaterialKey(record) {
+    if (record?.untextured) return 'plain_roof';
     const id = record?.roofMaterial;
     if (id && this.catalog?.getMaterial(id)) return `tex:${id}`;
     return `fallback:roof:${record?.category || 'other'}`;
   }
 
   materialForKey(key) {
+    if (key === 'plain') return this.materials.plain || this.materials.other;
+    if (key === 'plain_roof') return this.materials.plainRoof || this.materials.roof || this.materials.other;
     if (key?.startsWith('tex:')) {
       const m = this.catalog?.getMaterial(key.slice(4));
       if (m) return m;
@@ -157,10 +171,22 @@ export class BuildingFactory {
     const cx = centered ? record.centroid.x : 0;
     const cz = centered ? record.centroid.z : 0;
     const baseY = includeBase ? (Number(record.baseElevation) || 0) : 0;
-    const foundation = baseY > 0 ? 1.5 : 0;
+    const foundation = this._foundationFor(record);
     const bottomY = baseY - foundation;
     const topY = baseY + height;
     const data = { positions: [], normals: [], uvs: [], indices: [] };
+
+    // Малоэтажные частные дома (<12 м): окна на текстурной сетке 3×3 м
+    // укладываем целыми рядами по этажности и целыми байками на каждую стену,
+    // чтобы не было обрезанных «1,5 / 2,5 окна».
+    const alignedWindows = height < 12 && record.category === 'residential'
+      && !record.untextured && Number(record.floors) > 0;
+    const windowRows = alignedWindows
+      ? Math.max(1, Math.round(Number(record.floors)))
+      : 0;
+    const alignedVBottom = alignedWindows
+      ? ((bottomY - baseY) / Math.max(height, 0.1)) * windowRows
+      : 0;
 
     for (const part of record.polygons || []) {
       const rings = [
@@ -179,12 +205,22 @@ export class BuildingFactory {
           if (len < 1e-9) continue;
           const nx = dz / len;
           const nz = -dx / len;
-          const u0 = perimeter / tileW;
-          const u1 = (perimeter + len) / tileW;
-          const vTop = (topY - bottomY) / tileH;
+          let u0, u1, vBottom, vTop;
+          if (alignedWindows) {
+            const bays = Math.max(1, Math.round(len / tileW));
+            u0 = 0;
+            u1 = bays;
+            vBottom = alignedVBottom;
+            vTop = windowRows;
+          } else {
+            u0 = perimeter / tileW;
+            u1 = (perimeter + len) / tileW;
+            vBottom = 0;
+            vTop = (topY - bottomY) / tileH;
+          }
           // Порядок вершин и индексов как у ExtrudePolygon: лицевая сторона наружу.
-          const iA = pushVertex(data, a.x - cx, bottomY, a.z - cz, nx, 0, nz, u0, 0);
-          const iB = pushVertex(data, b.x - cx, bottomY, b.z - cz, nx, 0, nz, u1, 0);
+          const iA = pushVertex(data, a.x - cx, bottomY, a.z - cz, nx, 0, nz, u0, vBottom);
+          const iB = pushVertex(data, b.x - cx, bottomY, b.z - cz, nx, 0, nz, u1, vBottom);
           const iC = pushVertex(data, b.x - cx, topY, b.z - cz, nx, 0, nz, u1, vTop);
           const iD = pushVertex(data, a.x - cx, topY, a.z - cz, nx, 0, nz, u0, vTop);
           data.indices.push(iD, iA, iC, iA, iB, iC);
@@ -362,7 +398,7 @@ export class BuildingFactory {
       height: Number(record.height) > 0 ? Number(record.height) : 6,
       floors: Number(record.floors) || undefined,
       baseElevation: 0,
-      foundation: 0,
+      foundation: this._foundationFor(record),
       seriesTextureSet: resolvedSeries?.textureSetId || undefined,
       seriesFamily: resolvedSeries
         ? (resolvedSeries.family || (resolvedSeries.isFallback ? null : resolvedSeries.canonicalSeries))
@@ -436,7 +472,7 @@ export class BuildingFactory {
     const expand = 1.03;
     const c = record.centroid;
     const baseElevation = Number(record.baseElevation) || 0;
-    const foundation = baseElevation > 0 ? 1.5 : 0;
+    const foundation = this._foundationFor(record);
     const grow = (v) => new Vector3(c.x + (v.x - c.x) * expand, 0, c.z + (v.z - c.z) * expand);
     const parts = record.polygons.map((p, i) =>
       MeshBuilder.ExtrudePolygon(`overlay_${record.id}_${i}`, {

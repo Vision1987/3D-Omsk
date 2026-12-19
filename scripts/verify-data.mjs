@@ -56,6 +56,33 @@ const cathedral = records.find((r) => r.name === 'Успенский собор'
 assert.ok(theater && theater.category === 'landmark', 'театр драмы найден и помечен как лендмарк');
 assert.ok(cathedral && cathedral.category === 'landmark', 'Успенский собор найден и помечен как лендмарк');
 
+// Крупные общественные здания без height/levels не должны получать 2 этажа.
+const library = records.find((r) => (r.name || '').includes('научная библиотека им. А. С. Пушкина'));
+assert.ok(library, 'библиотека им. Пушкина найдена');
+assert.equal(library.type, 'library', 'building=yes + amenity=library → тип library');
+assert.equal(library.category, 'landmark', 'библиотека — достопримечательность, не жилой дом');
+assert.ok(library.floors >= 4 && library.height > 10, `библиотека выше 10 м (${library.height.toFixed(1)} м, ${library.floors} эт.)`);
+const arena = records.find((r) => (r.name || '').includes('G-Drive Арена'));
+assert.ok(arena, 'G-Drive Арена найдена');
+assert.equal(arena.type, 'stadium');
+assert.ok(arena.floors >= 6 && arena.height > 15, `G-Drive Арена выше 15 м (${arena.height.toFixed(1)} м, ${arena.floors} эт.)`);
+const kisel = records.find((r) => (r.name || '').includes('Ледовая арена имени Леонида Киселёва'));
+assert.ok(kisel && kisel.floors >= 4 && kisel.height > 10,
+  `ледовой арене поднята этажность (${kisel.height.toFixed(1)} м, ${kisel.floors} эт.)`);
+assert.ok(records.every((r) => Number.isInteger(r.floors)), 'этажность всегда целая');
+
+// Мелкие нежилые здания 10–300 м² — без текстуры (серый примитив).
+const smallUntextured = records.filter((r) => r.untextured);
+assert.ok(smallUntextured.length > 1000, `мелких нежилых без текстуры: ${smallUntextured.length}`);
+assert.ok(smallUntextured.every((r) => r.area >= 10 && r.area <= 300), 'серые только 10–300 м²');
+const residentialTypes = new Set(['detached', 'house', 'apartments', 'residential', 'dormitory', 'semidetached_house', 'terrace', 'farm', 'hut', 'cabin', 'bungalow']);
+assert.ok(smallUntextured.every((r) => !residentialTypes.has(r.type)), 'жилые дома не попадают в серые');
+const smallHouse = records.find((r) => r.type === 'detached' && r.area >= 10 && r.area <= 300);
+assert.ok(smallHouse && !smallHouse.untextured, 'частный дом остаётся текстурируемым');
+const smallRoof = records.find((r) => r.id === 'relation/3528148');
+assert.ok(smallRoof && smallRoof.untextured, 'мелкий нежилой навес/постройка — без текстуры');
+console.log(`высоты: библиотека ${library.height.toFixed(1)} м / ${library.floors} эт., G-Drive ${arena.height.toFixed(1)} м / ${arena.floors} эт.; мелких серых: ${smallUntextured.length}`);
+
 const holes = records.filter((r) => r.polygons.some((p) => p.holes.length > 0));
 console.log('зданий с дырками:', holes.length);
 assert.equal(holes.length, 39);

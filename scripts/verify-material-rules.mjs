@@ -172,11 +172,19 @@ const records = buildBuildingRecords(geojson, projection, curatedNameSet());
 resolveAllBuildingMaterials(records, catalog);
 let regular = 0;
 let landmarks = 0;
+let untextured = 0;
 for (const r of records) {
   if (LANDMARK_MODELS[r.id]) {
     landmarks++;
     assert.equal(r.facadeMaterial, null, `лендмарк ${r.id}: без фасада`);
     assert.equal(r.roofMaterial, null, `лендмарк ${r.id}: без кровли`);
+    continue;
+  }
+  if (r.untextured) {
+    untextured++;
+    assert.equal(r.facadeMaterial, null, `мелкое нежилое ${r.id}: без фасада`);
+    assert.equal(r.roofMaterial, null, `мелкое нежилое ${r.id}: без кровли`);
+    assert.ok(r.area >= 10 && r.area <= 300, `${r.id}: серая зона 10–300 м²`);
     continue;
   }
   regular++;
@@ -185,7 +193,8 @@ for (const r of records) {
   assert.equal(r.facadeOverride, null);
   assert.equal(r.roofOverride, null);
 }
-const brickTagged = records.filter((r) => !LANDMARK_MODELS[r.id] && r.feature?.properties?.['building:material'] === 'brick');
+assert.ok(untextured > 1000, `мелкие нежилые без текстур: ${untextured}`);
+const brickTagged = records.filter((r) => !LANDMARK_MODELS[r.id] && !r.untextured && r.feature?.properties?.['building:material'] === 'brick');
 assert.ok(brickTagged.length > 0, 'в выгрузке есть building:material=brick');
 assert.ok(brickTagged.every((r) => r.facadeMaterial === 'facade_brick'), 'все brick-теги получили facade_brick');
 const roofUsage = new Map();
@@ -201,7 +210,7 @@ assert.ok((roofUsage.get('roof_flat_dark') || 0) > 0, 'есть тёмные п�
 assert.ok((roofUsage.get('roof_metal_blue') || 0) > 0, 'есть синие металлические кровли');
 assert.ok((roofUsage.get('roof_metal_green') || 0) > 0, 'есть зелёные металлические кровли');
 assert.ok((roofUsage.get('roof_metal_dark_green') || 0) > 0, 'есть тёмно-зелёные металлические кровли');
-console.log(`реальная выгрузка: ${regular} обычных зданий с материалами, ${landmarks} лендмарков без массовой текстуры, brick-тегов ${brickTagged.length}`);
+console.log(`реальная выгрузка: ${regular} обычных зданий с материалами, ${untextured} мелких серых без текстур, ${landmarks} лендмарков без массовой текстуры, brick-тегов ${brickTagged.length}`);
 console.log('кровли:', [...roofUsage.entries()].sort((a, b) => b[1] - a[1]).map(([id, n]) => `${id}=${n}`).join(', '));
 
 engine.dispose();

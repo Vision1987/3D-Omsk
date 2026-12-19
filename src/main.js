@@ -7,7 +7,7 @@ import { SceneManager } from './core/SceneManager.js';
 import {
   loadCityData, loadOptionalGeoJSON, loadRoofRecognition, loadFacadeRecognition,
   loadSeriesRecognition, loadTerrainData,
-  ROADS_URL, WATER_URL, ROOFS_URL, FACADES_URL, SERIES_URL, TERRAIN_URL,
+  ROADS_URL, RAILWAYS_URL, EMBANKMENTS_URL, WATER_URL, ROOFS_URL, FACADES_URL, SERIES_URL, TERRAIN_URL,
 } from './data/OsmLoader.js';
 import { applyRoofRecognition, applyFacadeRecognition, applySeriesRecognition } from './data/buildingModel.js';
 import { derivePoi } from './data/landmarks.js';
@@ -38,9 +38,11 @@ async function bootstrap() {
 
     // 2. Данные: реальная выгрузка OSM (дороги/вода опциональны)
     loaderText.textContent = 'Загрузка данных Омска…';
-    const [cityData, roads, water, roofRecognition, facadeRecognition, seriesRecognition, terrainData] = await Promise.all([
+    const [cityData, roads, railways, embankments, water, roofRecognition, facadeRecognition, seriesRecognition, terrainData] = await Promise.all([
       loadCityData(),
       loadOptionalGeoJSON(ROADS_URL),
+      loadOptionalGeoJSON(RAILWAYS_URL),
+      loadOptionalGeoJSON(EMBANKMENTS_URL),
       loadOptionalGeoJSON(WATER_URL),
       loadRoofRecognition(ROOFS_URL),
       loadFacadeRecognition(FACADES_URL),
@@ -59,7 +61,7 @@ async function bootstrap() {
     });
     registerSeriesMaterials(materialCatalog, seriesPool);
     const data = {
-      ...cityData, roads, water, materialCatalog, seriesPool, seriesDetails, terrain: terrainData,
+      ...cityData, roads, railways, embankments, water, materialCatalog, seriesPool, seriesDetails, terrain: terrainData,
     };
 
     // 3. Постройка города (chunked, с прогрессом)
@@ -184,6 +186,7 @@ async function bootstrap() {
 
     // 11. Рендер-цикл
     sceneManager.start();
+    window.__omskDebug = { scene, cameraController, city, dayNight };
     loader.classList.add('hidden');
 
   } catch (err) {

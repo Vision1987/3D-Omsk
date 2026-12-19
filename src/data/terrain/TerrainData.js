@@ -114,27 +114,57 @@ export class TerrainData {
   }
 }
 
+const FOOTPRINT_SAMPLE_STEP = 8;
+const FOOTPRINT_BASE_LIFT = 0.02;
+const FOUNDATION_MIN_DEPTH = 1.5;
+
 /**
- * Базовая высота здания: минимум рельефа по вершинам/серединам рёбер футпринта
- * и центроиду, чтобы на склоне не было щели под стеной.
+ * Профиль рельефа под футпринтом здания:
+ * min/max высота земли, отметка верха цоколя (по максимуму, чтобы рельеф не
+ * «съедал» этажи на склоне) и глубина фундамента до низа ниже минимума.
+ * Точки сэмплируются вдоль всех рёбер с шагом ~8 м и по центроиду.
  */
-export function computeFootprintBaseElevation(record, terrainData) {
-  if (!terrainData) return 0;
+export function computeFootprintTerrainProfile(record, terrainData) {
+  if (!terrainData) return { min: 0, max: 0, base: 0, foundation: 0 };
   let minH = Infinity;
+  let maxH = -Infinity;
   const sample = (x, z) => {
     const h = terrainData.getElevationAt(x, z);
-    if (Number.isFinite(h) && h < minH) minH = h;
+    if (!Number.isFinite(h)) return;
+    if (h < minH) minH = h;
+    if (h > maxH) maxH = h;
   };
-  sample(record.centroid.x, record.centroid.z);
+  if (record.centroid) sample(record.centroid.x, record.centroid.z);
   for (const part of record.polygons || []) {
     for (const ring of [part.outer, ...(part.holes || [])]) {
+      if (!ring || ring.length < 2) continue;
       for (let i = 0; i < ring.length; i++) {
         const a = ring[i];
         const b = ring[(i + 1) % ring.length];
-        sample(a.x, a.z);
-        sample((a.x + b.x) / 2, (a.z + b.z) / 2);
+        const dx = b.x - a.x;
+        const dz = b.z - a.z;
+        const len = Math.hypot(dx, dz);
+        if (len < 1e-6) { sample(a.x, a.z); continue; }
+        const steps = Math.max(1, Math.ceil(len / FOOTPRINT_SAMPLE_STEP));
+        for (let s = 0; s <= steps; s++) {
+          const t = s / steps;
+          sample(a.x + dx * t, a.z + dz * t);
+        }
       }
     }
   }
-  return Number.isFinite(minH) ? minH : 0;
+  if (!Number.isFinite(minH) || !Number.isFinite(maxH)) {
+    return { min: 0, max: 0, base: 0, foundation: 0 };
+  }
+  const base = maxH + FOOTPRINT_BASE_LIFT;
+  const foundation = (base - minH) + FOUNDATION_MIN_DEPTH;
+  return { min: minH, max: maxH, base, foundation };
+}
+
+/**
+ * Базовая (верхняя) отметка земли под зданием: максимум рельефа по футпринту.
+ * Фундамент/цоколь опускается до минимума рельефа минус запас (см. profile).
+ */
+export function computeFootprintBaseElevation(record, terrainData) {
+  return computeFootprintTerrainProfile(record, terrainData).base;
 }

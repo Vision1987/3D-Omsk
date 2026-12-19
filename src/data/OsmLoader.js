@@ -9,6 +9,8 @@ import { TerrainData } from './terrain/TerrainData.js';
 
 export const BUILDINGS_URL = '/data/omsk_buildings.geojson';
 export const ROADS_URL = '/data/omsk_roads.geojson';
+export const RAILWAYS_URL = '/data/omsk_railways.geojson';
+export const EMBANKMENTS_URL = '/data/omsk_embankments.geojson';
 export const WATER_URL = '/data/omsk_water.geojson';
 export const ROOFS_URL = '/data/omsk_roofs.json';
 export const FACADES_URL = '/data/omsk_facades.json';

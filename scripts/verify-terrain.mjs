@@ -5,7 +5,9 @@
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { NullEngine, Scene, Vector3 } from '@babylonjs/core';
-import { TerrainData, computeFootprintBaseElevation } from '../src/data/terrain/TerrainData.js';
+import {
+  TerrainData, computeFootprintBaseElevation, computeFootprintTerrainProfile,
+} from '../src/data/terrain/TerrainData.js';
 import { Terrain } from '../src/city/Terrain.js';
 import { BuildingFactory } from '../src/city/BuildingFactory.js';
 import { RoadNetwork } from '../src/city/RoadNetwork.js';
@@ -130,6 +132,43 @@ assert.ok(Math.abs(maxRoofLocalY - record.height) < 1e-4, 'крыша на ло�
 const overlay = factory.createOverlay(record, { r: 1, g: 1, b: 1 }, 0.4);
 assert.ok(Math.abs(overlay.position.y - (record.baseElevation + record.height + 0.5)) < 1e-6, 'оверлей учитывает рельеф');
 console.log('привязка здания: основание/крыша/editable/оверлей OK');
+
+// Здание на склоне: верх цоколя по максимуму рельефа, фундамент до минимума −1.5 м.
+const slopeTerrain = new TerrainData({
+  version: 1, source: 'test-slope', attribution: '', cellSize: 10, width: 2, height: 2,
+  origin: { x: 0, z: 0 }, bounds: { minX: 0, maxX: 10, minZ: 0, maxZ: 10 },
+  lon0: 0, lat0: 0, kx: 111320, kz: 110574, waterLevel: 0, minElevation: 10, maxElevation: 16,
+  heights: new Float32Array([10, 14, 12, 16]),
+});
+const slopeRecord = {
+  id: 'test/terrain/slope', type: 'apartments', category: 'residential', height: 10, floors: 3,
+  centroid: new Vector3(5, 0, 5),
+  polygons: [{ outer: [v(0, 0), v(10, 0), v(10, 10), v(0, 10)], holes: [] }],
+  facadeMaterial: null, roofMaterial: null, facadeOverride: null, roofOverride: null,
+  recognizedRoofMaterial: null, baseElevation: 0, foundation: 0,
+};
+const slopeProfile = computeFootprintTerrainProfile(slopeRecord, slopeTerrain);
+assert.ok(Math.abs(slopeProfile.min - 10) < 1e-6 && Math.abs(slopeProfile.max - 16) < 1e-6, 'min/max рельефа под пятном');
+assert.ok(slopeProfile.base >= slopeProfile.max, 'верх цоколя не ниже максимальной земли');
+assert.ok(Math.abs(slopeProfile.foundation - ((slopeProfile.max - slopeProfile.min) + 1.5 + 0.02)) < 1e-6,
+  `фундамент перекрывает перепад + 1.5 м (${slopeProfile.foundation.toFixed(2)})`);
+slopeRecord.baseElevation = slopeProfile.base;
+slopeRecord.foundation = slopeProfile.foundation;
+const slopeWall = factory.createWallMesh(slopeRecord);
+const slopePos = slopeWall.getVerticesData('position');
+let slopeMinY = Infinity, slopeMaxY = -Infinity;
+for (let i = 1; i < slopePos.length; i += 3) {
+  slopeMinY = Math.min(slopeMinY, slopePos[i]);
+  slopeMaxY = Math.max(slopeMaxY, slopePos[i]);
+}
+assert.ok(slopeMinY <= slopeProfile.min - 1.5 + 1e-6, `низ стены ниже минимума земли на 1.5 м (${slopeMinY.toFixed(2)})`);
+assert.ok(Math.abs(slopeMaxY - (slopeRecord.baseElevation + slopeRecord.height)) < 1e-6, 'верх стены на цоколе + высота');
+const slopeEditable = factory.createEditableMesh(slopeRecord);
+const localPos = slopeEditable.getVerticesData('position');
+let localMinY = Infinity;
+for (let i = 1; i < localPos.length; i += 3) localMinY = Math.min(localMinY, localPos[i]);
+assert.ok(localMinY <= -slopeRecord.foundation + 1e-6, 'редактируемый меш сохраняет фундамент локально');
+console.log(`склон: перепад ${(slopeProfile.max - slopeProfile.min).toFixed(1)} м → цоколь ${slopeProfile.base.toFixed(1)}, фундамент ${slopeProfile.foundation.toFixed(1)} м OK`);
 
 engine.dispose();
 console.log('OK: рельеф прошёл headless-проверку');

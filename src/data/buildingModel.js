@@ -20,12 +20,36 @@ const LANDMARK_TYPES = new Set(['theatre', 'museum', 'cinema', 'library', 'monum
 
 const FALLBACK_FLOORS = {
   detached: 2, house: 2, yes: 2,
-  apartments: 5,
-  garages: 1, garage: 1, shed: 1, roof: 1,
-  retail: 3, office: 3, service: 3, commercial: 3,
+  semidetached_house: 2, terrace: 2, bungalow: 2, cabin: 2, farm: 2, hut: 2,
+  apartments: 5, dormitory: 5,
+  garages: 1, garage: 1, shed: 1, roof: 1, barn: 1, greenhouse: 1, kiosk: 1,
+  retail: 3, office: 4, service: 2, commercial: 4, supermarket: 2, shop: 2, hotel: 5,
+  industrial: 2, warehouse: 1, manufacture: 2, factory: 2, plant: 2,
+  school: 3, kindergarten: 2, university: 4, college: 3, hospital: 4, clinic: 3,
+  civic: 4, public: 4, government: 4, library: 4, museum: 3, theatre: 4, cinema: 3,
+  restaurant: 2, cafe: 2, fast_food: 2, bank: 3, pharmacy: 2,
+  church: 5, cathedral: 6, chapel: 3, monastery: 5, temple: 5, mosque: 5, synagogue: 5,
+  stadium: 8, sports_centre: 5, transportation: 3, train_station: 3, parking: 1,
+  construction: 2, ruins: 1,
 };
 const DEFAULT_FLOORS = 2;
 const METERS_PER_FLOOR = 3;
+
+// Типы, для которых даже явно указанная малая этажность OSM не должна
+// превращать крупную арену в 1–2-этажный домик.
+const MIN_FLOORS_BY_TYPE = {
+  stadium: (area) => (area >= 3000 ? 8 : 5),
+  sports_centre: (area) => (area >= 1500 ? 5 : 3),
+};
+
+const AMENITY_TYPES = {
+  library: 'library', theatre: 'theatre', cinema: 'cinema',
+  school: 'school', kindergarten: 'kindergarten', college: 'college',
+  university: 'university', hospital: 'hospital', clinic: 'clinic',
+  doctors: 'clinic', community_centre: 'civic', courthouse: 'government',
+  place_of_worship: 'church', restaurant: 'restaurant', cafe: 'cafe',
+  fast_food: 'fast_food', bank: 'bank', pharmacy: 'pharmacy', parking: 'parking',
+};
 
 export const TYPE_LABELS = {
   detached: 'Частный жилой дом',
@@ -60,6 +84,9 @@ export const TYPE_LABELS = {
   university: 'Университет',
   college: 'Колледж',
   hospital: 'Больница',
+  clinic: 'Поликлиника',
+  stadium: 'Стадион / арена',
+  sports_centre: 'Спортивный комплекс',
   civic: 'Общественное здание',
   public: 'Общественное здание',
   government: 'Государственное учреждение',
@@ -116,22 +143,69 @@ function hashId(id) {
 }
 
 /**
- * Приоритет: height > building:levels × 3 > запасная этажность по типу.
- * Джиттер ±10% детерминирован по OSM id.
+ * Эффективный тип здания: уточняет общий building=yes/public по тегам
+ * amenity/leisure/tourism/office/shop, чтобы библиотека не считалась жилым
+ * домом, а арена — двухэтажным «зданием».
  */
-export function deriveHeight(props, id) {
+export function resolveBuildingType(props) {
+  const raw = String(props?.building || 'yes').trim().toLowerCase() || 'yes';
+  const amenity = String(props?.amenity || '').trim().toLowerCase();
+  const leisure = String(props?.leisure || '').trim().toLowerCase();
+  const tourism = String(props?.tourism || '').trim().toLowerCase();
+  const office = String(props?.office || '').trim().toLowerCase();
+  const shop = String(props?.shop || '').trim().toLowerCase();
+  const specific = AMENITY_TYPES[amenity]
+    || (leisure === 'stadium' ? 'stadium' : leisure === 'sports_centre' ? 'sports_centre' : null)
+    || (tourism === 'hotel' ? 'hotel' : tourism === 'museum' ? 'museum' : null)
+    || (office === 'government' ? 'government' : office ? 'office' : null)
+    || (shop === 'mall' ? 'retail' : shop ? 'shop' : null);
+  if (specific && ['yes', 'building', 'public', 'civic', 'commercial', 'office', 'service'].includes(raw)) {
+    return specific;
+  }
+  return raw;
+}
+
+/** Признаки жилого здания (для правила «мелкие нежилые — серый примитив»). */
+export function hasResidentialSigns(type, props = {}) {
+  const t = String(type || '').trim().toLowerCase();
+  if (t && t !== 'yes' && RESIDENTIAL_TYPES.has(t)) return true;
+  if (props?.residential && props.residential !== 'no') return true;
+  const use = String(props?.['building:use'] || props?.building_use || '').toLowerCase();
+  if (use && /(residential|жил|apartment|house|dwelling)/.test(use)) return true;
+  return false;
+}
+
+function fallbackFloorsFor(type, area) {
+  if (type === 'library') return area >= 3000 ? 5 : (area >= 1000 ? 4 : 3);
+  if (type === 'stadium') return area >= 3000 ? 8 : 5;
+  if (type === 'sports_centre') return area >= 1500 ? 5 : 3;
+  return FALLBACK_FLOORS[type] ?? DEFAULT_FLOORS;
+}
+
+/**
+ * Приоритет: height > building:levels × 3 > запасная этажность по типу.
+ * Для крупных арен действует минимальная этажность. Джиттер ±10% детерминирован по OSM id.
+ */
+export function deriveHeight(props, id, options = {}) {
   const explicit = parseFloat(props.height);
   const levels = parseFloat(props['building:levels']);
+  const type = String(options.type || resolveBuildingType(props || {})).toLowerCase();
+  const area = Number(options.area) || 0;
   let floors, base;
   if (Number.isFinite(explicit) && explicit > 0) {
     base = explicit;
     floors = Math.max(1, Math.round(base / METERS_PER_FLOOR));
   } else if (Number.isFinite(levels) && levels > 0) {
-    floors = levels;
-    base = levels * METERS_PER_FLOOR;
-  } else {
-    floors = FALLBACK_FLOORS[props.building] ?? DEFAULT_FLOORS;
+    floors = Math.max(1, Math.round(levels));
     base = floors * METERS_PER_FLOOR;
+  } else {
+    floors = Math.max(1, Math.round(fallbackFloorsFor(type, area)));
+    base = floors * METERS_PER_FLOOR;
+  }
+  const minFloors = MIN_FLOORS_BY_TYPE[type]?.(area) || 0;
+  if (minFloors > 0 && (floors < minFloors || base < minFloors * METERS_PER_FLOOR)) {
+    floors = minFloors;
+    base = minFloors * METERS_PER_FLOOR;
   }
   const jitter = 0.9 + (0.2 * (hashId(String(id)) % 1000)) / 1000;
   return { height: base * jitter, floors };
@@ -213,16 +287,6 @@ export function buildBuildingRecords(geojson, projection, curatedNames) {
       holes: rings.slice(1).map((r) => r.map(toLocal)),
     }));
 
-    const { height, floors } = deriveHeight(props, id);
-    const name = props.name || null;
-    const street = props['addr:street'] || null;
-    const houseNumber = props['addr:housenumber'] || null;
-    const address = street ? (houseNumber ? `${street}, ${houseNumber}` : street) : null;
-    const type = props.building || 'yes';
-
-    let category = categorize(type, name);
-    if (name && curatedNames.has(name.toLowerCase())) category = 'landmark';
-
     let area = 0;
     let cx = 0, cz = 0;
     for (const p of polygons) {
@@ -235,6 +299,17 @@ export function buildBuildingRecords(geojson, projection, curatedNames) {
     const centroid = area > 0
       ? new Vector3(cx / area, 0, cz / area)
       : ringCentroid(polygons[0].outer);
+
+    const name = props.name || null;
+    const street = props['addr:street'] || null;
+    const houseNumber = props['addr:housenumber'] || null;
+    const address = street ? (houseNumber ? `${street}, ${houseNumber}` : street) : null;
+    const type = resolveBuildingType(props);
+    const { height, floors } = deriveHeight(props, id, { area, type });
+
+    let category = categorize(type, name);
+    if (name && curatedNames.has(name.toLowerCase())) category = 'landmark';
+    const untextured = area >= 10 && area <= 300 && !hasResidentialSigns(type, props);
 
     records.push({
       id,
@@ -252,6 +327,7 @@ export function buildBuildingRecords(geojson, projection, curatedNames) {
       street,
       houseNumber,
       address,
+      untextured,
       layer: 'buildings',
       facadeMaterial: null,
       roofMaterial: null,

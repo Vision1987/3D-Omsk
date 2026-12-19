@@ -20,7 +20,7 @@ import { resolveAllBuildingMaterials, SERIES_MATERIAL_PREFIX } from './materialR
 import { buildOmskSeriesBatches, prepareSeriesFeature } from '../../scripts/LocalBuildingFeature.ts';
 import { buildSeriesDetailBatches } from './series/SeriesDetailBuilder.js';
 import { Terrain } from './Terrain.js';
-import { computeFootprintBaseElevation } from '../data/terrain/TerrainData.js';
+import { computeFootprintTerrainProfile } from '../data/terrain/TerrainData.js';
 import { NightGlow } from '../environment/NightGlow.js';
 import { compactMeshData, compactSceneGeometry } from './compactGeometry.js';
 
@@ -57,10 +57,17 @@ export class CityBuilder {
     if (this.materialCatalog) resolveAllBuildingMaterials(records, this.materialCatalog);
 
     if (this.terrainData) {
-      for (const r of records) r.baseElevation = computeFootprintBaseElevation(r, this.terrainData);
+      for (const r of records) {
+        const profile = computeFootprintTerrainProfile(r, this.terrainData);
+        r.baseElevation = profile.base;
+        r.foundation = profile.foundation;
+      }
       this.terrain = new Terrain(this.scene, null, this.terrainData);
     } else {
-      for (const r of records) r.baseElevation = 0;
+      for (const r of records) {
+        r.baseElevation = 0;
+        r.foundation = 0;
+      }
       this._createGround(projection);
     }
 
@@ -120,9 +127,14 @@ export class CityBuilder {
     const b = projection.bounds;
     const win = { minX: b.minX - 1000, maxX: b.maxX + 1000, minZ: b.minZ - 1000, maxZ: b.maxZ + 1000 };
     let roadNetwork = null;
-    if (this.data.roads?.features?.length) {
+    if (this.data.roads?.features?.length || this.data.railways?.features?.length
+        || this.data.embankments?.features?.length) {
       roadNetwork = new RoadNetwork(this.scene, this.layers.roads);
-      roadNetwork.build(this.data.roads, projection, win, this.terrainData);
+      roadNetwork.build(
+        this.data.roads || { type: 'FeatureCollection', features: [] },
+        projection, win, this.terrainData, this.data.railways || null,
+        this.data.embankments || null
+      );
     }
     if (this.data.water?.features?.length) {
       const waterLayer = new WaterLayer(this.scene, this.layers.water);
@@ -132,14 +144,17 @@ export class CityBuilder {
       });
       this.waterLayer = waterLayer;
     }
-    if (roadNetwork && roadNetwork.paths.length > 0) {
+    if (roadNetwork && (roadNetwork.paths.length > 0 || roadNetwork.lightPaths.length > 0)) {
       const lights = new StreetLights(this.scene, this.layers.streetLights, {
         nightGlow: this.nightGlow,
       });
-      lights.populate(roadNetwork.paths, {
-        terrainData: this.terrainData,
-        nightGlow: this.nightGlow,
-      });
+      lights.populate(
+        roadNetwork.lightPaths.length > 0 ? roadNetwork.lightPaths : roadNetwork.paths,
+        {
+          terrainData: this.terrainData,
+          nightGlow: this.nightGlow,
+        }
+      );
       this.streetLights = lights;
     }
     this.roadNetwork = roadNetwork;
@@ -205,7 +220,9 @@ export class CityBuilder {
     for (const record of records) {
       const props = record.feature?.properties || record.properties || {};
       const baseElevation = Number(record.baseElevation) || 0;
-      const foundation = baseElevation > 0 ? 1.5 : 0;
+      const foundation = Number.isFinite(Number(record.foundation))
+        ? Math.max(0, Number(record.foundation))
+        : (baseElevation > 0 ? 1.5 : 0);
       const polygons = record.polygons || [];
       polygons.forEach((poly, pi) => {
         if (!poly?.outer || poly.outer.length < 3) return;

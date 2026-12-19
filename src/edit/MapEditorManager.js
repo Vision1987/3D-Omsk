@@ -8,7 +8,7 @@ import { Color3, Vector3, Matrix, Plane, GizmoManager, MeshBuilder, StandardMate
 import { LANDMARK_MODELS } from '../city/landmarks/models.js';
 import { recomputeGeometry, categorize, buildingDescription } from '../data/buildingModel.js';
 import { resolveBuildingMaterials } from '../city/materialResolver.js';
-import { computeFootprintBaseElevation } from '../data/terrain/TerrainData.js';
+import { computeFootprintTerrainProfile } from '../data/terrain/TerrainData.js';
 import { signedArea, isSimpleRing } from './ringUtils.js';
 import { exportBuildings } from './geojsonExport.js';
 
@@ -147,9 +147,16 @@ export class MapEditorManager {
    * Отдельный редактируемый меш записи (извлечение из тайла при первой правке).
    * Лендмарк уже отдельный — возвращается его детальная модель.
    */
-  _baseElevationFor(record) {
+  _applyTerrainElevation(record) {
     const terrain = this.city?.terrainData || this.city?.terrain?.data || null;
-    return terrain ? computeFootprintBaseElevation(record, terrain) : 0;
+    if (!terrain) {
+      record.baseElevation = 0;
+      record.foundation = 0;
+      return;
+    }
+    const profile = computeFootprintTerrainProfile(record, terrain);
+    record.baseElevation = profile.base;
+    record.foundation = profile.foundation;
   }
 
   _ensureStandalone(record) {
@@ -169,7 +176,7 @@ export class MapEditorManager {
     const old = this.standalone.get(record.id);
     const gizmoAttached = this.gizmoManager && old && this.gizmoManager.attachedMesh === old;
     if (old) old.dispose();
-    record.baseElevation = this._baseElevationFor(record);
+    this._applyTerrainElevation(record);
     const mesh = this.factory.createEditableMesh(record);
     mesh.parent = this.city.layers.buildings;
     this.standalone.set(record.id, mesh);
@@ -313,10 +320,11 @@ export class MapEditorManager {
       recognizedFacadeBasis: null,
       seriesSidecar: null,
       baseElevation: 0,
+      foundation: 0,
     };
     record.description = buildingDescription(record);
     recomputeGeometry(record);
-    record.baseElevation = this._baseElevationFor(record);
+    this._applyTerrainElevation(record);
     resolveBuildingMaterials(record, this.catalog);
     this.city.allObjects.push(record);
     const mesh = this.factory.createEditableMesh(record);
@@ -573,7 +581,7 @@ export class MapEditorManager {
         }
       }
     }
-    record.baseElevation = this._baseElevationFor(record);
+    this._applyTerrainElevation(record);
     mesh.position.y = record.baseElevation; // без отрыва от рельефа
     this._transformBaseline = { position: mesh.position.clone(), rotationY: mesh.rotation.y };
     this._markDirty(record);

@@ -23,6 +23,10 @@ const water = JSON.parse(
 );
 const roadsPath = new URL('../public/data/omsk_roads.geojson', import.meta.url);
 const roads = existsSync(roadsPath) ? JSON.parse(readFileSync(roadsPath, 'utf8')) : null;
+const railwaysPath = new URL('../public/data/omsk_railways.geojson', import.meta.url);
+const railways = existsSync(railwaysPath) ? JSON.parse(readFileSync(railwaysPath, 'utf8')) : null;
+const embankmentsPath = new URL('../public/data/omsk_embankments.geojson', import.meta.url);
+const embankments = existsSync(embankmentsPath) ? JSON.parse(readFileSync(embankmentsPath, 'utf8')) : null;
 
 const engine = new NullEngine();
 const projection = createProjection(buildings.features);
@@ -52,14 +56,145 @@ const roadsFixture = {
       type: 'Feature', properties: { highway: 'footway' },
       geometry: { type: 'LineString', coordinates: [[lon0 - 0.001, lat0 - 0.001], [lon0 + 0.001, lat0 - 0.001]] },
     },
+    {
+      type: 'Feature', properties: { highway: 'residential', name: 'Тестовый переулок' },
+      geometry: { type: 'LineString', coordinates: [[lon0 - 0.002, lat0 - 0.002], [lon0 + 0.002, lat0 - 0.002]] },
+    },
+    {
+      type: 'Feature', properties: { highway: 'primary', bridge: 'yes', layer: '1' },
+      geometry: { type: 'LineString', coordinates: [[lon0 - 0.002, lat0 + 0.002], [lon0 + 0.002, lat0 + 0.002]] },
+    },
+    {
+      type: 'Feature', properties: { highway: 'footway', bridge: 'yes', layer: '1' },
+      geometry: { type: 'LineString', coordinates: [[lon0 - 0.001, lat0 + 0.003], [lon0 + 0.001, lat0 + 0.003]] },
+    },
+  ],
+};
+const railwaysFixture = {
+  type: 'FeatureCollection',
+  features: [
+    {
+      type: 'Feature', properties: { railway: 'rail' },
+      geometry: { type: 'LineString', coordinates: [[lon0 - 0.003, lat0 - 0.003], [lon0 + 0.003, lat0 - 0.003]] },
+    },
+    {
+      type: 'Feature', properties: { railway: 'rail', bridge: 'yes', layer: '1' },
+      geometry: { type: 'LineString', coordinates: [[lon0 - 0.003, lat0 + 0.004], [lon0 + 0.003, lat0 + 0.004]] },
+    },
+  ],
+};
+const embankmentsFixture = {
+  type: 'FeatureCollection',
+  features: [
+    {
+      type: 'Feature',
+      properties: { role: 'promenade', highway: 'footway', bankSide: 1 },
+      geometry: { type: 'LineString', coordinates: [[lon0 - 0.002, lat0 - 0.004], [lon0 + 0.002, lat0 - 0.004]] },
+    },
+    {
+      type: 'Feature',
+      properties: { role: 'retaining_wall', barrier: 'retaining_wall' },
+      geometry: { type: 'LineString', coordinates: [[lon0 - 0.001, lat0 + 0.005], [lon0 + 0.001, lat0 + 0.005]] },
+    },
+    {
+      type: 'Feature',
+      properties: { role: 'stairs', highway: 'steps', handrail: 'yes' },
+      geometry: { type: 'LineString', coordinates: [[lon0 + 0.0015, lat0 - 0.003], [lon0 + 0.0015, lat0 - 0.004]] },
+    },
   ],
 };
 const scene1 = new Scene(engine);
 const fixtureCity = await new CityBuilder(scene1, {
-  records: [], projection, roads: roadsFixture, water: null,
+  records: [], projection, roads: roadsFixture, railways: railwaysFixture,
+  embankments: embankmentsFixture, water: null,
 }).build();
-assert.equal(fixtureCity.roadNetwork.meshes.length, 2, 'по мешу на класс; footway отфильтрован');
-assert.ok(!scene1.getMeshByName('roads_footway'), 'немагистральные классы не рендерятся');
+assert.equal(fixtureCity.roadNetwork.roadMeshes.length, 2, 'по мешу проезжей части на класс');
+assert.ok(!scene1.getMeshByName('roads_footway'), 'немагистральные классы не идут в roads_*');
+const sidewalkMesh = fixtureCity.roadNetwork.sidewalkMesh;
+const pedestrianMesh = fixtureCity.roadNetwork.pedestrianMesh;
+const localRoadMesh = fixtureCity.roadNetwork.localRoadMesh;
+assert.ok(sidewalkMesh && sidewalkMesh.name === 'sidewalks', 'тротуары созданы в слое дорог');
+assert.ok(pedestrianMesh && pedestrianMesh.name === 'pedestrian_paths', 'пешеходный слой создан в слое дорог');
+assert.ok(localRoadMesh && localRoadMesh.name === 'local_roads', 'переулки/местные проезды созданы');
+assert.equal(localRoadMesh.material.name, 'mat_road_local');
+assert.equal(localRoadMesh.parent, fixtureCity.layers.roads, 'переулки в слое roads');
+const localMinY = Math.min(...Array.from(localRoadMesh.getVerticesData('position')).filter((_, i) => i % 3 === 1));
+assert.ok(Math.abs(localMinY - 0.235) < 0.01, `переулки чуть ниже магистралей (${localMinY.toFixed(3)})`);
+assert.equal(sidewalkMesh.material.name, 'mat_sidewalk');
+assert.equal(pedestrianMesh.material.name, 'mat_pedestrian');
+assert.equal(sidewalkMesh.parent, fixtureCity.layers.roads, 'тротуары в слое roads');
+assert.equal(pedestrianMesh.parent, fixtureCity.layers.roads, 'пешеходные пути в слое roads');
+// Мосты: дека с арочным подъёмом, пешеходный мост, ограждения и опоры.
+for (const nm of ['bridge_roads', 'bridge_pedestrian', 'bridge_rails', 'bridge_supports']) {
+  const bm = scene1.getMeshByName(nm);
+  assert.ok(bm, `мост: меш ${nm} создан`);
+  assert.equal(bm.parent, fixtureCity.layers.roads, `мост ${nm} в слое roads`);
+  assert.ok(bm.getTotalVertices() > 0, `мост ${nm} не пустой`);
+}
+const bridgeDeck = scene1.getMeshByName('bridge_roads');
+const bridgeBB = bridgeDeck.getBoundingInfo().boundingBox;
+assert.ok(bridgeBB.maximumWorld.y > 2.0, `дека моста приподнята аркой (${bridgeBB.maximumWorld.y.toFixed(2)} м)`);
+assert.ok(bridgeBB.minimumWorld.y >= 0.24 && bridgeBB.minimumWorld.y < 0.3, 'концы моста на уровне дороги');
+assert.equal(bridgeDeck.material.name, 'mat_road');
+const bridgePed = scene1.getMeshByName('bridge_pedestrian');
+assert.ok(bridgePed.getBoundingInfo().boundingBox.maximumWorld.y > 1.0, 'пешеходный мост приподнят');
+assert.ok(!fixtureCity.roadNetwork.paths.some((p) => p.points.some((q) => Math.abs(q.z - (lat0 + 0.002) * projection.kz) < 1)),
+  'мосты не попадают в paths (без деревьев под декой)');
+// Железнодорожные пути: балласт + рельсы, включая ж/д мост.
+for (const nm of ['railways_ballast', 'railways_rails']) {
+  const rm = scene1.getMeshByName(nm);
+  assert.ok(rm, `ж/д путь: меш ${nm} создан`);
+  assert.equal(rm.parent, fixtureCity.layers.roads, `${nm} в слое roads`);
+  assert.ok(rm.getTotalVertices() > 0, `${nm} не пустой`);
+}
+assert.equal(scene1.getMeshByName('railways_ballast').material.name, 'mat_rail_ballast');
+assert.equal(scene1.getMeshByName('railways_rails').material.name, 'mat_rail_steel');
+const railBB = scene1.getMeshByName('railways_ballast').getBoundingInfo().boundingBox;
+assert.ok(railBB.maximumWorld.y > 1.0, 'ж/д мост приподнят аркой');
+assert.ok(Math.abs(railBB.minimumWorld.y - 0.265) < 0.02, `балласт на уровне земли (${railBB.minimumWorld.y.toFixed(3)})`);
+// Набережные: подпорная стенка + парапет + перила + лестницы.
+for (const nm of ['embankment_walls', 'embankment_parapets', 'embankment_railings', 'embankment_stairs']) {
+  const em = scene1.getMeshByName(nm);
+  assert.ok(em, `набережная: меш ${nm} создан`);
+  assert.equal(em.parent, fixtureCity.layers.roads, `${nm} в слое roads`);
+  assert.ok(em.getTotalVertices() > 0, `${nm} не пустой`);
+}
+assert.equal(scene1.getMeshByName('embankment_walls').material.name, 'mat_embankment_wall');
+assert.equal(scene1.getMeshByName('embankment_parapets').material.name, 'mat_embankment_parapet');
+assert.equal(scene1.getMeshByName('embankment_railings').material.name, 'mat_embankment_railing');
+assert.equal(scene1.getMeshByName('embankment_stairs').material.name, 'mat_embankment_stairs');
+const embWallBB = scene1.getMeshByName('embankment_walls').getBoundingInfo().boundingBox;
+const embParapetBB = scene1.getMeshByName('embankment_parapets').getBoundingInfo().boundingBox;
+const embRailingBB = scene1.getMeshByName('embankment_railings').getBoundingInfo().boundingBox;
+assert.ok(embWallBB.minimumWorld.y < -1.0, `стенка набережной уходит ниже воды/земли (${embWallBB.minimumWorld.y.toFixed(2)})`);
+assert.ok(embParapetBB.maximumWorld.y - embWallBB.maximumWorld.y > 0.4,
+  `парапет выше стенки набережной (стенка ${embWallBB.maximumWorld.y.toFixed(2)}, парапет ${embParapetBB.maximumWorld.y.toFixed(2)})`);
+assert.ok(embRailingBB.maximumWorld.y - embWallBB.maximumWorld.y > 1.1,
+  `перила поднимаются над стенкой набережной (${embRailingBB.maximumWorld.y.toFixed(2)})`);
+assert.ok(fixtureCity.roadNetwork.embankmentSegments >= 2, 'сегменты набережных построены');
+assert.ok(fixtureCity.roadNetwork.embankmentStairCount >= 1, 'лестница набережной построена');
+
+// Фонари в зоне мостов: стоят на деке (не под водой/мостом), без больших пятен под мостом.
+const bridgeLamps = fixtureCity.streetLights.lamps.filter((l) => l.onBridge);
+const groundLamps = fixtureCity.streetLights.lamps.filter((l) => !l.onBridge);
+assert.ok(bridgeLamps.length > 0, `на мостах есть фонари (${bridgeLamps.length})`);
+assert.ok(Math.max(...bridgeLamps.map((l) => l.y)) > 1.0,
+  `фонари на мосту подняты вместе с декой (${Math.max(...bridgeLamps.map((l) => l.y)).toFixed(2)} м)`);
+assert.ok(bridgeLamps.every((l) => l.y > 0.2), 'ни один фонарь моста не под водой/землёй');
+assert.equal(fixtureCity.streetLights.haloMesh.thinInstanceCount, fixtureCity.streetLights.count,
+  'ореолы у всех фонарей, включая мостовые');
+assert.equal(fixtureCity.streetLights.poolMesh?.thinInstanceCount ?? 0, groundLamps.length,
+  'световые пятна только у наземных фонарей (не под мостами)');
+const sidePos = sidewalkMesh.getVerticesData('position');
+let sideMinY = Infinity, sideMaxY = -Infinity;
+for (let i = 1; i < sidePos.length; i += 3) { sideMinY = Math.min(sideMinY, sidePos[i]); sideMaxY = Math.max(sideMaxY, sidePos[i]); }
+assert.ok(Math.abs(sideMinY - 0.27) < 0.01,
+  `обычные тротуары на 2 см выше дороги (${sideMinY.toFixed(3)})`);
+assert.ok(sideMaxY > 1.0, 'тротуары на мосту повторяют подъём деки');
+const pedPos = pedestrianMesh.getVerticesData('position');
+let pedMinY = Infinity;
+for (let i = 1; i < pedPos.length; i += 3) pedMinY = Math.min(pedMinY, pedPos[i]);
+assert.ok(Math.abs(pedMinY - 0.29) < 0.01, `пешеходные дорожки на 4 см выше дороги (${pedMinY.toFixed(3)})`);
 const tertiaryMesh = scene1.getMeshByName('roads_tertiary');
 const bbT = tertiaryMesh.getBoundingInfo().boundingBox;
 const ribbonWidth = bbT.maximumWorld.x - bbT.minimumWorld.x;
@@ -81,7 +216,9 @@ console.log(`фикстура: ширина tertiary ${ribbonWidth.toFixed(2)} �
 // --- Секция 2: реальные данные (полная сборка города)
 const records = buildBuildingRecords(buildings, projection, curatedNameSet());
 const scene2 = new Scene(engine);
-const city = await new CityBuilder(scene2, { records, projection, roads, water }).build();
+const city = await new CityBuilder(scene2, {
+  records, projection, roads, railways, embankments, water,
+}).build();
 
 // Вода
 assert.ok(city.waterLayer, 'водный слой построен');
@@ -209,7 +346,7 @@ if (roads && roads.features.length > 0) {
     'motorway', 'trunk', 'primary', 'secondary', 'tertiary',
     'motorway_link', 'trunk_link', 'primary_link', 'secondary_link', 'tertiary_link',
   ]);
-  for (const m of city.roadNetwork.meshes) {
+  for (const m of city.roadNetwork.roadMeshes) {
     const cls = m.name.replace('roads_', '');
     assert.ok(allowed.has(cls), `отрендерен только магистральный класс: ${cls}`);
     const bb = m.getBoundingInfo().boundingBox;
@@ -217,9 +354,98 @@ if (roads && roads.features.length > 0) {
               bb.minimumWorld.z >= win.minZ - 1 && bb.maximumWorld.z <= win.maxZ + 1,
     `дороги ${cls} в границах города`);
   }
+  assert.ok(city.roadNetwork.sidewalkMesh, 'тротуары вдоль магистралей построены');
+  const swMesh = city.roadNetwork.sidewalkMesh;
+  const swVerts = swMesh.getTotalVertices();
+  assert.ok(swVerts > 5000, `тротуаров много (${swVerts} вершин)`);
+  const swBB = swMesh.getBoundingInfo().boundingBox;
+  assert.ok(swBB.minimumWorld.x >= win.minX - 1 && swBB.maximumWorld.x <= win.maxX + 1 &&
+            swBB.minimumWorld.z >= win.minZ - 1 && swBB.maximumWorld.z <= win.maxZ + 1,
+  'тротуары в границах города');
+  const pedMesh = city.roadNetwork.pedestrianMesh;
+  assert.ok(pedMesh, 'пешеходный слой OSM построен');
+  const pedVerts = pedMesh.getTotalVertices();
+  assert.ok(pedVerts > 5000, `пешеходных путей/площадей много (${pedVerts} вершин)`);
+  const pedBB = pedMesh.getBoundingInfo().boundingBox;
+  assert.ok(pedBB.minimumWorld.x >= win.minX - 1 && pedBB.maximumWorld.x <= win.maxX + 1 &&
+            pedBB.minimumWorld.z >= win.minZ - 1 && pedBB.maximumWorld.z <= win.maxZ + 1,
+  'пешеходный слой в границах города');
+  const localMesh = city.roadNetwork.localRoadMesh;
+  assert.ok(localMesh, 'переулки/местные проезды построены');
+  const localVerts = localMesh.getTotalVertices();
+  assert.ok(localVerts > 10000, `переулков много (${localVerts} вершин)`);
+  const localBB = localMesh.getBoundingInfo().boundingBox;
+  assert.ok(localBB.minimumWorld.x >= win.minX - 1 && localBB.maximumWorld.x <= win.maxX + 1 &&
+            localBB.minimumWorld.z >= win.minZ - 1 && localBB.maximumWorld.z <= win.maxZ + 1,
+  'переулки в границах города');
+  assert.equal(city.roadNetwork.bridgeMeshes.length, 4, 'мосты: авто-дека, пешеходная дека, ограждения, опоры');
+  const bRoad = city.roadNetwork.bridgeMeshes.find((m) => m.name === 'bridge_roads');
+  const bPed = city.roadNetwork.bridgeMeshes.find((m) => m.name === 'bridge_pedestrian');
+  const bRail = city.roadNetwork.bridgeMeshes.find((m) => m.name === 'bridge_rails');
+  const bSup = city.roadNetwork.bridgeMeshes.find((m) => m.name === 'bridge_supports');
+  assert.ok(bRoad && bPed && bRail && bSup, 'все типы мостовых мешей созданы');
+  assert.ok(bRoad.getTotalVertices() > 1000, `мостовые деки: ${bRoad.getTotalVertices()} вершин`);
+  assert.ok(bPed.getTotalVertices() > 500, `пешеходные мосты: ${bPed.getTotalVertices()} вершин`);
+  assert.ok(bRail.getTotalVertices() > 1000, `ограждения мостов: ${bRail.getTotalVertices()} вершин`);
+  assert.ok(bSup.getTotalVertices() > 100, `опоры мостов: ${bSup.getTotalVertices()} вершин`);
+  assert.ok(bRoad.getBoundingInfo().boundingBox.maximumWorld.y > 2.0, 'деки мостов приподняты над рельефом');
+  const railBallast = city.roadNetwork.railBallastMesh;
+  const railSteel = city.roadNetwork.railSteelMesh;
+  assert.ok(railBallast && railSteel, 'железнодорожные пути построены');
+  assert.ok(railBallast.getTotalVertices() > 5000, `ж/д пути: ${railBallast.getTotalVertices()} вершин балласта`);
+  assert.ok(railSteel.getTotalVertices() > railBallast.getTotalVertices(), 'две рельсовые нити длиннее балласта');
+  assert.ok(city.roadNetwork.railwaySegments > 200, `ж/д сегментов: ${city.roadNetwork.railwaySegments}`);
+  const railBounds = railBallast.getBoundingInfo().boundingBox;
+  assert.ok(railBounds.minimumWorld.x >= win.minX - 1 && railBounds.maximumWorld.x <= win.maxX + 1 &&
+            railBounds.minimumWorld.z >= win.minZ - 1 && railBounds.maximumWorld.z <= win.maxZ + 1,
+  'ж/д пути в границах города');
+  const realBridgeLamps = city.streetLights.lamps.filter((l) => l.onBridge);
+  const realGroundLamps = city.streetLights.lamps.filter((l) => !l.onBridge);
+  assert.ok(realBridgeLamps.length > 0, `на реальных мостах есть фонари (${realBridgeLamps.length})`);
+  assert.ok(Math.max(...realBridgeLamps.map((l) => l.y)) > 1.0, 'фонари на мостах подняты на деки');
+  assert.equal(city.streetLights.haloMesh.thinInstanceCount, city.streetLights.count,
+    'ореолы всех фонарей включают мостовые');
+  assert.equal(city.streetLights.poolMesh?.thinInstanceCount ?? 0, realGroundLamps.length,
+    'пятна на земле только у наземных фонарей');
   assert.ok(city.roadNetwork.paths.length > 500, 'магистралей много');
   assert.ok(city.streetLights && city.streetLights.count > 0, 'фонари вдоль реальных магистралей');
-  console.log(`дороги: ${city.roadNetwork.meshes.length} классов, ${city.roadNetwork.paths.length} сегментов, фонари ${city.streetLights.count}`);
+  console.log(`дороги: ${city.roadNetwork.roadMeshes.length} классов, ${city.roadNetwork.paths.length} сегментов, фонари ${city.streetLights.count}`);
+  console.log(`тротуары: ${swVerts} вершин; пешеходный слой: ${pedVerts} вершин; переулки: ${localVerts} вершин; мосты: ${bRoad.getTotalVertices()} дек + ${bRail.getTotalVertices()} ограждений + ${bSup.getTotalVertices()} опор`);
+  console.log(`ж/д: ${city.roadNetwork.railwaySegments} сегментов, ${railBallast.getTotalVertices()} вершин балласта, ${railSteel.getTotalVertices()} вершин рельсов; фонари на мостах: ${realBridgeLamps.length}`);
+
+  // Набережные вдоль Иртыша: подпорные стенки, парапеты, перила и лестницы.
+  const embWalls = city.roadNetwork.embankmentWallsMesh;
+  const embParapets = city.roadNetwork.embankmentParapetsMesh;
+  const embRailings = city.roadNetwork.embankmentRailingsMesh;
+  const embStairs = city.roadNetwork.embankmentStairsMesh;
+  assert.ok(embankments && embankments.features.length > 0, 'файл набережных загружен');
+  assert.ok(embWalls && embParapets && embRailings && embStairs,
+    'набережные: стенки, парапеты, перила и лестницы построены');
+  for (const m of [embWalls, embParapets, embRailings, embStairs]) {
+    assert.equal(m.parent, city.layers.roads, `${m.name} в слое roads`);
+  }
+  assert.equal(embWalls.material.name, 'mat_embankment_wall');
+  assert.equal(embParapets.material.name, 'mat_embankment_parapet');
+  assert.equal(embRailings.material.name, 'mat_embankment_railing');
+  assert.equal(embStairs.material.name, 'mat_embankment_stairs');
+  assert.ok(embWalls.getTotalVertices() > 1000, `стенки набережных: ${embWalls.getTotalVertices()} вершин`);
+  assert.ok(embParapets.getTotalVertices() > 1000, `парапеты набережных: ${embParapets.getTotalVertices()} вершин`);
+  assert.ok(embRailings.getTotalVertices() > 10000, `перила набережных: ${embRailings.getTotalVertices()} вершин`);
+  assert.ok(embStairs.getTotalVertices() > 1000, `лестницы набережных: ${embStairs.getTotalVertices()} вершин`);
+  assert.ok(city.roadNetwork.embankmentSegments > 30, `сегментов набережных: ${city.roadNetwork.embankmentSegments}`);
+  assert.ok(city.roadNetwork.embankmentStairCount > 10, `лестниц на набережных: ${city.roadNetwork.embankmentStairCount}`);
+  const embWallsBB = embWalls.getBoundingInfo().boundingBox;
+  const embParapetsBB = embParapets.getBoundingInfo().boundingBox;
+  const embRailingsBB = embRailings.getBoundingInfo().boundingBox;
+  assert.ok(embWallsBB.minimumWorld.x >= win.minX - 1 && embWallsBB.maximumWorld.x <= win.maxX + 1 &&
+            embWallsBB.minimumWorld.z >= win.minZ - 1 && embWallsBB.maximumWorld.z <= win.maxZ + 1,
+  'стенки набережных в границах города');
+  assert.ok(embWallsBB.minimumWorld.y < -1.0, 'стенки набережных уходят ниже уровня воды');
+  assert.ok(embParapetsBB.maximumWorld.y - embWallsBB.maximumWorld.y > 0.4,
+    'парапет поднимается над стенкой набережной');
+  assert.ok(embRailingsBB.maximumWorld.y - embWallsBB.maximumWorld.y > 1.1,
+    'перила поднимаются над стенкой и парапетом набережной');
+  console.log(`набережные: ${city.roadNetwork.embankmentSegments} сегментов, ${embWalls.getTotalVertices()} вершин стен, ${embParapets.getTotalVertices()} парапетов, ${embRailings.getTotalVertices()} перил, ${embStairs.getTotalVertices()} лестниц (${city.roadNetwork.embankmentStairCount} маршей)`);
 } else {
   console.log('дороги: файл отсутствует/пуст — слой пустой (проверено в секции 3)');
 }

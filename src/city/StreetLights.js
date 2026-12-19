@@ -96,9 +96,15 @@ export class StreetLights {
 
     const matrices = [];
     const lamps = [];
-    for (const { points, width } of paths) {
+    for (const pathEntry of paths) {
       if (matrices.length / 16 >= cap) break;
-      const offset = width / 2 + 1.5;
+      const { points, width } = pathEntry;
+      let totalLen = 0;
+      for (let i = 0; i < points.length - 1; i++) {
+        totalLen += Math.hypot(points[i + 1].x - points[i].x, points[i + 1].z - points[i].z);
+      }
+      const offset = Number.isFinite(pathEntry.lampOffset) ? pathEntry.lampOffset : width / 2 + 1.5;
+      const hasBridgeHeight = typeof pathEntry.lampBaseAt === 'function';
       let next = spacing / 2;
       let acc = 0;
       for (let i = 0; i < points.length - 1; i++) {
@@ -111,14 +117,27 @@ export class StreetLights {
           const t = (next - acc) / segLen;
           const lx = a.x + dx * t + px;
           const lz = a.z + dz * t + pz;
-          const groundY = terrainData ? terrainData.getElevationAt(lx, lz) : 0;
-          const ly = terrainData ? groundY + 0.15 : 0;
+          const frac = totalLen > 0 ? Math.min(1, next / totalLen) : 0;
+          let groundY = null;
+          let onBridge = false;
+          let ly;
+          if (hasBridgeHeight) {
+            // Фонарь на мосту: основание на уровне деки (с арочным подъёмом), не под водой.
+            ly = pathEntry.lampBaseAt(lx, lz, frac);
+            onBridge = true;
+          } else {
+            groundY = terrainData ? terrainData.getElevationAt(lx, lz) : 0;
+            ly = terrainData ? groundY + 0.15 : 0;
+          }
           const matrix = Matrix.Compose(
             Vector3.One(), Quaternion.Identity(),
             new Vector3(lx, ly, lz)
           );
           matrices.push(...matrix.toArray());
-          lamps.push({ x: lx, z: lz, y: ly, groundY, width });
+          lamps.push({
+            x: lx, z: lz, y: ly, groundY, width, onBridge,
+            surfaceY: onBridge ? ly + 0.10 : null,
+          });
           next += spacing;
         }
         acc += segLen;
@@ -151,16 +170,19 @@ export class StreetLights {
     for (let i = 0; i < this.lamps.length; i++) {
       const lamp = this.lamps[i];
       const width = Number(lamp.width) || 5;
-      const radius = clamp(width * 0.85 + 4.5, 8, 14);
-      const ground = Math.max(Number.isFinite(lamp.groundY) ? lamp.groundY : 0, waterLevel);
-      const poolY = ground + 0.33;
-      const poolMatrix = Matrix.Compose(
-        new Vector3(radius, 1, radius),
-        Quaternion.Identity(),
-        new Vector3(lamp.x, poolY, lamp.z)
-      );
-      const p = poolMatrix.toArray();
-      for (let k = 0; k < 16; k++) poolMatrices.push(p[k]);
+      // На мосту не кладём большое пятно на землю/воду под декой — только ореол лампы.
+      if (!lamp.onBridge) {
+        const radius = clamp(width * 0.85 + 4.5, 8, 14);
+        const ground = Math.max(Number.isFinite(lamp.groundY) ? lamp.groundY : 0, waterLevel);
+        const poolY = ground + 0.33;
+        const poolMatrix = Matrix.Compose(
+          new Vector3(radius, 1, radius),
+          Quaternion.Identity(),
+          new Vector3(lamp.x, poolY, lamp.z)
+        );
+        const p = poolMatrix.toArray();
+        for (let k = 0; k < 16; k++) poolMatrices.push(p[k]);
+      }
 
       const haloScale = 1.05 + ((i * 37) % 100) / 100 * 0.35;
       const haloMatrix = Matrix.Compose(
@@ -173,20 +195,23 @@ export class StreetLights {
     }
 
     // Два совмещённых аддитивных слоя дают ×2 яркость свечения фонарей.
-    const poolA = MeshBuilder.CreateGround('streetlight_glow_pool_a', {
-      width: 2, height: 2, subdivisions: 1,
-    }, scene);
-    const poolB = MeshBuilder.CreateGround('streetlight_glow_pool_b', {
-      width: 2, height: 2, subdivisions: 1,
-    }, scene);
-    const poolMesh = Mesh.MergeMeshes([poolA, poolB], true, true, undefined, false, false);
-    poolMesh.name = 'streetlight_glow_pool';
-    poolMesh.material = poolMat;
-    poolMesh.parent = this.parent;
-    poolMesh.isPickable = false;
-    poolMesh.thinInstanceSetBuffer('matrix', new Float32Array(poolMatrices), 16, false);
-    poolMesh.freezeWorldMatrix();
-    this.poolMesh = poolMesh;
+    let poolMesh = null;
+    if (poolMatrices.length > 0) {
+      const poolA = MeshBuilder.CreateGround('streetlight_glow_pool_a', {
+        width: 2, height: 2, subdivisions: 1,
+      }, scene);
+      const poolB = MeshBuilder.CreateGround('streetlight_glow_pool_b', {
+        width: 2, height: 2, subdivisions: 1,
+      }, scene);
+      poolMesh = Mesh.MergeMeshes([poolA, poolB], true, true, undefined, false, false);
+      poolMesh.name = 'streetlight_glow_pool';
+      poolMesh.material = poolMat;
+      poolMesh.parent = this.parent;
+      poolMesh.isPickable = false;
+      poolMesh.thinInstanceSetBuffer('matrix', new Float32Array(poolMatrices), 16, false);
+      poolMesh.freezeWorldMatrix();
+      this.poolMesh = poolMesh;
+    }
 
     const haloPlanes = [];
     for (let layer = 0; layer < 2; layer++) {
@@ -203,7 +228,7 @@ export class StreetLights {
     haloMesh.thinInstanceSetBuffer('matrix', new Float32Array(haloMatrices), 16, false);
     haloMesh.freezeWorldMatrix();
     this.haloMesh = haloMesh;
-    this.glowMeshes = [poolMesh, haloMesh];
+    this.glowMeshes = [poolMesh, haloMesh].filter(Boolean);
 
     if (glow) {
       glow.registerMaterial(poolMat, 'streetPool', { emissive: [1.0, 0.72, 0.42] });
