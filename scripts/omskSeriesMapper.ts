@@ -14,6 +14,10 @@ export interface NormalizedSeriesResult {
   isFallback: boolean;
 }
 
+/** Высотные дома без точной серии (современные/индивидуальные проекты): 13+ этажей или 39+ м. */
+export const HIGH_RISE_MIN_LEVELS = 13;
+export const HIGH_RISE_MIN_HEIGHT_M = 39;
+
 /**
  * Приводит сырую строку design:ref к единому виду:
  * - верхний регистр
@@ -124,13 +128,35 @@ export function resolveOmskBuildingTexture(tags: BuildingTags): NormalizedSeries
 
   // Фолбэк, если design:ref отсутствует или не совпал со словарём
   const levels = fallbackLevels(tags);
+  const heightM = Number(tags.height);
   const material = String(tags['building:material'] || '').toLowerCase();
   const isBrick = material === 'brick' || material.includes('кирпич');
+  // Высотные дома (13+ этажей или 39+ м) — отдельный современный fallback,
+  // чтобы 13–18-этажные индивидуальные проекты не получали «Брежневку».
+  const isHighRise = levels >= HIGH_RISE_MIN_LEVELS
+    || (Number.isFinite(heightM) && heightM >= HIGH_RISE_MIN_HEIGHT_M);
 
   if (isBrick) {
+    if (isHighRise) {
+      return {
+        canonicalSeries: 'GENERIC_BRICK_HIGHRISE',
+        textureSetId: 'fallback_brick_highrise',
+        era: 'fallback',
+        isFallback: true,
+      };
+    }
     return {
       canonicalSeries: levels <= 5 ? 'GENERIC_BRICK_5' : 'GENERIC_BRICK_9',
       textureSetId: levels <= 5 ? 'fallback_brick_khrush' : 'fallback_brick_brezh',
+      era: 'fallback',
+      isFallback: true,
+    };
+  }
+
+  if (isHighRise) {
+    return {
+      canonicalSeries: 'GENERIC_PANEL_HIGHRISE',
+      textureSetId: 'fallback_panel_highrise',
       era: 'fallback',
       isFallback: true,
     };

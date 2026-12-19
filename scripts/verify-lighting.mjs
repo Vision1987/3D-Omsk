@@ -10,6 +10,7 @@ import {
 import { computeSunPosition } from '../src/environment/solarPosition.js';
 import { LightingManager } from '../src/environment/LightingManager.js';
 import { DayNightCycle } from '../src/environment/DayNightCycle.js';
+import { NightGlow } from '../src/environment/NightGlow.js';
 
 const LAT = 54.98;
 const LON = 73.37;
@@ -244,6 +245,66 @@ assert.equal(dnPerf.shadowGenerator, null, 'DayNightCycle performance без т�
 assert.equal(dnPerf.lighting.pipeline, null, 'DayNightCycle performance без пост-обработки');
 dnPerf.dispose();
 console.log('performance: без CSM/IBL/SkyMaterial/пост-обработки/тумана, солнце и фонари работают');
+
+// --- 6. NightGlow: день/ночь, frozen-материалы, интеграция с LightingManager ---
+const glowScene = new Scene(engine);
+const glowCam = new FreeCamera('glowCam', new Vector3(0, 20, -50), glowScene);
+glowScene.activeCamera = glowCam;
+const glowMat = new StandardMaterial('glowTestMat', glowScene);
+glowMat.emissiveColor = new Color3(1, 1, 1);
+glowMat.alpha = 1;
+const glowMesh = MeshBuilder.CreateBox('glowTestMesh', { size: 2 }, glowScene);
+const nightGlow = new NightGlow(glowScene);
+nightGlow.registerMaterial(glowMat, 'streetPool');
+nightGlow.registerMesh(glowMesh);
+assert.ok(nightGlow.materials.has(glowMat) && nightGlow.meshes.has(glowMesh), 'NightGlow: реестры материалов/мешей');
+assert.equal(glowMesh.isEnabled(), false, 'NightGlow: днём по умолчанию меш скрыт');
+
+glowMat.freeze();
+nightGlow.setNight(1);
+assert.equal(glowMesh.isEnabled(), true, 'NightGlow: ночью меш включён');
+assert.equal(glowMat.isFrozen, false, 'NightGlow: frozen-материал разморожен для обновления');
+assert.ok(glowMat.emissiveColor.r > 0.99 && glowMat.emissiveColor.g > 0.99, 'NightGlow: ночная эмиссия');
+assert.ok(glowMat.alpha > 0.99, 'NightGlow: ночная прозрачность');
+
+nightGlow.setNight(0);
+assert.equal(glowMesh.isEnabled(), false, 'NightGlow: днём меш выключен');
+assert.equal(glowMat.emissiveColor.r, 0, 'NightGlow: днём эмиссия 0');
+assert.equal(glowMat.alpha, 0, 'NightGlow: днём alpha 0');
+
+glowMat.freeze();
+nightGlow.setNight(1);
+nightGlow.setNight(0);
+nightGlow.setNight(1);
+assert.equal(glowMesh.isEnabled(), true, 'NightGlow: повторный цикл день→ночь→день→ночь');
+assert.ok(glowMat.emissiveColor.r > 0.99, 'NightGlow: эмиссия восстановлена после цикла');
+
+const glowCity = {
+  center: Vector3.Zero(),
+  tileMeshes: [],
+  landmarkMeshes: [],
+  nightGlow,
+};
+const glowManager = new LightingManager(glowScene, {
+  city: glowCity, camera: glowCam, quality: 'performance', forceSkyFallback: true,
+});
+glowManager.init();
+glowManager.applyPreset('night');
+assert.equal(glowMesh.isEnabled(), true, 'LightingManager: night включает ночное свечение');
+glowManager.applyPreset('brightSunnyDay');
+assert.equal(glowMesh.isEnabled(), false, 'LightingManager: день выключает ночное свечение');
+assert.equal(glowMat.emissiveColor.r, 0, 'LightingManager: днём эмиссия окна/фонаря 0');
+for (const preset of ['night', 'noon', 'night', 'goldenHour', 'brightSunnyDay']) {
+  glowManager.applyPreset(preset);
+}
+assert.equal(glowMesh.isEnabled(), false, 'LightingManager: цикл пресетов заканчивается днём');
+assert.equal(
+  glowScene.lights.filter((l) => l.getClassName() === 'PointLight' || l.getClassName() === 'SpotLight').length,
+  0,
+  'NightGlow: в сцене нет PointLight/SpotLight'
+);
+glowManager.dispose();
+nightGlow.dispose();
 
 manager.dispose();
 engine.dispose();

@@ -1,20 +1,78 @@
 /**
  * Уличные фонари вдоль магистралей OSM: thin instances столб+лампа.
- * Эмиссией лампы управляет DayNightCycle (материал mat_lamp).
+ * Ночное свечение без PointLight: аддитивные световые пятна на земле/дороге
+ * и ореолы вокруг ламп (Thin Instances + процедурные RawTexture).
+ * Эмиссией лампы управляет LightingManager (материал mat_lamp).
  */
 import {
   MeshBuilder, StandardMaterial, Color3, Vector3,
-  Matrix, Quaternion, Mesh,
+  Matrix, Quaternion, Mesh, RawTexture, Texture, Constants, Material,
 } from '@babylonjs/core';
 
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+function createRadialGlowTexture(scene, name, power = 2.2) {
+  const size = 64;
+  const data = new Uint8Array(size * size * 4);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const dx = ((x + 0.5) / size) * 2 - 1;
+      const dy = ((y + 0.5) / size) * 2 - 1;
+      const r = Math.hypot(dx, dy);
+      const t = Math.max(0, 1 - r);
+      const v = Math.round(Math.pow(t, power) * 255);
+      const i = (y * size + x) * 4;
+      data[i] = v;
+      data[i + 1] = v;
+      data[i + 2] = v;
+      data[i + 3] = 255;
+    }
+  }
+  const tex = RawTexture.CreateRGBATexture(
+    data, size, size, scene, true, false, Texture.TRILINEAR_SAMPLINGMODE
+  );
+  tex.name = name;
+  tex.wrapU = Texture.CLAMP_ADDRESSMODE;
+  tex.wrapV = Texture.CLAMP_ADDRESSMODE;
+  try { tex.gammaSpace = true; } catch { /* ignore */ }
+  return tex;
+}
+
+function createGlowMaterial(scene, name, texture) {
+  const mat = new StandardMaterial(name, scene);
+  // StandardMaterial складывает emissiveColor + emissiveTexture; для аддитивного
+  // градиента текстура должна умножаться: finalDiffuse = emissiveColor * diffuseTexture.
+  mat.diffuseColor = new Color3(1, 1, 1);
+  mat.diffuseTexture = texture;
+  mat.emissiveColor = new Color3(1, 1, 1);
+  mat.specularColor = new Color3(0, 0, 0);
+  mat.ambientColor = new Color3(0, 0, 0);
+  mat.disableLighting = true;
+  mat.alpha = 1;
+  mat.transparencyMode = Material.MATERIAL_ALPHABLEND;
+  mat.alphaMode = Constants.ALPHA_ADD;
+  mat.disableDepthWrite = true;
+  mat.backFaceCulling = false;
+  mat.useLogarithmicDepth = true;
+  return mat;
+}
+
 export class StreetLights {
-  constructor(scene, parentNode) {
+  constructor(scene, parentNode, { nightGlow = null } = {}) {
     this.scene = scene;
     this.parent = parentNode;
+    this.nightGlow = nightGlow;
     this.count = 0;
+    this.lamps = [];
+    this.glowMeshes = [];
+    this.poolMesh = null;
+    this.haloMesh = null;
+    this.poolMaterial = null;
+    this.haloMaterial = null;
   }
 
-  populate(paths, { spacing = 40, cap = 10000, terrainData = null } = {}) {
+  populate(paths, { spacing = 40, cap = 10000, terrainData = null, nightGlow = null } = {}) {
+    const glow = nightGlow || this.nightGlow || null;
     const pole = MeshBuilder.CreateCylinder('light_pole', {
       height: 8, diameterTop: 0.18, diameterBottom: 0.3, tessellation: 6,
     }, this.scene);
@@ -37,6 +95,7 @@ export class StreetLights {
     base.isPickable = false;
 
     const matrices = [];
+    const lamps = [];
     for (const { points, width } of paths) {
       if (matrices.length / 16 >= cap) break;
       const offset = width / 2 + 1.5;
@@ -52,12 +111,14 @@ export class StreetLights {
           const t = (next - acc) / segLen;
           const lx = a.x + dx * t + px;
           const lz = a.z + dz * t + pz;
-          const ly = terrainData ? terrainData.getElevationAt(lx, lz) + 0.15 : 0;
+          const groundY = terrainData ? terrainData.getElevationAt(lx, lz) : 0;
+          const ly = terrainData ? groundY + 0.15 : 0;
           const matrix = Matrix.Compose(
             Vector3.One(), Quaternion.Identity(),
             new Vector3(lx, ly, lz)
           );
           matrices.push(...matrix.toArray());
+          lamps.push({ x: lx, z: lz, y: ly, groundY, width });
           next += spacing;
         }
         acc += segLen;
@@ -65,11 +126,90 @@ export class StreetLights {
     }
 
     this.count = matrices.length / 16;
+    this.lamps = lamps;
     if (this.count === 0) {
       base.dispose();
       return;
     }
     base.thinInstanceSetBuffer('matrix', new Float32Array(matrices), 16, false);
     base.freezeWorldMatrix();
+    this._createGlow(glow, terrainData);
+  }
+
+  _createGlow(glow, terrainData) {
+    const scene = this.scene;
+    const poolTex = createRadialGlowTexture(scene, 'street_pool_tex', 2.2);
+    const haloSphereTex = createRadialGlowTexture(scene, 'street_halo_tex', 2.8);
+    const poolMat = createGlowMaterial(scene, 'mat_street_pool', poolTex);
+    const haloMat = createGlowMaterial(scene, 'mat_street_halo', haloSphereTex);
+    this.poolMaterial = poolMat;
+    this.haloMaterial = haloMat;
+
+    const waterLevel = Number.isFinite(terrainData?.waterLevel) ? terrainData.waterLevel : -Infinity;
+    const poolMatrices = [];
+    const haloMatrices = [];
+    for (let i = 0; i < this.lamps.length; i++) {
+      const lamp = this.lamps[i];
+      const width = Number(lamp.width) || 5;
+      const radius = clamp(width * 0.85 + 4.5, 8, 14);
+      const ground = Math.max(Number.isFinite(lamp.groundY) ? lamp.groundY : 0, waterLevel);
+      const poolY = ground + 0.33;
+      const poolMatrix = Matrix.Compose(
+        new Vector3(radius, 1, radius),
+        Quaternion.Identity(),
+        new Vector3(lamp.x, poolY, lamp.z)
+      );
+      const p = poolMatrix.toArray();
+      for (let k = 0; k < 16; k++) poolMatrices.push(p[k]);
+
+      const haloScale = 1.05 + ((i * 37) % 100) / 100 * 0.35;
+      const haloMatrix = Matrix.Compose(
+        new Vector3(haloScale, haloScale, haloScale),
+        Quaternion.Identity(),
+        new Vector3(lamp.x, lamp.y + 8, lamp.z)
+      );
+      const h = haloMatrix.toArray();
+      for (let k = 0; k < 16; k++) haloMatrices.push(h[k]);
+    }
+
+    // Два совмещённых аддитивных слоя дают ×2 яркость свечения фонарей.
+    const poolA = MeshBuilder.CreateGround('streetlight_glow_pool_a', {
+      width: 2, height: 2, subdivisions: 1,
+    }, scene);
+    const poolB = MeshBuilder.CreateGround('streetlight_glow_pool_b', {
+      width: 2, height: 2, subdivisions: 1,
+    }, scene);
+    const poolMesh = Mesh.MergeMeshes([poolA, poolB], true, true, undefined, false, false);
+    poolMesh.name = 'streetlight_glow_pool';
+    poolMesh.material = poolMat;
+    poolMesh.parent = this.parent;
+    poolMesh.isPickable = false;
+    poolMesh.thinInstanceSetBuffer('matrix', new Float32Array(poolMatrices), 16, false);
+    poolMesh.freezeWorldMatrix();
+    this.poolMesh = poolMesh;
+
+    const haloPlanes = [];
+    for (let layer = 0; layer < 2; layer++) {
+      const planeA = MeshBuilder.CreatePlane(`streetlight_halo_${layer}_a`, { width: 2, height: 2 }, scene);
+      const planeB = MeshBuilder.CreatePlane(`streetlight_halo_${layer}_b`, { width: 2, height: 2 }, scene);
+      planeB.rotation.y = Math.PI / 2;
+      haloPlanes.push(planeA, planeB);
+    }
+    const haloMesh = Mesh.MergeMeshes(haloPlanes, true, true, undefined, false, false);
+    haloMesh.name = 'streetlight_glow_halo';
+    haloMesh.material = haloMat;
+    haloMesh.parent = this.parent;
+    haloMesh.isPickable = false;
+    haloMesh.thinInstanceSetBuffer('matrix', new Float32Array(haloMatrices), 16, false);
+    haloMesh.freezeWorldMatrix();
+    this.haloMesh = haloMesh;
+    this.glowMeshes = [poolMesh, haloMesh];
+
+    if (glow) {
+      glow.registerMaterial(poolMat, 'streetPool', { emissive: [1.0, 0.72, 0.42] });
+      glow.registerMaterial(haloMat, 'streetHalo', { emissive: [1.0, 0.78, 0.5] });
+      glow.registerMesh(poolMesh);
+      glow.registerMesh(haloMesh);
+    }
   }
 }

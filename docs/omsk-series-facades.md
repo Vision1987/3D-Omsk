@@ -40,7 +40,10 @@
 
 1. `design:ref` из OSM, если он распознан словарём `scripts/omskSeriesMapper.ts`;
 2. валидная запись sidecar `record.seriesSidecar` (подключена в `src/data/buildingModel.js` через `applySeriesRecognition`);
-3. fallback по этажности и `building:material` (4 набора: `fallback_panel_khrush`, `fallback_panel_brezh`, `fallback_brick_khrush`, `fallback_brick_brezh`).
+3. fallback по этажности/высоте и `building:material`:
+   - ≤5 этажей — `fallback_panel_khrush` / `fallback_brick_khrush`;
+   - 6–12 этажей — `fallback_panel_brezh` / `fallback_brick_brezh` («Брежневка»);
+   - ≥13 этажей или ≥39 м — `fallback_panel_highrise` / `fallback_brick_highrise` (современные/индивидуальные высотные проекты; базы `late_panel` и `brezh_brick`, без плитки `brezh_panel`). Шаблоны `panel_highrise` / `brick_highrise`: 3×2 окна, лоджии/балконы, лифтовая шахта, плоская кровля с парапетом.
 
 Неподдерживаемая семейная запись sidecar (без `textureSetId`) уходит в fallback-архетип и не ломает сборку.
 
@@ -62,7 +65,7 @@ node scripts/match_mingkh_series.mjs
 
 ## Шаблоны серий и раскладка фасада
 
-- Реестр шаблонов: `src/city/series/seriesTemplates.js` — точные шаблоны для `1-335 / 1-335А`, `111-90 (ОКПС-90 / Омск-90)`, `97 / 111-97`, `1-447С`, `1-464Д` и fallback-архетипы `panel_khrush`, `brick_khrush`, `panel_brezh`, `brick_brezh`. Неподдерживаемые/неизвестные серии получают fallback-архетип по этажности и материалу.
+- Реестр шаблонов: `src/city/series/seriesTemplates.js` — точные шаблоны для `1-335 / 1-335А`, `111-90 (ОКПС-90 / Омск-90)`, `97 / 111-97`, `1-447С`, `1-464Д` и fallback-архетипы `panel_khrush`, `brick_khrush`, `panel_brezh`, `brick_brezh`, `panel_highrise`, `brick_highrise`. Неподдерживаемые/неизвестные серии получают fallback-архетип по этажности и материалу; высотные (≥13 этажей / ≥39 м) — высотный архетип.
 - Анализ футпринта и байки: `src/city/series/facadeLayout.js` — главная ось, длинные фасады/торцы, целое число байков (`bayWidthMeters` шаблона), проверка простоты контура (одна часть, без дыр, 4 угла после упрощения, близкий к прямоугольнику). Сложные контуры (L-образные, дворы, ломаные) получают базовые метрические стены без деталей.
 - Развёртка серийных стен: `U` сбрасывается на углах и идёт целым числом байков на каждое ребро; `V` привязан к земле (`V=0`) и этажам (`V=floors`), фундамент уходит в отрицательные `V`. Сложные контуры сохраняют метрическую развёртку по кольцам.
 - Матчер и sidecar: `scripts/match_mingkh_series.mjs` → `public/data/omsk_series.json` (на текущей выгрузке 326 совпадений из 1 623 домов с серией; 36 конфликтов отброшено, неоднозначных 0; покрытие 11,3% массовых МКД локальной выгрузки OSM). `docs/omsk_mingkh_houses.csv` — источник серий, `docs/omsk_mingkh_series.csv`/`_variants.csv` — сводные таблицы.

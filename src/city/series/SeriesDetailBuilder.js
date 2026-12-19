@@ -19,7 +19,11 @@ import {
   steps,
   canopy,
 } from './detailKit.js';
-import { getDetailMaterial } from './detailMaterials.js';
+import {
+  getDetailMaterial,
+  WINDOW_GLOW_ATLAS_COLS,
+  WINDOW_GLOW_ATLAS_ROWS,
+} from './detailMaterials.js';
 import {
   seriesHash01,
 } from './facadeLayout.js';
@@ -206,6 +210,103 @@ function frameCellUV(cell) {
   return [[u0, v0], [u1, v0], [u1, v1], [u0, v1]];
 }
 
+function glowCellUV(cell) {
+  const u0 = cell.col / WINDOW_GLOW_ATLAS_COLS;
+  const v0 = cell.row / WINDOW_GLOW_ATLAS_ROWS;
+  const u1 = u0 + 1 / WINDOW_GLOW_ATLAS_COLS;
+  const v1 = v0 + 1 / WINDOW_GLOW_ATLAS_ROWS;
+  return [[u0, v0], [u1, v0], [u1, v1], [u0, v1]];
+}
+
+/**
+ * Ячейка палитры для окна квартиры: веса 55/25/12/8 (2700K/4000K/6000K/ТВ)
+ * и один из 4 уровней яркости 0.5–1.4.
+ */
+function apartmentGlowCell(prep, mod) {
+  const id = prep.feature?.id || '';
+  const palette = seriesHash01(id, mod.edgeIndex, mod.bay, mod.floor + 131);
+  let col;
+  if (palette < 0.55) col = 0;
+  else if (palette < 0.80) col = 1;
+  else if (palette < 0.92) col = 2;
+  else col = 3;
+  const bridge = seriesHash01(id, mod.edgeIndex, mod.bay, mod.floor + 241);
+  const row = Math.min(3, Math.floor(bridge * 4));
+  return { col, row };
+}
+
+/** Подъездное окно/фрамуга: колонка 4 (тусклый желтовато-зелёный), 85% включения. */
+function stairGlowCell(prep, mod) {
+  const id = prep.feature?.id || '';
+  const t = seriesHash01(id, mod.edgeIndex, mod.bay, mod.floor + 331);
+  return { col: 4, row: t < 0.5 ? 1 : 2 };
+}
+
+/**
+ * План светящихся окон дома.
+ * Квартиры группируются по 2–3 окна со сдвигом по этажам:
+ * aptSize = 2 + (floor % 2); aptId = floor((bay + floor % 3) / aptSize).
+ * Шанс квартиры = aptHash*0.75 + roomHash*0.25; доля lit по дому случайна
+ * в диапазоне 30–50%. Входные фрамуги считаются отдельно (~85%, тусклый свет).
+ * Возвращает Map ключ модуля -> { col, row } ячейки атласа.
+ */
+export function buildWindowGlowPlan(prep, plan) {
+  const id = prep.feature?.id || '';
+  const cands = [];
+  for (const edgePlan of plan.edges) {
+    for (const mod of edgePlan.modules) {
+      if (mod.type === 'blank') continue;
+      if (mod.openingT1 - mod.openingT0 < 0.1 || mod.y1 - mod.y0 < 0.1) continue;
+      cands.push(mod);
+    }
+  }
+  const result = new Map();
+  if (!cands.length) return result;
+  const modKey = (m) => `${m.edgeIndex}|${m.bay}|${m.floor}`;
+
+  const entrances = cands.filter((m) => m.type === 'entranceDoor');
+  const apartments = cands.filter((m) => m.type !== 'entranceDoor');
+
+  for (const mod of entrances) {
+    const h = seriesHash01(id, mod.edgeIndex, mod.bay, mod.floor + 311);
+    if (h < 0.85) result.set(modKey(mod), stairGlowCell(prep, mod));
+  }
+
+  const total = apartments.length;
+  if (!total) return result;
+  const fraction = 0.30 + seriesHash01(id, 0, 0, 777) * 0.20;
+  const rawTarget = Math.round(total * fraction);
+  const minLit = Math.ceil(total * 0.30);
+  const maxAllowed = Math.min(total, Math.max(minLit, Math.floor(total * 0.50)));
+  const target = Math.max(minLit, Math.min(maxAllowed, rawTarget));
+
+  const scored = apartments
+    .map((mod) => {
+      const aptSize = 2 + (mod.floor % 2);
+      const aptId = Math.floor((mod.bay + (mod.floor % 3)) / aptSize);
+      const aptHash = seriesHash01(id, mod.edgeIndex, aptId + 17, mod.floor + 53);
+      const roomHash = seriesHash01(id, mod.edgeIndex, mod.bay, mod.floor + 91);
+      return { mod, score: aptHash * 0.75 + roomHash * 0.25 };
+    })
+    .sort((a, b) => (a.score - b.score) || modKey(a.mod).localeCompare(modKey(b.mod)));
+
+  for (let i = 0; i < target && i < scored.length; i++) {
+    const mod = scored[i].mod;
+    result.set(modKey(mod), apartmentGlowCell(prep, mod));
+  }
+  return result;
+}
+
+function addWindowGlow(buffer, frame, edge, t0, t1, y0, y1, n, cell) {
+  if (t1 - t0 < 0.08 || y1 - y0 < 0.08) return;
+  const P = (tt, yy) => framePoint(frame, tt, n, yy);
+  buffer.addQuad(
+    'windowGlow',
+    P(t0, y0), P(t1, y0), P(t1, y1), P(t0, y1),
+    edge.nx, 0, edge.nz, glowCellUV(cell)
+  );
+}
+
 function addOpenings(buffer, prep, mode, plan) {
   const template = prep.template || {};
   const wcfg = template.windows || {};
@@ -214,6 +315,8 @@ function addOpenings(buffer, prep, mode, plan) {
   const mt = wcfg.mullionThickness ?? 0.045;
   const glassInset = wcfg.glassInset ?? 0.12;
   const frameN = -Math.min(0.06, glassInset * 0.45);
+  const glowPlan = buildWindowGlowPlan(prep, plan);
+  const glowKey = (mod) => `${mod.edgeIndex}|${mod.bay}|${mod.floor}`;
 
   for (const edgePlan of plan.edges) {
     const edge = edgePlan.edge;
@@ -238,6 +341,14 @@ function addOpenings(buffer, prep, mode, plan) {
           frameN, edge.nx, 0, edge.nz);
         flatQuad(buffer, 'glass', frame, t0 + ft, t1 - ft, transomY + mt / 2, y1 - ft,
           -glassInset, edge.nx, 0, edge.nz);
+        const glowCell = glowPlan.get(glowKey(mod));
+        if (glowCell !== undefined) {
+          addWindowGlow(
+            buffer, frame, edge,
+            t0 + ft, t1 - ft, transomY + mt / 2, y1 - ft,
+            -glassInset + 0.004, glowCell
+          );
+        }
         continue;
       }
 
@@ -259,6 +370,14 @@ function addOpenings(buffer, prep, mode, plan) {
       // Полупрозрачное стекло.
       flatQuad(buffer, 'glass', frame, t0 + 0.01, t1 - 0.01, y0 + 0.01, y1 - 0.01,
         -glassInset, edge.nx, 0, edge.nz);
+      const glowCell = glowPlan.get(glowKey(mod));
+      if (glowCell !== undefined) {
+        addWindowGlow(
+          buffer, frame, edge,
+          t0 + 0.01, t1 - 0.01, y0 + 0.01, y1 - 0.01,
+          -glassInset + 0.004, glowCell
+        );
+      }
     }
   }
 }

@@ -170,9 +170,12 @@ async function bootstrap() {
     // с обычным буфером даёт z-fighting между землёй, водой и дорогами.
     // Небо и фонари меняют цвет при смене дня/ночи — их оставляем размороженными,
     // иначе frozen-материал с UBO не обновляет параметры.
-    const dynamicMaterials = new Set(
-      [dayNight.lighting?.skyMaterial, scene.getMaterialByName('mat_lamp')].filter(Boolean)
-    );
+    const dynamicMaterials = new Set([
+      dayNight.lighting?.skyMaterial,
+      scene.getMaterialByName('mat_lamp'),
+      city.waterLayer?.waterMat,
+      ...(city.nightGlow ? city.nightGlow.materials : []),
+    ].filter(Boolean));
     scene.materials.forEach((m) => {
       m.unfreeze();
       m.useLogarithmicDepth = true;

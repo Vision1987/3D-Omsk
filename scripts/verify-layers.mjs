@@ -5,11 +5,14 @@
  */
 import { readFileSync, existsSync } from 'node:fs';
 import assert from 'node:assert/strict';
-import { NullEngine, Scene } from '@babylonjs/core';
+import { NullEngine, Scene, Texture } from '@babylonjs/core';
 import { createProjection } from '../src/data/projection.js';
 import { buildBuildingRecords } from '../src/data/buildingModel.js';
 import { curatedNameSet } from '../src/data/landmarks.js';
 import { CityBuilder } from '../src/city/CityBuilder.js';
+import {
+  WATER_BASE_Y, WATER_SURFACE_OFFSET, smoothShorelineRing,
+} from '../src/city/WaterLayer.js';
 import { DayNightCycle } from '../src/environment/DayNightCycle.js';
 
 const buildings = JSON.parse(
@@ -83,15 +86,90 @@ const city = await new CityBuilder(scene2, { records, projection, roads, water }
 // Вода
 assert.ok(city.waterLayer, 'водный слой построен');
 assert.equal(city.waterLayer.meshes.length, 1, 'вода слита в один меш');
-const waterBB = city.waterLayer.meshes[0].getBoundingInfo().boundingBox;
-assert.ok(Math.abs(waterBB.maximumWorld.y - 0.3) < 0.01, 'поверхность воды над землёй (y=0.3)');
+const waterMesh = city.waterLayer.meshes[0];
+const waterBB = waterMesh.getBoundingInfo().boundingBox;
+const expectedWaterY = WATER_BASE_Y + WATER_SURFACE_OFFSET;
+assert.equal(WATER_SURFACE_OFFSET, 0, 'уровень воды возвращён на waterLevel (без опускания)');
+assert.ok(Math.abs(waterBB.maximumWorld.y - expectedWaterY) < 0.01,
+  `плоская поверхность воды на waterLevel y=${expectedWaterY} (без extruded-объёма)`);
+assert.ok(Math.abs(waterBB.minimumWorld.y - expectedWaterY) < 0.01,
+  'у воды только верхняя грань (нет боковых/нижних граней)');
+const waterPos = waterMesh.getVerticesData('position');
+const waterNrm = waterMesh.getVerticesData('normal');
+for (let i = 0; i < waterNrm.length; i += 3) {
+  assert.ok(Math.abs(waterNrm[i]) < 1e-6 && waterNrm[i + 1] > 0.99 && Math.abs(waterNrm[i + 2]) < 1e-6,
+    'нормали воды направлены вверх');
+  assert.ok(Math.abs(waterPos[i + 1] - expectedWaterY) < 1e-4, 'все вершины воды на одном уровне');
+}
 assert.equal(city.waterLayer.waterMat.alpha, 1, 'вода непрозрачная — без артефактов смешивания');
 assert.ok(waterBB.maximumWorld.x <= win.maxX + 1 && waterBB.maximumWorld.z <= win.maxZ + 1,
   'вода обрезана по границам города');
+
+// Тёмная вода: без тайловых нормалей, с Fresnel + planar-отражением города (MirrorTexture).
+const waterMat = city.waterLayer.waterMat;
+assert.equal(waterMat.bumpTexture, null, 'нет процедурной тайловой карты волновых нормалей');
+assert.equal(city.waterLayer.bumpTexture, undefined, 'текстура волн не создаётся');
+assert.ok(waterMat.diffuseColor.r < 0.03 && waterMat.diffuseColor.g < 0.06 && waterMat.diffuseColor.b < 0.08,
+  `вода стала темнее (${waterMat.diffuseColor.r}, ${waterMat.diffuseColor.g}, ${waterMat.diffuseColor.b})`);
+assert.ok(waterMat.reflectionTexture, 'у воды есть текстура отражения города');
+assert.equal(waterMat.reflectionTexture.isRenderTarget, true, 'отражение города — MirrorTexture (render target)');
+assert.equal(waterMat.reflectionTexture.name, 'water_city_mirror');
+assert.equal(waterMat.reflectionTexture.refreshRate, 2, 'отражение города обновляется раз в 2 кадра');
+const mirror = waterMat.reflectionTexture;
+assert.ok(mirror.mirrorPlane, 'у MirrorTexture задана плоскость воды');
+assert.ok(mirror.clearColor && Number.isFinite(mirror.clearColor.r), 'фон отражения — цвет горизонта');
+assert.ok(mirror.renderList && mirror.renderList.length > 0, 'в отражение добавлены меши');
+const proxy = city.waterLayer.reflectionProxy;
+assert.ok(proxy && proxy.metadata?.reflectionProxy, 'лёгкий proxy зданий для отражения создан');
+assert.ok(proxy.metadata.buildings > 100, `в proxy отражения зданий: ${proxy.metadata?.buildings}`);
+assert.equal(proxy.parent, city.layers.water, 'proxy в слое воды');
+assert.equal(proxy.layerMask, 0x40000000, 'proxy скрыт от основной камеры (отдельный layerMask)');
+assert.ok(mirror.renderList.includes(proxy), 'proxy входит в renderList отражения');
+assert.ok(city.landmarkMeshes.every((lm) => mirror.renderList.includes(lm)), 'лендмарки входят в отражение');
+assert.ok(waterMat.reflectionFresnelParameters?.isEnabled, 'Fresnel-отражение включено');
+assert.ok(waterMat.specularPower >= 100, 'высокая степень солнечного блика');
+city.waterLayer.advance(1, { r: 0.8, g: 0.9, b: 1.0 });
+const mirrorRDay = mirror.clearColor.r;
+const levelDay = mirror.level;
+city.waterLayer.advance(1, { r: 0.02, g: 0.03, b: 0.05 });
+assert.ok(mirror.clearColor.r < mirrorRDay, 'ночью фон отражения темнеет вместе с горизонтом');
+assert.ok(mirror.level >= levelDay, 'ночью яркость отражённых огней не падает');
+
+// Сглаживание береговой линии (Chaikin): меньше резких изломов.
+const jagged = [{ x: 0, z: 0 }, { x: 10, z: 0 }, { x: 10, z: 10 }, { x: 0, z: 10 }];
+const smoothed = smoothShorelineRing(jagged, 2);
+assert.ok(smoothed.length >= 12, `Chaikin увеличивает детализацию берега (${smoothed.length} точек)`);
+function maxTurnAngle(ring) {
+  let max = 0;
+  for (let i = 0; i < ring.length; i++) {
+    const a = ring[(i + ring.length - 1) % ring.length];
+    const b = ring[i];
+    const c = ring[(i + 1) % ring.length];
+    const ax = b.x - a.x, az = b.z - a.z;
+    const bx = c.x - b.x, bz = c.z - b.z;
+    const la = Math.hypot(ax, az), lb = Math.hypot(bx, bz);
+    if (la < 1e-6 || lb < 1e-6) continue;
+    const ang = Math.acos(Math.max(-1, Math.min(1, (ax * bx + az * bz) / (la * lb))));
+    max = Math.max(max, ang);
+  }
+  return max;
+}
+assert.ok(maxTurnAngle(smoothed) < maxTurnAngle(jagged) * 0.75,
+  'сглаженный берег без прямых 90° изломов');
 const waterExtentX = waterBB.maximumWorld.x - waterBB.minimumWorld.x;
 const waterExtentZ = waterBB.maximumWorld.z - waterBB.minimumWorld.z;
 assert.ok(waterExtentX > 500 && waterExtentZ > 3000, 'Иртыш протяжённый, не заглушка');
-console.log(`вода: ${waterExtentX.toFixed(0)} x ${waterExtentZ.toFixed(0)} м в пределах города`);
+const islandHoles = city.waterLayer.polygons.reduce((s, p) => s + (p.holes?.length || 0), 0);
+assert.ok(islandHoles > 0, `острова (дырки в водных полигонах) сохранены: ${islandHoles}`);
+console.log(`вода: ${waterExtentX.toFixed(0)} x ${waterExtentZ.toFixed(0)} м в пределах города, островов-дырок: ${islandHoles}`);
+
+// Слой vegetation: скрытие/показ всех thin-instance мешей без перезагрузки.
+assert.ok(city.vegetation && city.vegetation.meshes.length === 6, 'слой деревьев: 6 thin-instance мешей');
+assert.ok(city.vegetation.meshes.every((m) => m.isEnabled()), 'деревья видимы в слое vegetation');
+city.layers.vegetation.setEnabled(false);
+assert.ok(city.vegetation.meshes.every((m) => !m.isEnabled()), 'скрытие слоя vegetation скрывает деревья');
+city.layers.vegetation.setEnabled(true);
+assert.ok(city.vegetation.meshes.every((m) => m.isEnabled()), 'показ слоя vegetation возвращает деревья');
 
 // 6.4: деревья не размещаются в водных полигонах
 function pip(x, z, ring) {

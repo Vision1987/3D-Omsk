@@ -76,6 +76,8 @@ export const SERIES_UV_SCALES: Record<string, TextureScaleConfig> = {
   fallback_brick_brezh: { tileWidthMeters: 3.0, tileHeightMeters: 2.8 },
   fallback_panel_khrush: { tileWidthMeters: 3.0, tileHeightMeters: 2.7 },
   fallback_panel_brezh: { tileWidthMeters: 3.4, tileHeightMeters: 2.8 },
+  fallback_brick_highrise: { tileWidthMeters: 3.4, tileHeightMeters: 3.0 },
+  fallback_panel_highrise: { tileWidthMeters: 3.6, tileHeightMeters: 3.0 },
 
   default: { tileWidthMeters: 3.0, tileHeightMeters: 2.8 },
 };
@@ -135,6 +137,10 @@ export const SERIES_TEXTURE_LAYOUT: Record<string, SeriesTextureLayout> = {
   fallback_brick_brezh: { base: 'brezh_brick', label: 'Брежневка, кирпич (fallback)', tint: '#c1a189' },
   fallback_panel_khrush: { base: 'khrush_panel', label: 'Хрущёвка, панель (fallback)', tint: '#d0d2cf' },
   fallback_panel_brezh: { base: 'brezh_panel', label: 'Брежневка, панель (fallback)' },
+  // Высотные дома (13+ этажей / 39+ м) без точной серии: современные/поздние
+  // индивидуальные проекты — без «брежневской» плитки brezh_panel.
+  fallback_panel_highrise: { base: 'late_panel', label: 'Высотный дом, панель (fallback)', tint: '#d7dde2' },
+  fallback_brick_highrise: { base: 'brezh_brick', label: 'Высотный дом, кирпич/монолит (fallback)', tint: '#d6c8b7' },
 };
 
 export class OmskBuildingMaterialPool {

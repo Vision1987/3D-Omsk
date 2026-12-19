@@ -6,7 +6,7 @@
  */
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
-import { NullEngine, Scene, Texture, Vector2, Vector3 } from '@babylonjs/core';
+import { NullEngine, Scene, Texture, Vector2, Vector3, Constants } from '@babylonjs/core';
 import { MaterialCatalog } from '../src/city/MaterialCatalog.js';
 import { OmskBuildingMaterialPool } from '../scripts/OmskBuildingMaterialPool.ts';
 import { registerSeriesMaterials } from '../src/city/seriesMaterials.js';
@@ -29,6 +29,7 @@ import { DetailBuffer, facadeFrame, offsetData } from '../src/city/series/detail
 import { getDetailMaterial, getDetailMaterialKeys } from '../src/city/series/detailMaterials.js';
 import {
   generateDetailsForPrep, buildSeriesDetailBatches, buildSeriesDetailMeshes,
+  buildWindowGlowPlan,
 } from '../src/city/series/SeriesDetailBuilder.js';
 import { prepareSeriesFeature } from '../scripts/LocalBuildingFeature.ts';
 import { buildFacadePlan } from '../src/city/series/facadeModules.js';
@@ -36,6 +37,7 @@ import { isPitchedRoofRecord } from '../src/city/roofShape.js';
 import { CityBuilder } from '../src/city/CityBuilder.js';
 import { Picker } from '../src/interaction/Picker.js';
 import { getSeriesDetailsMode } from '../src/city/series/seriesSettings.js';
+import { NightGlow } from '../src/environment/NightGlow.js';
 
 // --- 1. Sidecar, матчер, приоритет серий ---
 assert.equal(normalizeStreet('улица Орловского'), normalizeStreet('ул. Орловского.'));
@@ -160,12 +162,21 @@ const unsupportedResolved = resolveSeriesForRecord(unsupported);
 assert.equal(unsupportedResolved.isFallback, true, 'неподдерживаемая серия → fallback');
 assert.equal(unsupportedResolved.textureSetId, 'fallback_panel_brezh');
 assert.equal(unsupportedResolved.family, 'прочее / индивидуальный проект / неясный код');
+const unsupportedHigh = record('apartments', { 'building:levels': '17' }, {
+  seriesSidecar: {
+    seriesRaw: 'индивидуальный', family: 'прочее / индивидуальный проект / неясный код',
+    mapperCanonical: '', textureSetId: '',
+  },
+});
+const unsupportedHighResolved = resolveSeriesForRecord(unsupportedHigh);
+assert.equal(unsupportedHighResolved.textureSetId, 'fallback_panel_highrise',
+  'неподдерживаемая серия 17-эт. дома → высотный fallback');
 
 console.log('sidecar/матчер/резолвер: OK');
 
 // --- 2. Шаблоны и байковая раскладка ---
 const keys = allTemplateKeys();
-assert.equal(keys.length, 9, '5 точных шаблонов + 4 fallback-архетипа');
+assert.equal(keys.length, 11, '5 точных шаблонов + 6 fallback-архетипов (включая высотные)');
 for (const key of keys) {
   const t = getTemplateByKey(key);
   assert.ok(t, `шаблон ${key} существует`);
@@ -192,6 +203,8 @@ const fbCases = [
   ['fallback_brick_khrush', 'brick_khrush'],
   ['fallback_panel_brezh', 'panel_brezh'],
   ['fallback_brick_brezh', 'brick_brezh'],
+  ['fallback_panel_highrise', 'panel_highrise'],
+  ['fallback_brick_highrise', 'brick_highrise'],
 ];
 for (const [textureSetId, key] of fbCases) {
   const r = resolveSeriesTemplate({ floors: 5, height: 15, feature: { properties: {} } }, { family: null, textureSetId });
@@ -256,6 +269,26 @@ for (const key of ['windowFrame', 'frameSolid', 'interiorWall', 'interiorFloor',
 const frameMat = getDetailMaterial(scene, 'windowFrame');
 assert.equal(frameMat.transparencyMode, 1, 'рамы используют alpha-test атлас (1)');
 assert.equal(typeof frameMat.albedoTexture, 'object', 'у рам есть генеративный атлас');
+// Материал светящихся окон: unlit-аддитивный, с генеративным 2×2 атласом, не заморожен.
+assert.ok(matKeys.includes('windowGlow'), 'материал windowGlow существует');
+const windowGlowMat = getDetailMaterial(scene, 'windowGlow');
+assert.equal(windowGlowMat.disableLighting, true, 'windowGlow: unlit');
+assert.equal(windowGlowMat.alphaMode, Constants.ALPHA_ADD, 'windowGlow: additive blending');
+assert.equal(windowGlowMat.transparencyMode, 2, 'windowGlow: прозрачный проход ALPHABLEND');
+assert.equal(windowGlowMat.disableDepthWrite, true, 'windowGlow: без записи глубины');
+assert.ok(windowGlowMat.diffuseTexture, 'windowGlow: генеративный атлас оттенков');
+assert.equal(windowGlowMat.emissiveTexture, null, 'windowGlow: атлас не складывается с белым emissive');
+assert.equal(windowGlowMat.isFrozen, false, 'windowGlow: динамический материал не заморожен');
+const glowNg = new NightGlow(scene);
+glowNg.registerMaterial(windowGlowMat, 'windowGlow');
+windowGlowMat.freeze();
+glowNg.setNight(1);
+assert.equal(windowGlowMat.isFrozen, false, 'windowGlow: размораживается для ночного режима');
+assert.ok(windowGlowMat.emissiveColor.r > 0.9 && windowGlowMat.alpha > 0.9, 'windowGlow: светится ночью');
+glowNg.setNight(0);
+assert.equal(windowGlowMat.emissiveColor.r, 0, 'windowGlow: днём эмиссия 0');
+assert.equal(windowGlowMat.alpha, 0, 'windowGlow: днём скрыт');
+glowNg.dispose();
 // Решётка: вертикальные прутья + боковые ограждения, нормали согласованы.
 const { railingLattice } = await import('../src/city/series/detailKit.js');
 const railBuf = new DetailBuffer();
@@ -342,10 +375,54 @@ assert.ok(plan447.counts.balconyDoor >= 1, 'балконные двери в с�
 const full447 = generateDetailsForPrep(prep447, { mode: 'full' });
 const keys447 = full447.classKeys();
 for (const key of ['concreteDark', 'concreteLight', 'metalDark', 'roofEquip', 'glass', 'windowFrame',
-  'interiorWall', 'interiorFloor', 'doorDark']) {
+  'windowGlow', 'interiorWall', 'interiorFloor', 'doorDark']) {
   assert.ok(keys447.includes(key), `1-447С: класс ${key}`);
 }
 assertBufferNormals(full447, '1-447С full');
+// Светящиеся окна: квартирная группировка 2–3 окна, палитра 4+1 источников, 30–50% квартир.
+function glowPlanStats(prep, plan) {
+  const map = buildWindowGlowPlan(prep, plan);
+  let litWindow = 0, litEntrance = 0;
+  const paletteCols = new Set();
+  const brightnessRows = new Set();
+  for (const edgePlan of plan.edges) {
+    for (const mod of edgePlan.modules) {
+      const cell = map.get(`${edgePlan.edge.index}|${mod.bay}|${mod.floor}`);
+      if (!cell) continue;
+      if (mod.type === 'entranceDoor') {
+        litEntrance++;
+        assert.equal(cell.col, 4, 'подъездная фрамуга — колонка тусклого подъездного света');
+      } else {
+        litWindow++;
+        assert.ok(cell.col >= 0 && cell.col <= 3, 'окно квартиры — одна из 4 палитр');
+        paletteCols.add(cell.col);
+        brightnessRows.add(cell.row);
+      }
+      assert.ok(cell.row >= 0 && cell.row <= 3, 'уровень яркости 0..3');
+    }
+  }
+  return { map, litWindow, litEntrance, paletteCols, brightnessRows };
+}
+const glowTris447 = full447.triangleCount('windowGlow');
+assert.ok(glowTris447 > 0 && glowTris447 % 2 === 0, `1-447С: квады windowGlow (${glowTris447} тр.)`);
+const stats447 = glowPlanStats(prep447, plan447);
+const windowOpenings447 = plan447.counts.window + plan447.counts.balconyDoor;
+const litRatio447 = stats447.litWindow / windowOpenings447;
+assert.ok(litRatio447 >= 0.30 - 1e-9 && litRatio447 <= 0.50 + 1e-9,
+  `1-447С: доля светящихся квартирных окон ${(litRatio447 * 100).toFixed(1)}% в пределах 30–50%`);
+assert.equal(glowTris447 / 2, stats447.litWindow + stats447.litEntrance,
+  '1-447С: число квадов = квартирные окна + подъездные фрамуги');
+assert.ok(stats447.paletteCols.size >= 2, '1-447С: используется несколько оттенков палитры');
+assert.ok(stats447.brightnessRows.size >= 2, '1-447С: разброс яркости окон');
+const full447b = generateDetailsForPrep(prep447, { mode: 'full' });
+assert.equal(full447b.triangleCount('windowGlow'), glowTris447, 'windowGlow детерминирован');
+assert.deepEqual(
+  full447b.byClass.get('windowGlow').positions.slice(0, 12),
+  full447.byClass.get('windowGlow').positions.slice(0, 12),
+  'windowGlow геометрия детерминирована'
+);
+assert.deepEqual(Array.from(buildWindowGlowPlan(prep447, plan447).entries()),
+  Array.from(stats447.map.entries()), 'план светящихся окон детерминирован');
 // Потолочная плита не должна иметь грани на topY — иначе z-fighting с кровлей.
 const floorSlabData = full447.byClass.get('interiorFloor');
 let maxSlabY = -Infinity;
@@ -368,6 +445,16 @@ assert.ok(keys111.includes('metalDark'), 'ограждение кровли');
 assert.ok(keys111.includes('roofEquip'), 'вентшахты/лифтовые надстройки');
 assert.ok(keys111.includes('interiorWall') && keys111.includes('interiorFloor'), '111-90: интерьеры');
 assertBufferNormals(full111, '111-90 full');
+const plan111 = buildFacadePlan(prep111);
+const stats111 = glowPlanStats(prep111, plan111);
+const windowOpenings111 = plan111.counts.window + plan111.counts.balconyDoor;
+const glowTris111 = full111.triangleCount('windowGlow');
+const litRatio111 = stats111.litWindow / windowOpenings111;
+assert.ok(glowTris111 > 0 && glowTris111 % 2 === 0, `111-90: квады windowGlow (${glowTris111} тр.)`);
+assert.ok(litRatio111 >= 0.30 - 1e-9 && litRatio111 <= 0.50 + 1e-9,
+  `111-90: доля светящихся квартирных окон ${(litRatio111 * 100).toFixed(1)}% в пределах 30–50%`);
+assert.equal(glowTris111 / 2, stats111.litWindow + stats111.litEntrance,
+  '111-90: число квадов = квартирные окна + подъездные фрамуги');
 assert.ok(full111.triangleCount() > 500 && full111.triangleCount() <= 30000,
   `бюджет деталей 9-эт. (${full111.triangleCount()} тр.)`);
 
@@ -390,6 +477,8 @@ assert.ok(fullL.classKeys().includes('glass') && fullL.classKeys().includes('int
   'сложный контур: стекло и перекрытия');
 assert.ok(fullL.classKeys().includes('interiorWall') && fullL.triangleCount('interiorWall') > 0,
   'сложный контур: перегородки внутри');
+assert.ok(fullL.classKeys().includes('windowGlow') && fullL.triangleCount('windowGlow') > 0,
+  'сложный контур: светящиеся окна');
 assertBufferNormals(fullL, 'complex L');
 // Перегородки L-образного контура не выходят в отсутствующий угол (x>10, z>10).
 const lWalls = fullL.byClass.get('interiorWall');
@@ -446,6 +535,9 @@ assert.ok(!sil447.classKeys().includes('interiorWall') && !sil447.classKeys().in
   'silhouette без интерьеров');
 assert.ok(sil447.classKeys().includes('glass') && sil447.classKeys().includes('windowFrame'),
   'silhouette сохраняет стеклянные окна и рамы');
+assert.ok(sil447.classKeys().includes('windowGlow') && sil447.triangleCount('windowGlow') > 0,
+  'silhouette сохраняет светящиеся окна');
+assert.ok(!off447.classKeys().includes('windowGlow'), 'off: windowGlow отсутствует');
 assert.ok(sil447.classKeys().includes('concreteDark') && sil447.classKeys().includes('metalDark'),
   'silhouette сохраняет цоколь/решётки');
 
@@ -523,7 +615,7 @@ const city3 = await builder3.build();
 
 assert.equal(rec1.roofMaterial, 'roof_tiles_dark', '1-447С получает тёмно-серую черепицу');
 assert.equal(rec2.roofMaterial, 'roof_tiles_dark', '1-335 (по sidecar) получает скатную кровлю');
-for (const key of ['111-90', '97', '1-464d', 'panel_brezh', 'brick_brezh']) {
+for (const key of ['111-90', '97', '1-464d', 'panel_brezh', 'brick_brezh', 'panel_highrise', 'brick_highrise']) {
   const tpl = (await import('../src/city/series/seriesTemplates.js')).getTemplateByKey(key);
   assert.equal(tpl.roof.form, 'flat', `${key} — плоская кровля по шаблону`);
   assert.equal(isPitchedRoofRecord({ recognizedRoofMaterial: 'roof_tiles_red' }, tpl), false);
@@ -553,6 +645,27 @@ for (const m of detailBuckets) {
 let detailTrisTotal = 0;
 for (const m of detailBuckets) detailTrisTotal += m.getTotalIndices() / 3;
 assert.ok(detailTrisTotal > 500 && detailTrisTotal < 60000, `суммарный бюджет деталей (${detailTrisTotal} тр.)`);
+
+// windowGlow-батчи зарегистрированы в NightGlow и подчиняются слою buildings.
+const glowBuckets3 = detailBuckets.filter((m) => m.metadata.detailClass === 'windowGlow');
+assert.ok(glowBuckets3.length > 0, 'в CityBuilder есть батчи windowGlow');
+const glowMat3 = getDetailMaterial(scene3, 'windowGlow');
+assert.ok(city3.nightGlow.materials.has(glowMat3), 'материал windowGlow зарегистрирован в NightGlow');
+for (const m of glowBuckets3) {
+  assert.ok(city3.nightGlow.meshes.has(m), 'windowGlow-батч зарегистрирован в NightGlow');
+  assert.equal(m.isEnabled(), false, 'днём windowGlow-батч скрыт');
+}
+city3.nightGlow.setNight(1);
+assert.ok(glowBuckets3.every((m) => m.isEnabled()), 'ночью windowGlow-батчи включены');
+assert.ok(glowMat3.emissiveColor.r > 0.9 && glowMat3.alpha > 0.9, 'ночью материал windowGlow светится');
+city3.layers.buildings.setEnabled(false);
+assert.ok(glowBuckets3.every((m) => !m.isEnabled()), 'слой зданий скрывает светящиеся окна');
+city3.layers.buildings.setEnabled(true);
+assert.ok(glowBuckets3.every((m) => m.isEnabled()), 'возврат слоя зданий показывает светящиеся окна');
+city3.nightGlow.setNight(0);
+assert.ok(glowBuckets3.every((m) => !m.isEnabled()), 'днём после ночи windowGlow снова скрыт');
+assert.equal(glowMat3.emissiveColor.r, 0, 'днём эмиссия windowGlow 0');
+
 // Скрытие слоя зданий скрывает и детали (общий родитель layers.buildings).
 city3.layers.buildings.setEnabled(false);
 assert.equal(detailBuckets[0].isEnabled(), false, 'слой зданий скрывает детали');
@@ -572,14 +685,25 @@ for (const m of detailBuckets) {
 const affected = city3.tileMeshes.filter((m) => m.metadata.records.includes(rec1));
 assert.ok(affected.some((m) => m.metadata.part === 'seriesDetail'), 'у записи есть детальные бакеты');
 const affectedCount = affected.length;
+const affectedGlow = affected.filter((m) => m.metadata.detailClass === 'windowGlow');
+assert.ok(affectedGlow.length > 0, 'у записи есть windowGlow-батч');
 const standalone = city3.builder.detachRecord(rec1);
 assert.ok(affected.every((m) => m.isDisposed()), 'все затронутые бакеты (включая детали) пересобраны');
 assert.ok(affectedCount >= 6, 'стена + крыша + несколько классов деталей');
 assert.ok(city3.tileMeshes.every((m) => !m.metadata.records.includes(rec1)), 'записи нет ни в одном бакете, включая детали');
+for (const gm of affectedGlow) {
+  assert.equal(city3.nightGlow.meshes.has(gm), false, 'старый windowGlow-батч снят с NightGlow');
+}
+assert.ok([...city3.nightGlow.meshes].every((m) => !m.isDisposed()), 'в NightGlow нет disposed-мешей после пересборки');
 assert.ok(standalone?.metadata?.editable && standalone.metadata.record === rec1);
 assert.ok(standalone.metadata.roofMesh, 'у редактируемого меша есть крыша');
 assert.ok(Array.isArray(standalone.metadata.detailMeshes) && standalone.metadata.detailMeshes.length >= 2,
   'редактируемый меш серийного дома содержит детали');
+const editableGlow = (standalone.metadata.detailMeshes || []).filter((dm) => dm.metadata.detailClass === 'windowGlow');
+assert.ok(editableGlow.length > 0, 'редактируемый дом содержит windowGlow');
+for (const dm of editableGlow) {
+  assert.ok(city3.nightGlow.meshes.has(dm), 'windowGlow редактируемого меша зарегистрирован в NightGlow');
+}
 for (const dm of standalone.metadata.detailMeshes) {
   assert.equal(dm.metadata.record, rec1);
   assert.equal(dm.metadata.editable, true);
@@ -611,6 +735,7 @@ const createdSil = builder3._createSeriesDetailBuckets([rec2], '98|98');
 assert.ok(createdSil.length > 0, 'silhouette — детали создаются');
 assert.ok(createdSil.every((m) => m.metadata.detailClass !== 'roofEquip'), 'silhouette без кровельного оборудования');
 assert.ok(createdSil.some((m) => m.metadata.detailClass === 'glass'), 'silhouette: стекло остаётся');
+assert.ok(createdSil.some((m) => m.metadata.detailClass === 'windowGlow'), 'silhouette: windowGlow остаётся');
 assert.ok(createdSil.every((m) => m.metadata.detailClass !== 'interiorWall'), 'silhouette без интерьеров');
 builder3.seriesDetails = prevMode;
 
@@ -632,6 +757,9 @@ const city4 = await new CityBuilder(scene4, {
 }).build();
 assert.equal(city4.tileMeshes.filter((m) => m.metadata.part === 'seriesDetail').length, 0,
   'off: детальных батчей нет');
+assert.equal(city4.tileMeshes.filter((m) => m.metadata.detailClass === 'windowGlow').length, 0,
+  'off: windowGlow не создаётся');
+assert.equal(city4.nightGlow.meshes.size, 0, 'off: NightGlow пуст');
 const wallOff = city4.tileMeshes.find((m) => m.metadata.part === 'wall' && m.metadata.series);
 assert.ok(wallOff, 'off: серийная стена существует');
 assert.equal(wallOff.getVerticesData('position').length / 3, 16,
@@ -679,8 +807,12 @@ for (const m of detailsFull) {
   for (const r of m.metadata.records) detailRecordIds.add(r.id);
 }
 assert.ok(detailRecordIds.size > 500, `детализировано серийных домов: ${detailRecordIds.size}`);
-assert.ok(fullDetailTris > 500000 && fullDetailTris < 40000000,
+assert.ok(fullDetailTris > 500000 && fullDetailTris < 9000000,
   `суммарный бюджет деталей города: ${Math.round(fullDetailTris)} тр.`);
+const glowBatchesFull = detailsFull.filter((m) => m.metadata.detailClass === 'windowGlow');
+assert.ok(glowBatchesFull.length > 0, 'в полном городе есть батчи windowGlow');
+assert.ok(glowBatchesFull.every((m) => fullCity.nightGlow.meshes.has(m)), 'все windowGlow-батчи города в NightGlow');
+assert.ok(fullCity.nightGlow.materials.has(getDetailMaterial(sceneFull, 'windowGlow')), 'windowGlow в материалах NightGlow');
 const sidecarInCity = regularFull.filter((r) => r.seriesSidecar).length;
 assert.equal(sidecarInCity, sidecarData.stats.matched, 'записи sidecar в городе');
 console.log(`полный город: серийных домов ${regularFull.filter((r) => String(r.facadeMaterial || '').startsWith('series_')).length}, ` +

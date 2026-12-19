@@ -1,7 +1,9 @@
 /**
  * Общие материалы геометрических деталей серийных фасадов (6–8 цветов, без новых текстур).
  */
-import { PBRMaterial, Color3, RawTexture, Texture } from '@babylonjs/core';
+import {
+  PBRMaterial, StandardMaterial, Color3, RawTexture, Texture, Constants, Material,
+} from '@babylonjs/core';
 
 export const DETAIL_MATERIAL_DEFS = {
   concreteLight: { color: '#cdcec8', roughness: 0.86, metallic: 0.0 },
@@ -21,10 +23,92 @@ export const DETAIL_MATERIAL_DEFS = {
     color: '#a9c7dc', roughness: 0.06, metallic: 0.0,
     transparent: true, alpha: 0.36,
   },
+  windowGlow: {
+    color: '#ffd9a0', roughness: 1.0, metallic: 0.0,
+    windowAtlas: true, dynamic: true,
+  },
 };
 
 const CACHE = new WeakMap();
 const ATLAS_CACHE = new WeakMap();
+const WINDOW_GLOW_ATLAS_CACHE = new WeakMap();
+
+export const WINDOW_GLOW_ATLAS_COLS = 8;
+export const WINDOW_GLOW_ATLAS_ROWS = 4;
+export const WINDOW_GLOW_ATLAS_CELLS = WINDOW_GLOW_ATLAS_COLS * WINDOW_GLOW_ATLAS_ROWS;
+
+/** Уровни яркости окна (разброс 0.5–1.4). */
+export const WINDOW_GLOW_BRIGHTNESS = [0.5, 0.85, 1.1, 1.4];
+
+/** Палитра реальных источников: 2700K, 4000K, 6000K, ТВ, подъезд. */
+export const WINDOW_GLOW_PALETTE = [
+  { id: 'warm', color: [255, 173, 89], gain: 1.0 },       // тёплый ламповый / LED 2700K
+  { id: 'neutral', color: [255, 230, 199], gain: 1.0 },   // нейтральный белый 4000K
+  { id: 'cool', color: [204, 230, 255], gain: 1.0 },      // холодный белый 6000K
+  { id: 'tv', color: [115, 166, 255], gain: 0.35 },       // синеватый свет экрана ТВ
+  { id: 'stair', color: [217, 224, 191], gain: 0.40 },    // тусклый подъездный свет
+];
+
+/**
+ * Генеративный атлас светящихся окон (8×4 ячеек 32×32, RGBA):
+ * колонки — палитра источников, строки — уровни яркости; в каждой ячейке
+ * вертикальный градиент (тёмный подоконник/низ, карниз/верх, пик выше центра).
+ */
+function buildWindowGlowAtlasData() {
+  const cell = 32;
+  const cols = WINDOW_GLOW_ATLAS_COLS;
+  const rows = WINDOW_GLOW_ATLAS_ROWS;
+  const width = cols * cell;
+  const height = rows * cell;
+  const data = new Uint8Array(width * height * 4);
+  for (let i = 3; i < data.length; i += 4) data[i] = 255;
+
+  for (let col = 0; col < WINDOW_GLOW_PALETTE.length; col++) {
+    const base = WINDOW_GLOW_PALETTE[col];
+    for (let row = 0; row < rows; row++) {
+      const level = WINDOW_GLOW_BRIGHTNESS[row];
+      for (let y = 0; y < cell; y++) {
+        const height01 = (y + 0.5) / cell; // 0 — низ окна, 1 — верх
+        let grad;
+        if (height01 < 0.30) grad = 0.42 + 0.46 * (height01 / 0.30);
+        else if (height01 > 0.90) grad = 0.65 + 0.23 * ((1 - height01) / 0.10);
+        else grad = 0.88 + 0.12 * Math.sin(Math.PI * ((height01 - 0.30) / 0.60));
+        for (let x = 0; x < cell; x++) {
+          const px = col * cell + x;
+          const py = row * cell + y;
+          const i = (py * width + px) * 4;
+          // лёгкая горизонтальная неоднородность (мебель/шторы), без пёстрой «гирлянды»
+          const u = (x + 0.5) / cell;
+          const side = 0.9 + 0.1 * Math.sin(Math.PI * u);
+          const k = base.gain * level * grad * side;
+          data[i] = Math.min(255, Math.round(base.color[0] * k));
+          data[i + 1] = Math.min(255, Math.round(base.color[1] * k));
+          data[i + 2] = Math.min(255, Math.round(base.color[2] * k));
+        }
+      }
+    }
+  }
+  return { data, width, height };
+}
+
+function getWindowGlowAtlas(scene) {
+  if (WINDOW_GLOW_ATLAS_CACHE.has(scene)) return WINDOW_GLOW_ATLAS_CACHE.get(scene);
+  let tex = null;
+  try {
+    const { data, width, height } = buildWindowGlowAtlasData();
+    tex = RawTexture.CreateRGBATexture(
+      data, width, height, scene, true, false, Texture.TRILINEAR_SAMPLINGMODE
+    );
+    tex.name = 'series_window_glow_atlas';
+    tex.wrapU = Texture.CLAMP_ADDRESSMODE;
+    tex.wrapV = Texture.CLAMP_ADDRESSMODE;
+    try { tex.gammaSpace = true; } catch { /* ignore */ }
+  } catch {
+    tex = null;
+  }
+  WINDOW_GLOW_ATLAS_CACHE.set(scene, tex);
+  return tex;
+}
 
 /**
  * Генеративный alpha-атлас оконных рам/переплётов (2×2 ячейки 128×128):
@@ -119,6 +203,28 @@ export function getDetailMaterial(scene, classKey) {
   const key = classKey in DETAIL_MATERIAL_DEFS ? classKey : 'concreteLight';
   if (sceneCache.has(key)) return sceneCache.get(key);
 
+  if (def.windowAtlas) {
+    const mat = new StandardMaterial(`series_detail_${key}`, scene);
+    // Текстура-атлас умножается на emissiveColor (ночную яркость), иначе
+    // StandardMaterial складывает белый emissiveColor с текстурой в белый квадрат.
+    mat.diffuseColor = new Color3(1, 1, 1);
+    mat.specularColor = new Color3(0, 0, 0);
+    mat.ambientColor = new Color3(0, 0, 0);
+    mat.emissiveColor = new Color3(1, 1, 1);
+    const atlas = getWindowGlowAtlas(scene);
+    if (atlas) mat.diffuseTexture = atlas;
+    mat.disableLighting = true;
+    mat.alpha = 1;
+    mat.transparencyMode = Material.MATERIAL_ALPHABLEND;
+    mat.alphaMode = Constants.ALPHA_ADD;
+    mat.disableDepthWrite = true;
+    mat.backFaceCulling = false;
+    mat.useLogarithmicDepth = true;
+    // dynamic: материал меняет эмиссию в ночном режиме, поэтому не замораживается.
+    sceneCache.set(key, mat);
+    return mat;
+  }
+
   const mat = new PBRMaterial(`series_detail_${key}`, scene);
   mat.albedoColor = Color3.FromHexString(def.color);
   mat.roughness = def.roughness;
@@ -146,7 +252,7 @@ export function getDetailMaterial(scene, classKey) {
   } else {
     mat.alpha = 1;
   }
-  mat.freeze();
+  if (!def.dynamic) mat.freeze();
   sceneCache.set(key, mat);
   return mat;
 }

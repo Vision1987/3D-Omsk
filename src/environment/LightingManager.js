@@ -463,6 +463,7 @@ export class LightingManager {
     }
 
     this._setLamps(night);
+    this._setNightGlow(night);
 
     this.environmentProbe?.cubeTexture?.resetRefreshCounter?.();
     this.environmentProbe?.resetRefreshCounter?.();
@@ -597,6 +598,13 @@ export class LightingManager {
     if (!material) return;
     if (material.isFrozen && typeof material.unfreeze === 'function') {
       material.unfreeze();
+    }
+  }
+
+  /** Ночное свечение фонарей/окон без динамических источников света. */
+  _setNightGlow(k) {
+    if (this.city?.nightGlow && typeof this.city.nightGlow.setNight === 'function') {
+      this.city.nightGlow.setNight(k);
     }
   }
 

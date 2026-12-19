@@ -55,10 +55,10 @@ function pushVertex(target, x, y, z, nx, ny, nz, u, v) {
 function createMeshFromData(name, scene, data, material) {
   const mesh = new Mesh(name, scene);
   const vd = new VertexData();
-  vd.positions = data.positions;
-  vd.normals = data.normals;
-  vd.uvs = data.uvs;
-  vd.indices = data.indices;
+  vd.positions = data.positions instanceof Float32Array ? data.positions : new Float32Array(data.positions);
+  vd.normals = data.normals instanceof Float32Array ? data.normals : new Float32Array(data.normals);
+  vd.uvs = data.uvs instanceof Float32Array ? data.uvs : new Float32Array(data.uvs);
+  vd.indices = data.indices instanceof Uint32Array ? data.indices : new Uint32Array(data.indices);
   vd.applyToMesh(mesh);
   if (material) mesh.material = material;
   return mesh;

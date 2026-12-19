@@ -12,6 +12,7 @@ import { CityBuilder } from '../src/city/CityBuilder.js';
 import { filterRecords } from '../src/ui/SearchFilter.js';
 import { Markers } from '../src/ui/Markers.js';
 import { DayNightCycle } from '../src/environment/DayNightCycle.js';
+import { VEGETATION_DEFAULTS } from '../src/city/Vegetation.js';
 
 const geojson = JSON.parse(
   readFileSync(new URL('../public/data/omsk_buildings.geojson', import.meta.url), 'utf8')
@@ -25,8 +26,10 @@ const records = buildBuildingRecords(geojson, projection, curatedNameSet());
 const builder = new CityBuilder(scene, { records, projection });
 
 let progressCalls = 0;
+const buildStarted = performance.now();
 const city = await builder.build(() => progressCalls++);
-console.log('тайлов-мешей:', city.tileMeshes.length, '| шагов прогресса:', progressCalls);
+const buildMs = performance.now() - buildStarted;
+console.log('тайлов-мешей:', city.tileMeshes.length, '| шагов прогресса:', progressCalls, `| сборка ${Math.round(buildMs)} мс`);
 assert.ok(progressCalls > 10, 'chunked-сборка вызывает прогресс');
 assert.ok(city.tileMeshes.length < 1000, 'draw calls ограничены тайлами и материалами, не зданиями');
 
@@ -103,7 +106,13 @@ for (let i = 0; i < vegPositions.length; i += 12) {
   }
 }
 assert.equal(violations, 0, 'ни одно дерево не внутри футпринта');
-console.log('зелень:', vegPositions.length, 'деревьев, коллизий нет');
+assert.ok(vegPositions.length <= VEGETATION_DEFAULTS.maxTrees, 'бюджет количества деревьев соблюдён');
+assert.ok(vegPositions.length >= 9000, `плотность зелени выросла (${vegPositions.length} деревьев)`);
+const veg = city.vegetation;
+assert.equal(veg.meshes.length, 6, '3 породы × ствол/крона = 6 thin-instance мешей');
+assert.ok(veg.triangleCount <= 1550000, `бюджет треугольников деревьев (${veg.triangleCount})`);
+assert.ok(veg.meshes.every((m) => m.thinInstanceGetWorldMatrices().length > 0), 'все thin-instance меши заполнены');
+console.log(`зелень: ${vegPositions.length} деревьев, треугольников ${veg.triangleCount}, коллизий нет`);
 
 // 3.3: поиск
 const byStreet = filterRecords(records, 'Валиханова', 'all');

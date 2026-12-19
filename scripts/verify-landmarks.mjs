@@ -118,15 +118,74 @@ for (const m of city.landmarkMeshes) {
 }
 console.log('маркеры: над верхом моделей');
 
+// Архитектурная ночная подсветка лендмарков.
+const landmarkNightMeshes = [];
+const washMat = scene.getMaterialByName('mat_landmark_wash');
+const radialMat = scene.getMaterialByName('mat_landmark_glow');
+assert.ok(washMat && radialMat, 'материалы архитектурной подсветки созданы');
+for (const mat of [washMat, radialMat]) {
+  assert.equal(mat.alphaMode, 1, `${mat.name}: additive blending (ALPHA_ADD)`);
+  assert.equal(mat.transparencyMode, 2, `${mat.name}: прозрачный проход`);
+  assert.equal(mat.disableDepthWrite, true, `${mat.name}: без записи глубины`);
+  assert.equal(mat.disableLighting, true, `${mat.name}: unlit`);
+  assert.ok(mat.diffuseTexture, `${mat.name}: процедурная текстура-множитель`);
+  assert.ok(city.nightGlow.materials.has(mat), `${mat.name}: зарегистрирован в NightGlow`);
+}
+for (const key of ['lm_walls', 'lm_gold', 'lm_glass', 'lm_stone', 'lm_wood']) {
+  const mat = scene.getMaterialByName(key);
+  assert.ok(mat && city.nightGlow.materials.has(mat), `${key}: материал в NightGlow`);
+}
+for (const m of city.landmarkMeshes) {
+  const glow = m.metadata.nightGlow;
+  assert.ok(glow?.washMesh && glow?.glowMesh, `${m.metadata.record.name}: wash + ореол/пятно`);
+  assert.equal(glow.washMesh.parent, m, 'wash привязан к модели лендмарка');
+  assert.equal(glow.glowMesh.parent, m, 'свечение привязано к модели лендмарка');
+  assert.equal(glow.washMesh.isPickable, false, 'wash не пикается');
+  assert.equal(glow.glowMesh.isPickable, false, 'свечение не пикается');
+  assert.ok(city.nightGlow.meshes.has(glow.washMesh), 'wash зарегистрирован в NightGlow');
+  assert.ok(city.nightGlow.meshes.has(glow.glowMesh), 'свечение зарегистрировано в NightGlow');
+  landmarkNightMeshes.push(glow.washMesh, glow.glowMesh);
+}
+assert.equal(landmarkNightMeshes.length, 24, '12 лендмарков × (wash + свечение)');
+assert.ok(landmarkNightMeshes.every((m) => !m.isEnabled()), 'днём архитектурная подсветка скрыта');
+
 // 3.1/3.3: слой зданий и день/ночь с лендмарками
 city.layers.buildings.setEnabled(false);
 assert.ok(city.landmarkMeshes.every((m) => !m.isEnabled()), 'лендмарки скрыты со слоем зданий');
 city.layers.buildings.setEnabled(true);
 assert.ok(city.landmarkMeshes.every((m) => m.isEnabled()), 'лендмарки возвращены');
+
 const dayNight = new DayNightCycle(scene, city);
 dayNight.init();
+dayNight.setTimeOfDay(0.1); // ночь
+assert.ok(landmarkNightMeshes.every((m) => m.isEnabled()), 'ночью подсветка лендмарков включена');
+assert.ok(washMat.emissiveColor.r > 0.8 && washMat.alpha > 0.9, 'ночью wash светится');
+assert.ok(radialMat.emissiveColor.r > 0.8 && radialMat.alpha > 0.9, 'ночью пятно/ореол светятся');
+const goldMat = scene.getMaterialByName('lm_gold');
+const glassMat = scene.getMaterialByName('lm_glass');
+const wallsMat = scene.getMaterialByName('lm_walls');
+assert.ok(goldMat.emissiveColor.r > 0.8, 'ночью купола/золото подсвечены');
+assert.ok(glassMat.emissiveColor.r > 0.8, 'ночью стёкла лендмарков светятся');
+assert.ok(wallsMat.emissiveColor.r > 0.15, 'ночью стены лендмарков подсвечены');
+assert.equal(wallsMat.alpha, 1, 'твёрдые материалы лендмарков не становятся прозрачными');
+city.layers.buildings.setEnabled(false);
+assert.ok(landmarkNightMeshes.every((m) => !m.isEnabled()), 'слой зданий скрывает подсветку');
+city.layers.buildings.setEnabled(true);
+assert.ok(landmarkNightMeshes.every((m) => m.isEnabled()), 'возврат слоя показывает подсветку');
+assert.equal(
+  scene.lights.filter((l) => l.getClassName() === 'PointLight' || l.getClassName() === 'SpotLight').length,
+  0,
+  'архитектурная подсветка не создаёт PointLight/SpotLight'
+);
+dayNight.setTimeOfDay(0.65); // день
+assert.ok(landmarkNightMeshes.every((m) => !m.isEnabled()), 'днём подсветка снова скрыта');
+assert.equal(washMat.emissiveColor.r, 0, 'днём эмиссия wash 0');
+assert.equal(goldMat.emissiveColor.r, 0, 'днём эмиссия золота 0');
 dayNight.setTimeOfDay(0.1);
+assert.ok(landmarkNightMeshes.every((m) => m.isEnabled()), 'повторная ночь снова включает подсветку');
 dayNight.setTimeOfDay(0.65);
+assert.ok(landmarkNightMeshes.every((m) => !m.isEnabled()), 'возврат в день снова выключает подсветку');
+console.log(`подсветка лендмарков: ${landmarkNightMeshes.length} мешей (wash + пятно/ореол), день↔ночь OK`);
 console.log('слои и день/ночь: без ошибок');
 
 engine.dispose();

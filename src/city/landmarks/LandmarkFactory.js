@@ -4,6 +4,10 @@
  */
 import { Mesh, Vector3 } from '@babylonjs/core';
 import { createLandmarkMaterials } from './parts.js';
+import {
+  createLandmarkNightState,
+  attachLandmarkNightGlow,
+} from './LandmarkNightGlow.js';
 
 /**
  * Канонический фрейм футпринта: габариты W/D вдоль главной оси
@@ -41,10 +45,12 @@ function footprintFrame(record) {
 }
 
 export class LandmarkFactory {
-  constructor(scene, parentNode) {
+  constructor(scene, parentNode, { nightGlow = null } = {}) {
     this.scene = scene;
     this.parent = parentNode;
+    this.nightGlow = nightGlow;
     this.mats = createLandmarkMaterials(scene);
+    this.nightState = createLandmarkNightState(scene, this.mats, nightGlow);
   }
 
   buildLandmark(record, def) {
@@ -63,6 +69,12 @@ export class LandmarkFactory {
     merged.metadata = { landmark: true, record };
     merged.parent = this.parent;
     merged.receiveShadows = true;
+    const nightGlow = attachLandmarkNightGlow(merged, {
+      W, D, H, state: this.nightState,
+    });
+    if (nightGlow) {
+      merged.metadata.nightGlow = nightGlow;
+    }
     merged.freezeWorldMatrix();
 
     record.height = H;

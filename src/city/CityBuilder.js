@@ -21,6 +21,8 @@ import { buildOmskSeriesBatches, prepareSeriesFeature } from '../../scripts/Loca
 import { buildSeriesDetailBatches } from './series/SeriesDetailBuilder.js';
 import { Terrain } from './Terrain.js';
 import { computeFootprintBaseElevation } from '../data/terrain/TerrainData.js';
+import { NightGlow } from '../environment/NightGlow.js';
+import { compactMeshData, compactSceneGeometry } from './compactGeometry.js';
 
 const TILE_SIZE = 1000;
 
@@ -47,6 +49,7 @@ export class CityBuilder {
     };
     this.allObjects = data.records;
     this.tileMeshes = [];
+    this.nightGlow = new NightGlow(scene);
   }
 
   async build(onProgress) {
@@ -105,7 +108,9 @@ export class CityBuilder {
     }
 
     // Детальные модели лендмарков (после тайлов, синхронно — десятки мс).
-    const landmarkFactory = new LandmarkFactory(this.scene, this.layers.buildings);
+    const landmarkFactory = new LandmarkFactory(this.scene, this.layers.buildings, {
+      nightGlow: this.nightGlow,
+    });
     this.landmarkMeshes = landmarkRecords.map((r) =>
       landmarkFactory.buildLandmark(r, LANDMARK_MODELS[r.id])
     );
@@ -121,20 +126,35 @@ export class CityBuilder {
     }
     if (this.data.water?.features?.length) {
       const waterLayer = new WaterLayer(this.scene, this.layers.water);
-      waterLayer.build(this.data.water, projection, win, this.terrainData);
+      waterLayer.build(this.data.water, projection, win, this.terrainData, {
+        records: this.data.records || records,
+        landmarkMeshes: this.landmarkMeshes,
+      });
       this.waterLayer = waterLayer;
     }
     if (roadNetwork && roadNetwork.paths.length > 0) {
-      const lights = new StreetLights(this.scene, this.layers.streetLights);
-      lights.populate(roadNetwork.paths, { terrainData: this.terrainData });
+      const lights = new StreetLights(this.scene, this.layers.streetLights, {
+        nightGlow: this.nightGlow,
+      });
+      lights.populate(roadNetwork.paths, {
+        terrainData: this.terrainData,
+        nightGlow: this.nightGlow,
+      });
       this.streetLights = lights;
     }
     this.roadNetwork = roadNetwork;
 
     const index = new FootprintIndex(records, this.waterLayer ? this.waterLayer.polygons : []);
     const vegetation = new Vegetation(this.scene, this.layers.vegetation);
-    vegetation.populate(index, projection.bounds, { terrainData: this.terrainData });
+    vegetation.populate(index, projection.bounds, {
+      terrainData: this.terrainData,
+      roadPaths: roadNetwork ? roadNetwork.paths : [],
+      records,
+    });
     this.vegetation = vegetation;
+
+    // Компактизация оставшихся геометрий (лендмарки, дороги, вода, земля и т.п.).
+    compactSceneGeometry(this.scene);
 
     return {
       builder: this,
@@ -152,6 +172,7 @@ export class CityBuilder {
       roadNetwork,
       waterLayer: this.waterLayer || null,
       streetLights: this.streetLights || null,
+      nightGlow: this.nightGlow,
       terrain: this.terrain,
       terrainData: this.terrainData,
       center: new Vector3(
@@ -275,6 +296,10 @@ export class CityBuilder {
       mesh.receiveShadows = true;
       mesh.doNotSyncBoundingInfo = true;
       mesh.freezeWorldMatrix();
+      if (res.detailClass === 'windowGlow') {
+        this.nightGlow?.registerMaterial(mesh.material, 'windowGlow');
+        this.nightGlow?.registerMesh(mesh);
+      }
       this.tileMeshes.push(mesh);
       created.push(mesh);
     }
@@ -306,6 +331,7 @@ export class CityBuilder {
 
     const merged = Mesh.MergeMeshes(meshes, true, true, undefined, false, false);
     if (!merged) return null;
+    compactMeshData(merged);
     merged.name = name;
     merged.material = material;
     merged.parent = this.layers.buildings;
@@ -334,6 +360,7 @@ export class CityBuilder {
       || `${Math.floor((remaining[0] || tileMesh.metadata.records[0]).centroid.x / TILE_SIZE)}|${Math.floor((remaining[0] || tileMesh.metadata.records[0]).centroid.z / TILE_SIZE)}`;
     const idx = this.tileMeshes.indexOf(tileMesh);
     if (idx >= 0) this.tileMeshes.splice(idx, 1);
+    if (detailClass === 'windowGlow') this.nightGlow?.unregisterMesh(tileMesh);
     tileMesh.dispose();
     if (remaining.length === 0) return null;
     if (isSeriesWall) {
@@ -366,6 +393,12 @@ export class CityBuilder {
     for (const bucket of buckets) this.rebuildTileWithout(bucket, [record.id]);
     const mesh = this.factory.createEditableMesh(record);
     mesh.parent = this.layers.buildings;
+    for (const detailMesh of mesh.metadata?.detailMeshes || []) {
+      if (detailMesh.metadata?.detailClass === 'windowGlow') {
+        this.nightGlow?.registerMaterial(detailMesh.material, 'windowGlow');
+        this.nightGlow?.registerMesh(detailMesh);
+      }
+    }
     return mesh;
   }
 

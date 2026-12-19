@@ -50,7 +50,20 @@ assert.equal(fallbackBrick9.textureSetId, 'fallback_brick_brezh');
 
 const fallbackHeight = resolveOmskBuildingTexture({ height: '30', 'building:material': 'кирпич' });
 assert.equal(fallbackHeight.textureSetId, 'fallback_brick_brezh', 'fallback учитывает height и кирпич');
-console.log('маппер: точные серии и fallback OK, словарь:', OMSK_SERIES_DICTIONARY.length);
+
+// Высотные дома (13+ этажей / 39+ м): отдельный fallback без «Брежневки».
+const fallbackPanel12 = resolveOmskBuildingTexture({ 'building:levels': '12' });
+assert.equal(fallbackPanel12.textureSetId, 'fallback_panel_brezh', '12 этажей ещё брежневский fallback');
+const fallbackPanel17 = resolveOmskBuildingTexture({ 'building:levels': '17' });
+assert.equal(fallbackPanel17.textureSetId, 'fallback_panel_highrise');
+assert.equal(fallbackPanel17.canonicalSeries, 'GENERIC_PANEL_HIGHRISE');
+assert.equal(fallbackPanel17.isFallback, true);
+const fallbackBrick15 = resolveOmskBuildingTexture({ 'building:levels': '15', 'building:material': 'brick' });
+assert.equal(fallbackBrick15.textureSetId, 'fallback_brick_highrise');
+assert.equal(fallbackBrick15.canonicalSeries, 'GENERIC_BRICK_HIGHRISE');
+const fallbackHeight40 = resolveOmskBuildingTexture({ height: '40' });
+assert.equal(fallbackHeight40.textureSetId, 'fallback_panel_highrise', 'высотный fallback по height >= 39 м');
+console.log('маппер: точные серии и fallback (включая высотные) OK, словарь:', OMSK_SERIES_DICTIONARY.length);
 
 // --- 2. Пул и каталог ---
 const manifest = JSON.parse(readFileSync(new URL('../public/textures/manifest.json', import.meta.url), 'utf8'));
@@ -85,6 +98,12 @@ for (const id of pool.getTextureSetIds()) {
 const metrics = pool.getMetricsForBuilding({ 'building:levels': 9 }, 'fallback_panel_brezh');
 assert.equal(metrics.floors, 9);
 assert.ok(Math.abs(metrics.height - 9 * 2.8) < 1e-9);
+assert.equal(pool.getLayout('fallback_panel_highrise').base, 'late_panel', 'высотный панельный fallback — база late_panel');
+assert.equal(pool.getLayout('fallback_brick_highrise').base, 'brezh_brick', 'высотный кирпичный fallback — база brezh_brick');
+assert.notEqual(pool.getLayout('fallback_panel_highrise').base, 'brezh_panel', 'высотный fallback не использует плитку брежневки');
+const metrics17 = pool.getMetricsForBuilding({ 'building:levels': 17 }, 'fallback_panel_highrise');
+assert.equal(metrics17.floors, 17);
+assert.ok(Math.abs(metrics17.height - 17 * 3.0) < 1e-9);
 // Брежневка панельная: новая плиточная база 48 мм с физическим тайлом 1 м.
 assert.deepEqual(pool.getUvTileSize('fallback_panel_brezh'), { width: 1, height: 1 });
 assert.deepEqual(pool.getUvTileSize('brezh_panel_464d'), { width: 1, height: 1 });
@@ -143,6 +162,14 @@ const apt9brick = resolveBuildingMaterials(record('apartments', {
 }), catalog);
 assert.equal(apt9brick.facadeMaterial, 'series_fallback_brick_brezh');
 
+const apt17 = resolveBuildingMaterials(record('apartments', { 'building:levels': '17' }), catalog);
+assert.equal(apt17.facadeMaterial, 'series_fallback_panel_highrise',
+  '17-этажный дом без серии → высотный fallback, не брежневка');
+const apt15brick = resolveBuildingMaterials(record('apartments', {
+  'building:levels': '15', 'building:material': 'brick',
+}), catalog);
+assert.equal(apt15brick.facadeMaterial, 'series_fallback_brick_highrise');
+
 const exact = resolveBuildingMaterials(record('apartments', { 'building:levels': '5', 'design:ref': '1-447С-33' }), catalog);
 assert.equal(exact.facadeMaterial, 'series_khrush_brick_447s');
 
@@ -182,7 +209,17 @@ for (let i = 1; i < plainData.normals.length; i += 3) {
 let maxPlainV = -Infinity;
 for (let i = 1; i < plainData.uvs.length; i += 2) maxPlainV = Math.max(maxPlainV, plainData.uvs[i]);
 assert.ok(Math.abs(maxPlainV - 5) < 1e-4, `V стен = 5 этажей (${maxPlainV})`);
-console.log('LocalBuildingFeature: стены с проёмами и байковым UV OK');
+// Обход каждого треугольника согласован с заданной наружной нормалью (включая цоколь).
+for (let t = 0; t < plainData.indices.length; t += 3) {
+  const ia = plainData.indices[t] * 3, ib = plainData.indices[t + 1] * 3, ic = plainData.indices[t + 2] * 3;
+  const P = plainData.positions;
+  const ux = P[ib] - P[ia], uy = P[ib + 1] - P[ia + 1], uz = P[ib + 2] - P[ia + 2];
+  const vx = P[ic] - P[ia], vy = P[ic + 1] - P[ia + 1], vz = P[ic + 2] - P[ia + 2];
+  const gx = uy * vz - uz * vy, gy = uz * vx - ux * vz, gz = ux * vy - uy * vx;
+  const dot = gx * plainData.normals[ia] + gy * plainData.normals[ia + 1] + gz * plainData.normals[ia + 2];
+  assert.ok(dot > 0, `треугольник ${t / 3}: обход наружу согласован с нормалью (${dot})`);
+}
+console.log('LocalBuildingFeature: стены с проёмами, обход наружу и байковый UV OK');
 
 // Брежневка панельная: UV стен в метрах — 1 повтор плиточной текстуры на 1 м.
 const brezhFeature = {
@@ -219,6 +256,15 @@ const sNrm = sres.mesh.getVerticesData('normal');
 const sUv = sres.mesh.getVerticesData('uv');
 // 4 ребра * 4 вершины = 16 вершин; 1-447С шаблон: bayWidth=3 -> рёбра 20м (7 байков) и 10м (3 байка).
 assert.equal(sPos.length / 3, 16, 'по 4 вершины на ребро простого прямоугольника');
+const sIdx = sres.mesh.getIndices();
+for (let t = 0; t < sIdx.length; t += 3) {
+  const ia = sIdx[t] * 3, ib = sIdx[t + 1] * 3, ic = sIdx[t + 2] * 3;
+  const ux = sPos[ib] - sPos[ia], uy = sPos[ib + 1] - sPos[ia + 1], uz = sPos[ib + 2] - sPos[ia + 2];
+  const vx = sPos[ic] - sPos[ia], vy = sPos[ic + 1] - sPos[ia + 1], vz = sPos[ic + 2] - sPos[ia + 2];
+  const gx = uy * vz - uz * vy, gy = uz * vx - ux * vz, gz = ux * vy - uy * vx;
+  const dot = gx * sNrm[ia] + gy * sNrm[ia + 1] + gz * sNrm[ia + 2];
+  assert.ok(dot > 0, 'legacy-стена: обход наружу согласован с нормалью');
+}
 const expectedBays = [7, 3, 7, 3];
 let minY = Infinity, maxY = -Infinity, maxV = -Infinity, minV = Infinity;
 for (let i = 0; i < 16; i++) {

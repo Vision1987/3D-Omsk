@@ -303,6 +303,55 @@ export const ARCHETYPE_TEMPLATES = {
       liftRooms: false,
     },
   }),
+  panel_highrise: makeTemplate({
+    key: 'panel_highrise',
+    exact: false,
+    label: 'Высотный дом, панель (архетип)',
+    archetype: 'panel',
+    bayWidthMeters: 3.6,
+    floorHeightMeters: 3.0,
+    plinth: { height: 1.0, protrude: 0.05, material: 'concreteDark' },
+    balconies: {
+      kind: 'loggia', spacingBays: 4, startBay: 1, skipEndBays: 1,
+      widthRatio: 0.78, depth: 0.65, slabThickness: 0.16,
+      railHeight: 1.1, railStyle: 'frame',
+      accentMaterials: ACCENTS_LIGHT,
+    },
+    entrances: { sides: 'one', spacingBays: 4, startBay: 1, skipEndBays: 1, steps: 3 },
+    windows: { widthRatio: 0.68, heightRatio: 0.55, sillRatio: 0.24, cols: 3, rows: 2 },
+    interiors: { corridorWidth: 1.9, sectionBays: 2, liftShaft: true },
+    roof: {
+      form: 'flat',
+      parapet: true, parapetHeight: 0.95, railing: true,
+      vents: true, ventsCount: 4, chimneys: false, chimneysCount: 0,
+      liftRooms: true, liftRoomsCount: 2,
+    },
+  }),
+  brick_highrise: makeTemplate({
+    key: 'brick_highrise',
+    exact: false,
+    label: 'Высотный дом, кирпич/монолит (архетип)',
+    archetype: 'brick',
+    bayWidthMeters: 3.4,
+    floorHeightMeters: 3.0,
+    plinth: { height: 1.0, protrude: 0.05, material: 'concreteDark' },
+    balconies: {
+      kind: 'balcony', spacingBays: 3, startBay: 1, skipEndBays: 1,
+      widthRatio: 0.68, depth: 1.0, slabThickness: 0.16,
+      railHeight: 1.05, railStyle: 'frame',
+      accentMaterials: ACCENTS_COLOR,
+      frontBars: 4, sideBars: 2, railThickness: 0.05,
+    },
+    entrances: { sides: 'one', spacingBays: 4, startBay: 1, skipEndBays: 1, steps: 3 },
+    windows: { widthRatio: 0.6, heightRatio: 0.54, sillRatio: 0.25, cols: 3, rows: 2 },
+    interiors: { corridorWidth: 1.9, sectionBays: 2, liftShaft: true },
+    roof: {
+      form: 'flat',
+      parapet: true, parapetHeight: 0.95, railing: true,
+      vents: true, ventsCount: 4, chimneys: false, chimneysCount: 0,
+      liftRooms: true, liftRoomsCount: 2,
+    },
+  }),
 };
 
 const FAMILY_RULES = [
@@ -329,6 +378,10 @@ function archetypeFromSeries(record, series) {
   const material = String(record?.feature?.properties?.['building:material'] || '').toLowerCase();
   const isBrick = family.includes('кирпич') || ts.includes('brick') || ts.includes('block')
     || material === 'brick' || material.includes('кирпич');
+  const isHighRise = floors >= 13;
+  if (isHighRise) {
+    return isBrick ? ARCHETYPE_TEMPLATES.brick_highrise : ARCHETYPE_TEMPLATES.panel_highrise;
+  }
   const isBrezh = floors >= 7 || ts.startsWith('late_') || ts.startsWith('brezh_') || ts.includes('brezh');
   if (isBrick) return isBrezh ? ARCHETYPE_TEMPLATES.brick_brezh : ARCHETYPE_TEMPLATES.brick_khrush;
   return isBrezh ? ARCHETYPE_TEMPLATES.panel_brezh : ARCHETYPE_TEMPLATES.panel_khrush;
@@ -350,6 +403,8 @@ export function resolveSeriesTemplate(record, series) {
     fallback_brick_khrush: ARCHETYPE_TEMPLATES.brick_khrush,
     fallback_panel_brezh: ARCHETYPE_TEMPLATES.panel_brezh,
     fallback_brick_brezh: ARCHETYPE_TEMPLATES.brick_brezh,
+    fallback_panel_highrise: ARCHETYPE_TEMPLATES.panel_highrise,
+    fallback_brick_highrise: ARCHETYPE_TEMPLATES.brick_highrise,
   };
   if (fallbackBySet[ts]) return { template: fallbackBySet[ts], exact: false };
   return { template: archetypeFromSeries(record, series), exact: false };

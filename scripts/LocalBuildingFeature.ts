@@ -9,12 +9,14 @@ import {
   VertexData,
   Vector2,
 } from '@babylonjs/core';
+import earcut from 'earcut';
 import { resolveOmskBuildingTexture } from './omskSeriesMapper.ts';
 import type { BuildingTags } from './omskSeriesMapper.ts';
 import type { OmskBuildingMaterialPool } from './OmskBuildingMaterialPool.ts';
 import { analyzeFacadeLayout } from '../src/city/series/facadeLayout.js';
 import { resolveSeriesTemplate } from '../src/city/series/seriesTemplates.js';
 import { buildFacadePlan } from '../src/city/series/facadeModules.js';
+import { compactMeshData } from '../src/city/compactGeometry.js';
 
 export interface LocalBuildingFeature {
   id: string;
@@ -200,7 +202,7 @@ function buildLegacyWallData(prep: PreparedSeriesFeature) {
     pushVertex(data, bx, bottomY, bz, nx, 0, nz, u1, vBottom);
     pushVertex(data, bx, topY, bz, nx, 0, nz, u1, vTop);
     pushVertex(data, ax, topY, az, nx, 0, nz, u0, vTop);
-    data.indices.push(base + 3, base + 0, base + 2, base + 0, base + 1, base + 2);
+    data.indices.push(base + 0, base + 3, base + 2, base + 0, base + 2, base + 1);
   };
 
   if (layout.eligible && layout.edges.length > 0) {
@@ -263,7 +265,7 @@ export function buildFeatureWallData(prep: PreparedSeriesFeature) {
     pushVertex(data, bx, y0, bz, edge.nx, 0, edge.nz, u1, v0);
     pushVertex(data, bx, y1, bz, edge.nx, 0, edge.nz, u1, v1);
     pushVertex(data, ax, y1, az, edge.nx, 0, edge.nz, u0, v1);
-    data.indices.push(base + 3, base + 0, base + 2, base + 0, base + 1, base + 2);
+    data.indices.push(base + 0, base + 3, base + 2, base + 0, base + 2, base + 1);
   };
 
   for (const edgePlan of plan.edges) {
@@ -275,16 +277,41 @@ export function buildFeatureWallData(prep: PreparedSeriesFeature) {
     }
     const uScale = edgePlan.bayWidth;
     if (foundation > 0) addWallQuad(edge, 0, edge.length, bottomY, baseElevation, uScale);
+
+    // Фасад — один прямоугольник с дырками-проёмами, триангуляция earcut:
+    // вершины только в углах проёмов, а не 4 квада на каждый проём (меньше память).
+    const flat: number[] = [0, baseElevation, edge.length, baseElevation, edge.length, topY, 0, topY];
+    const holeIndices: number[] = [];
     for (const mod of edgePlan.modules) {
-      const { tL, tR, floorY, floorTop, type, openingT0, openingT1, y0, y1 } = mod;
-      if (type === 'blank' || openingT1 - openingT0 < 0.05 || y1 - y0 < 0.1) {
-        addWallQuad(edge, tL, tR, floorY, floorTop, uScale);
-        continue;
-      }
-      if (y0 - floorY > 1e-4) addWallQuad(edge, tL, tR, floorY, y0, uScale);
-      if (floorTop - y1 > 1e-4) addWallQuad(edge, tL, tR, y1, floorTop, uScale);
-      if (openingT0 - tL > 1e-4) addWallQuad(edge, tL, openingT0, y0, y1, uScale);
-      if (tR - openingT1 > 1e-4) addWallQuad(edge, openingT1, tR, y0, y1, uScale);
+      const { type, openingT0, openingT1, y0, y1 } = mod;
+      if (type === 'blank' || openingT1 - openingT0 < 0.05 || y1 - y0 < 0.1) continue;
+      holeIndices.push(flat.length / 2);
+      flat.push(openingT0, y0, openingT0, y1, openingT1, y1, openingT1, y0);
+    }
+    const tris = earcut(flat, holeIndices, 2);
+    const base = data.positions.length / 3;
+    const scale = Math.max(uScale, 0.2);
+    for (let i = 0; i < flat.length; i += 2) {
+      const tt = flat[i], yy = flat[i + 1];
+      const ax = edge.a.x + edge.ux * tt;
+      const az = edge.a.z + edge.uz * tt;
+      const u = uvTileSize ? tt / uvTileSize.width : tt / scale;
+      const v = uvTileSize
+        ? (yy - baseElevation) / uvTileSize.height
+        : (yy - baseElevation) / floorHeight;
+      pushVertex(data, ax, yy, az, edge.nx, 0, edge.nz, u, v);
+    }
+    for (let i = 0; i < tris.length; i += 3) {
+      const ia = base + tris[i], ib = base + tris[i + 1], ic = base + tris[i + 2];
+      const ax = data.positions[ia * 3], ay = data.positions[ia * 3 + 1], az = data.positions[ia * 3 + 2];
+      const bx = data.positions[ib * 3], by = data.positions[ib * 3 + 1], bz = data.positions[ib * 3 + 2];
+      const cx = data.positions[ic * 3], cy = data.positions[ic * 3 + 1], cz = data.positions[ic * 3 + 2];
+      const ux = bx - ax, uy = by - ay, uz = bz - az;
+      const vx = cx - ax, vy = cy - ay, vz = cz - az;
+      const nx = uy * vz - uz * vy;
+      const nz = ux * vy - uy * vx;
+      if (nx * edge.nx + nz * edge.nz < 0) data.indices.push(ia, ic, ib);
+      else data.indices.push(ia, ib, ic);
     }
   }
   return data;
@@ -293,10 +320,12 @@ export function buildFeatureWallData(prep: PreparedSeriesFeature) {
 function createMeshFromData(name: string, scene: Scene, data: any, material: any): Mesh {
   const mesh = new Mesh(name, scene);
   const vd = new VertexData();
-  vd.positions = data.positions;
-  vd.normals = data.normals;
-  vd.uvs = data.uvs;
-  vd.indices = data.indices;
+  // Типизированные буферы: Babylon хранит исходный data-массив в Buffer._data,
+  // поэтому обычные number[] держат в 2 раза больше памяти, чем Float32Array.
+  vd.positions = data.positions instanceof Float32Array ? data.positions : new Float32Array(data.positions);
+  vd.normals = data.normals instanceof Float32Array ? data.normals : new Float32Array(data.normals);
+  vd.uvs = data.uvs instanceof Float32Array ? data.uvs : new Float32Array(data.uvs);
+  vd.indices = data.indices instanceof Uint32Array ? data.indices : new Uint32Array(data.indices);
   vd.applyToMesh(mesh);
   mesh.material = material;
   return mesh;
@@ -352,6 +381,7 @@ export function buildOmskSeriesBatches(
       ? meshes[0]
       : Mesh.MergeMeshes(meshes, true, true, undefined, false, false);
     if (!merged) continue;
+    compactMeshData(merged);
     merged.name = `omsk_series_${group.groupKey || 'all'}_${group.textureSetId}`;
     merged.material = pool.getOrCreateMaterial(group.textureSetId);
     results.push({
