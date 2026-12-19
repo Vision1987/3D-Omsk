@@ -86,7 +86,7 @@ const buildingFeatures = geojson.features.filter(
   (f) => f.geometry?.type === 'Polygon' || f.geometry?.type === 'MultiPolygon'
 );
 assert.equal(records.length, buildingFeatures.length, 'число записей не изменилось');
-assert.equal(records.length, 25537, '25 537 зданий');
+assert.equal(records.length, 25540, '25 540 зданий');
 for (let i = 0; i < records.length; i += 89) {
   const r = records[i];
   assert.ok(r.feature, `запись ${r.id} хранит исходную фичу`);

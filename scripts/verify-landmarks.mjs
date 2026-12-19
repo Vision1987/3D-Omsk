@@ -17,16 +17,16 @@ const geojson = JSON.parse(
   readFileSync(new URL('../public/data/omsk_buildings.geojson', import.meta.url), 'utf8')
 );
 
-// 2.1: все 12 курируемых покрыты определениями моделей
+// 2.1: все курируемые лендмарки покрыты определениями моделей
 const curated = curatedNameSet();
 const curatedFeatures = geojson.features.filter(
   (f) => f.properties.name && curated.has(f.properties.name.toLowerCase())
 );
-assert.equal(curatedFeatures.length, 12, 'в данных 12 курируемых лендмарков');
+assert.equal(curatedFeatures.length, 20, 'в данных 20 курируемых лендмарков');
 for (const f of curatedFeatures) {
   assert.ok(LANDMARK_MODELS[String(f.properties['@id'])], `модель для ${f.properties.name}`);
 }
-console.log('покрытие: 12/12 курируемых лендмарков имеют определения моделей');
+console.log(`покрытие: ${curatedFeatures.length}/${curatedFeatures.length} курируемых лендмарков имеют определения моделей`);
 
 const projection = createProjection(geojson.features);
 const records = buildBuildingRecords(geojson, projection, curated);
@@ -34,8 +34,8 @@ const engine = new NullEngine();
 const scene = new Scene(engine);
 const city = await new CityBuilder(scene, { records, projection }).build();
 
-// 2.2: 12 мешей, детализация
-assert.equal(city.landmarkMeshes.length, 12);
+// 2.2: меши лендмарков, детализация
+assert.equal(city.landmarkMeshes.length, 20);
 for (const m of city.landmarkMeshes) {
   const tris = m.getTotalIndices() / 3;
   assert.ok(tris >= 2000, `${m.name}: ${tris} треугольников (нужно >= 2000)`);
@@ -55,7 +55,7 @@ assert.equal(inRoofTiles, inWallTiles, 'крыши в тайлах = стены 
 for (const m of city.tileMeshes) {
   assert.ok(m.metadata.records.every((r) => !landmarkIds.has(r.id)), 'лендмарки не экструдированы в тайлы');
 }
-console.log('баланс: стены в тайлах', inWallTiles, '+ крыши', inRoofTiles, '+ лендмарки 12 =', records.length);
+console.log('баланс: стены в тайлах', inWallTiles, '+ крыши', inRoofTiles, `+ лендмарки ${city.landmarkMeshes.length} =`, records.length);
 
 // 2.2: размещение — центр футпринта, база на земле, высота
 function footprintCenter(rec) {
@@ -103,7 +103,7 @@ for (const m of city.landmarkMeshes) {
     : CityBuilder.resolveFace(pick.pickedMesh, pick.faceId);
   assert.equal(resolved.id, rec.id, `${rec.name}: picking разрешает запись`);
 }
-console.log('picking: 12/12 лучей разрешили свои лендмарки');
+console.log(`picking: ${city.landmarkMeshes.length}/${city.landmarkMeshes.length} лучей разрешили свои лендмарки`);
 
 // Маркеры над верхом моделей
 const poi = derivePoi(records);
@@ -146,7 +146,7 @@ for (const m of city.landmarkMeshes) {
   assert.ok(city.nightGlow.meshes.has(glow.glowMesh), 'свечение зарегистрировано в NightGlow');
   landmarkNightMeshes.push(glow.washMesh, glow.glowMesh);
 }
-assert.equal(landmarkNightMeshes.length, 24, '12 лендмарков × (wash + свечение)');
+assert.equal(landmarkNightMeshes.length, city.landmarkMeshes.length * 2, 'лендмарки × (wash + свечение)');
 assert.ok(landmarkNightMeshes.every((m) => !m.isEnabled()), 'днём архитектурная подсветка скрыта');
 
 // 3.1/3.3: слой зданий и день/ночь с лендмарками
