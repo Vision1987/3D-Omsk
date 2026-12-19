@@ -133,6 +133,40 @@ function osmProperties(record) {
   return record?.feature?.properties || record?.properties || {};
 }
 
+function parseBuildYear(record, props) {
+  const candidates = [
+    props.start_date, props['building:year_built'], props['building:year'],
+    props.year, props.construction_date, props.built,
+    record?.start_date, record?.year, record?.seriesSidecar?.year,
+  ];
+  for (const raw of candidates) {
+    if (raw === null || raw === undefined || raw === '') continue;
+    const m = String(raw).match(/(?:18|19|20)\d{2}/);
+    if (m) {
+      const year = Number(m[0]);
+      if (Number.isFinite(year)) return year;
+    }
+  }
+  return null;
+}
+
+/**
+ * Красный кирпич для типовых советских школ (3 этажа) и детских садов
+ * (2 этажа), построенных до 1991 года. Если год в OSM не указан, считаем
+ * здание типовым советским по этажности/типу (явный год >= 1991 исключает).
+ */
+export function isPre1991SocialBrick(record, props = null) {
+  if (!record) return false;
+  const type = String(record.type || '').trim().toLowerCase();
+  const floors = Math.round(Number(record.floors) || 0);
+  const matches = (type === 'school' && floors === 3)
+    || (type === 'kindergarten' && floors === 2);
+  if (!matches) return false;
+  const p = props || osmProperties(record);
+  const year = parseBuildYear(record, p);
+  return year == null ? true : year < 1991;
+}
+
 function hashString(str) {
   let h = 2166136261;
   for (let i = 0; i < str.length; i++) {
@@ -170,6 +204,13 @@ export function resolveAutoChannelMaterial(record, channel, catalog) {
     if (seriesId && catalog.hasMaterial(seriesId, 'facade')) {
       return seriesId;
     }
+  }
+
+  // Типовые советские школы (3 эт.) и детские сады (2 эт.) до 1991 года — красный кирпич,
+  // важнее распознанного/OSM-материала, но уступает ручному переопределению.
+  if (channel === 'facade' && catalog?.hasMaterial?.('facade_brick', 'facade')
+      && isPre1991SocialBrick(record, osmProperties(record))) {
+    return 'facade_brick';
   }
 
   // Серийная скатная кровля: материал задаётся шаблоном (напр. roof_tiles_dark),

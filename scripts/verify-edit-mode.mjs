@@ -139,7 +139,10 @@ const buildingsBefore = uniqueBuildings();
 
 const picker = new Picker(scene, city, {});
 const affected = city.tileMeshes.filter((m) => m.metadata.records.includes(target));
-assert.equal(affected.length, 2, 'здание находится в стеновом и кровельном бакетах');
+const affectedMain = affected.filter((m) => m.metadata.part === 'wall' || m.metadata.part === 'roof');
+assert.equal(affectedMain.length, 2, 'здание находится в стеновом и кровельном бакетах');
+assert.ok(affected.length === 2 || (affected.length === 3 && affected.some((m) => m.metadata.nonSeriesWindowGlow)),
+  'опционально здание может иметь ночной windowGlow-бакет');
 const standalone = builder.detachRecord(target);
 assert.ok(standalone.metadata.editable && standalone.metadata.record === target, 'отдельный меш с metadata.editable');
 assert.ok(standalone.metadata.roofMesh, 'у отдельного меша есть дочерняя крыша');

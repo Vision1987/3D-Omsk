@@ -21,6 +21,9 @@ import {
 } from './materialResolver.js';
 import { buildOmskSeriesBatches, prepareSeriesFeature } from '../../scripts/LocalBuildingFeature.ts';
 import { buildSeriesDetailBatches } from './series/SeriesDetailBuilder.js';
+import { createDetailMesh } from './series/detailKit.js';
+import { getDetailMaterial } from './series/detailMaterials.js';
+import { buildNonSeriesWindowGlowBatch } from './nonSeriesWindowGlow.js';
 import { Terrain } from './Terrain.js';
 import {
   computeFootprintTerrainProfile, gradeTerrainForBuildings, resampleTerrainData,
@@ -222,6 +225,11 @@ export class CityBuilder {
     if (tile.series && tile.series.length > 0) {
       this._buildSeriesWalls(tile.series, key);
     }
+    const regularInTile = [];
+    for (const recs of tile.walls.values()) {
+      for (const r of recs) regularInTile.push(r);
+    }
+    this._createNonSeriesWindowGlow(regularInTile, key);
   }
 
   _seriesFeaturesForRecords(records) {
@@ -338,6 +346,42 @@ export class CityBuilder {
   }
 
   /**
+   * Ночное свечение окон торговых зданий, больниц/поликлиник (не серийные).
+   * Один общий windowGlow-меш на тайл, привязанный к фасадным текстурам.
+   */
+  _createNonSeriesWindowGlow(records, tileKey) {
+    if (!records?.length) return [];
+    const batch = buildNonSeriesWindowGlowBatch(records, {
+      catalog: this.materialCatalog,
+    });
+    if (!batch.records.length || !batch.triangles) return [];
+    const material = getDetailMaterial(this.scene, 'windowGlow');
+    const mesh = createDetailMesh(
+      `tile_${tileKey}_detail_nonseries_windowGlow`,
+      this.scene,
+      batch.data,
+      material
+    );
+    mesh.parent = this.layers.buildings;
+    mesh.metadata = {
+      buildingTile: true,
+      part: 'windowGlow',
+      nonSeriesWindowGlow: true,
+      detailClass: 'windowGlow',
+      tileKey,
+      starts: batch.starts,
+      records: batch.records,
+    };
+    mesh.receiveShadows = true;
+    mesh.doNotSyncBoundingInfo = true;
+    mesh.freezeWorldMatrix();
+    this.nightGlow?.registerMaterial(material, 'windowGlow');
+    this.nightGlow?.registerMesh(mesh);
+    this.tileMeshes.push(mesh);
+    return [mesh];
+  }
+
+  /**
    * Стены и детали зданий с серийным фасадом (по тайлам), крыши — обычными бакетами.
    */
   _buildSeriesWalls(records, tileKey) {
@@ -386,6 +430,7 @@ export class CityBuilder {
     const part = tileMesh.metadata.part || 'wall';
     const isSeriesWall = part === 'wall' && Boolean(tileMesh.metadata.series);
     const isSeriesDetail = part === 'seriesDetail';
+    const isNonSeriesWindowGlow = Boolean(tileMesh.metadata.nonSeriesWindowGlow);
     const detailClass = tileMesh.metadata.detailClass || null;
     const tileKey = tileMesh.metadata.tileKey
       || `${Math.floor((remaining[0] || tileMesh.metadata.records[0]).centroid.x / TILE_SIZE)}|${Math.floor((remaining[0] || tileMesh.metadata.records[0]).centroid.z / TILE_SIZE)}`;
@@ -394,6 +439,12 @@ export class CityBuilder {
     if (detailClass === 'windowGlow') this.nightGlow?.unregisterMesh(tileMesh);
     tileMesh.dispose();
     if (remaining.length === 0) return null;
+    if (isNonSeriesWindowGlow) {
+      const created = this._createNonSeriesWindowGlow(remaining, tileKey);
+      const rebuilt = created[0] || null;
+      if (rebuilt) rebuilt.name = name;
+      return rebuilt;
+    }
     if (isSeriesWall) {
       const created = this._createSeriesWallBuckets(remaining, tileKey);
       const rebuilt = created[0] || null;

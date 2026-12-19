@@ -1,4 +1,4 @@
-/**
+д/**
  * Подготовка локального набора PBR-текстур ambientCG (CC0).
  * Скачивает 1K-JPG архивы для выбранных материалов, извлекает
  * albedo/normal/roughness/AO и формирует public/textures/manifest.json.

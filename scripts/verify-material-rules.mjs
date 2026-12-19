@@ -75,6 +75,35 @@ for (const [type, facade, roofs] of cases) {
 }
 console.log('правила типов:', cases.length, 'проверено');
 
+// Школы 3 эт. и садики 2 эт. до 1991 — красный кирпич (важнее распознанного фасада/тега,
+// но уступает ручному переопределению).
+function social(type, floors, props = {}, overrides = {}) {
+  const r = record(type, { props, overrides });
+  r.floors = floors;
+  return r;
+}
+const oldSchool = resolveBuildingMaterials(social('school', 3, { start_date: '1980' }, {
+  recognizedFacadeMaterial: 'facade_concrete',
+}), catalog);
+assert.equal(oldSchool.facadeMaterial, 'facade_brick', 'школа 3 эт. 1980 → красный кирпич');
+const oldSchoolTagConcrete = resolveBuildingMaterials(social('school', 3, { 'building:material': 'concrete' }), catalog);
+assert.equal(oldSchoolTagConcrete.facadeMaterial, 'facade_brick', 'школа 3 эт. (год неизвестен) → красный кирпич');
+const newSchool = resolveBuildingMaterials(social('school', 3, { start_date: '2005' }), catalog);
+assert.equal(newSchool.facadeMaterial, 'facade_concrete', 'школа 3 эт. 2005 → не кирпич');
+const oldSchool4 = resolveBuildingMaterials(social('school', 4, { start_date: '1975' }), catalog);
+assert.equal(oldSchool4.facadeMaterial, 'facade_concrete', 'школа 4 эт. 1975 → не кирпич');
+const oldKg = resolveBuildingMaterials(social('kindergarten', 2, { start_date: '1975' }), catalog);
+assert.equal(oldKg.facadeMaterial, 'facade_brick', 'садик 2 эт. 1975 → красный кирпич');
+const newKg = resolveBuildingMaterials(social('kindergarten', 2, { start_date: '2017' }), catalog);
+assert.equal(newKg.facadeMaterial, 'facade_concrete', 'садик 2 эт. 2017 → не кирпич');
+const oldKg3 = resolveBuildingMaterials(social('kindergarten', 3, { start_date: '1975' }), catalog);
+assert.equal(oldKg3.facadeMaterial, 'facade_concrete', 'садик 3 эт. → не кирпич');
+const manualSchool = resolveBuildingMaterials(social('school', 3, { start_date: '1980' }, {
+  facadeOverride: 'facade_concrete_light',
+}), catalog);
+assert.equal(manualSchool.facadeMaterial, 'facade_concrete_light', 'ручной выбор важнее кирпичного правила');
+console.log('школы 3 эт. / садики 2 эт. до 1991 → facade_brick (ручной выбор и свежие годы учтены)');
+
 // Неизвестный тип → категория «прочее» → default
 const unknown = resolveBuildingMaterials(record('space_station'), catalog);
 assert.equal(unknown.category, 'other');
@@ -210,7 +239,15 @@ assert.ok((roofUsage.get('roof_flat_dark') || 0) > 0, 'есть тёмные п�
 assert.ok((roofUsage.get('roof_metal_blue') || 0) > 0, 'есть синие металлические кровли');
 assert.ok((roofUsage.get('roof_metal_green') || 0) > 0, 'есть зелёные металлические кровли');
 assert.ok((roofUsage.get('roof_metal_dark_green') || 0) > 0, 'есть тёмно-зелёные металлические кровли');
-console.log(`реальная выгрузка: ${regular} обычных зданий с материалами, ${untextured} мелких серых без текстур, ${landmarks} лендмарков без массовой текстуры, brick-тегов ${brickTagged.length}`);
+const socialBrick = records.filter((r) => !LANDMARK_MODELS[r.id] && !r.untextured
+  && ((r.type === 'school' && Math.round(Number(r.floors)) === 3)
+    || (r.type === 'kindergarten' && Math.round(Number(r.floors)) === 2)));
+assert.ok(socialBrick.length > 20, `школ 3 эт. и садиков 2 эт.: ${socialBrick.length}`);
+const socialBrickApplied = socialBrick.filter((r) => r.facadeMaterial === 'facade_brick');
+assert.ok(socialBrickApplied.length > 20, `получили красный кирпич: ${socialBrickApplied.length}`);
+const kg2017 = records.find((r) => r.type === 'kindergarten' && String(r.feature?.properties?.start_date || '') === '2017');
+if (kg2017) assert.notEqual(kg2017.facadeMaterial, 'facade_brick', 'садик 2017 не красный кирпич');
+console.log(`реальная выгрузка: ${regular} обычных зданий с материалами, ${untextured} мелких серых без текстур, ${landmarks} лендмарков без массовой текстуры, brick-тегов ${brickTagged.length}, школ/садиков кирпич ${socialBrickApplied.length}/${socialBrick.length}`);
 console.log('кровли:', [...roofUsage.entries()].sort((a, b) => b[1] - a[1]).map(([id, n]) => `${id}=${n}`).join(', '));
 
 engine.dispose();

@@ -15,6 +15,7 @@ import {
   MAX_STREET_POINT_LIGHTS, isStreetLevelCamera,
 } from '../src/environment/StreetLevelLights.js';
 import { advanceWindowFlicker } from '../src/city/series/detailMaterials.js';
+import { buildNonSeriesWindowGlowBatch } from '../src/city/nonSeriesWindowGlow.js';
 
 const buildings = JSON.parse(
   readFileSync(new URL('../public/data/omsk_buildings.geojson', import.meta.url), 'utf8')
@@ -157,8 +158,90 @@ const smallProjection = {
   center: { x: 0, z: 0 },
   extent: { width: 400, depth: 400 },
 };
+const commercialRecord = {
+  id: 'way/night_shop', osmId: 'way/night_shop', type: 'commercial', category: 'commercial',
+  floors: 4, height: 12, area: 600, untextured: false, centroid: new Vector3(34, 0, 0),
+  polygons: [{
+    outer: [v(24, -5), v(44, -5), v(44, 5), v(24, 5)],
+    holes: [],
+  }],
+  feature: {
+    type: 'Feature',
+    properties: { '@id': 'way/night_shop', building: 'commercial', 'building:levels': '4' },
+    geometry: null,
+  },
+  facadeMaterial: null, roofMaterial: null, facadeOverride: null, roofOverride: null,
+  recognizedFacadeMaterial: null, recognizedRoofMaterial: null,
+  seriesSidecar: null, baseElevation: 0,
+};
+const hospitalRecord = {
+  id: 'way/night_hospital', osmId: 'way/night_hospital', type: 'hospital', category: 'commercial',
+  floors: 4, height: 12, area: 600, untextured: false, centroid: new Vector3(64, 0, 0),
+  polygons: [{
+    outer: [v(54, -5), v(74, -5), v(74, 5), v(54, 5)],
+    holes: [],
+  }],
+  feature: {
+    type: 'Feature',
+    properties: { '@id': 'way/night_hospital', building: 'hospital', amenity: 'hospital', 'building:levels': '4' },
+    geometry: null,
+  },
+  facadeMaterial: null, roofMaterial: null, facadeOverride: null, roofOverride: null,
+  recognizedFacadeMaterial: null, recognizedRoofMaterial: null,
+  seriesSidecar: null, baseElevation: 0,
+};
+const schoolRecord = {
+  id: 'way/night_school', osmId: 'way/night_school', type: 'school', category: 'commercial',
+  floors: 3, height: 9, area: 700, untextured: false, centroid: new Vector3(94, 0, 0),
+  polygons: [{
+    outer: [v(84, -5), v(104, -5), v(104, 5), v(84, 5)],
+    holes: [],
+  }],
+  feature: {
+    type: 'Feature',
+    properties: { '@id': 'way/night_school', building: 'school', amenity: 'school', 'building:levels': '3' },
+    geometry: null,
+  },
+  facadeMaterial: null, roofMaterial: null, facadeOverride: null, roofOverride: null,
+  recognizedFacadeMaterial: null, recognizedRoofMaterial: null,
+  seriesSidecar: null, baseElevation: 0,
+};
+const kindergartenRecord = {
+  id: 'way/night_kindergarten', osmId: 'way/night_kindergarten', type: 'kindergarten', category: 'commercial',
+  floors: 2, height: 6, area: 500, untextured: false, centroid: new Vector3(124, 0, 0),
+  polygons: [{
+    outer: [v(114, -5), v(134, -5), v(134, 5), v(114, 5)],
+    holes: [],
+  }],
+  feature: {
+    type: 'Feature',
+    properties: { '@id': 'way/night_kindergarten', building: 'kindergarten', amenity: 'kindergarten', 'building:levels': '2' },
+    geometry: null,
+  },
+  facadeMaterial: null, roofMaterial: null, facadeOverride: null, roofOverride: null,
+  recognizedFacadeMaterial: null, recognizedRoofMaterial: null,
+  seriesSidecar: null, baseElevation: 0,
+};
+const privateHouseRecord = {
+  id: 'way/night_house_private', osmId: 'way/night_house_private', type: 'house', category: 'residential',
+  floors: 2, height: 5.6, area: 90, untextured: false, centroid: new Vector3(154, 0, 0),
+  polygons: [{
+    outer: [v(150, -3), v(158, -3), v(158, 3), v(150, 3)],
+    holes: [],
+  }],
+  feature: {
+    type: 'Feature',
+    properties: { '@id': 'way/night_house_private', building: 'house', 'building:levels': '2' },
+    geometry: null,
+  },
+  facadeMaterial: null, roofMaterial: null, facadeOverride: null, roofOverride: null,
+  recognizedFacadeMaterial: null, recognizedRoofMaterial: null,
+  seriesSidecar: null, baseElevation: 0,
+};
 const windowCity = await new CityBuilder(windowScene, {
-  records: [seriesRecord],
+  records: [
+    seriesRecord, commercialRecord, hospitalRecord, schoolRecord, kindergartenRecord, privateHouseRecord,
+  ],
   projection: smallProjection,
   materialCatalog: windowCatalog,
   seriesPool: windowPool,
@@ -166,6 +249,32 @@ const windowCity = await new CityBuilder(windowScene, {
 }).build();
 const windowGlowMeshes = windowCity.tileMeshes.filter((m) => m.metadata.detailClass === 'windowGlow');
 assert.ok(windowGlowMeshes.length > 0, 'серийный дом получил windowGlow-батч');
+const nonSeriesGlowMeshes = windowCity.tileMeshes.filter((m) => m.metadata.nonSeriesWindowGlow);
+assert.equal(nonSeriesGlowMeshes.length, 1, 'торговля и больница получили общий windowGlow-батч тайла');
+const nonSeriesGlowIds = new Set(nonSeriesGlowMeshes.flatMap((m) => m.metadata.records.map((r) => r.id)));
+assert.ok(nonSeriesGlowIds.has('way/night_shop'), 'торговое здание освещается ночью');
+assert.ok(nonSeriesGlowIds.has('way/night_hospital'), 'больница освещается ночью');
+assert.ok(nonSeriesGlowIds.has('way/night_school'), 'школа освещается ночью');
+assert.ok(nonSeriesGlowIds.has('way/night_kindergarten'), 'детский сад освещается ночью');
+assert.ok(nonSeriesGlowIds.has('way/night_house_private'), 'частный дом освещается ночью');
+assert.ok(!nonSeriesGlowIds.has('way/night_house'), 'серийный дом не попадает в не-серийный батч');
+assert.equal(schoolRecord.facadeMaterial, 'facade_brick', 'школа 3 эт. → красный кирпич');
+assert.equal(kindergartenRecord.facadeMaterial, 'facade_brick', 'садик 2 эт. → красный кирпич');
+for (const [rec, floors, label] of [
+  [schoolRecord, 3, 'школа'], [kindergartenRecord, 2, 'садик'], [privateHouseRecord, 2, 'частный дом'],
+]) {
+  const batch = buildNonSeriesWindowGlowBatch([rec], { catalog: windowCatalog });
+  assert.equal(batch.records.length, 1, `${label}: окна построены`);
+  const ys = new Set();
+  for (let i = 1; i < batch.data.positions.length; i += 3) {
+    ys.add(Math.round(batch.data.positions[i] * 1000) / 1000);
+  }
+  assert.equal(ys.size, floors * 2, `${label}: ${floors} этажа → ровно ${floors} ряда окон (${ys.size / 2})`);
+}
+assert.ok(nonSeriesGlowMeshes.every((m) => windowCity.nightGlow.meshes.has(m)),
+  'не-серийные окна зарегистрированы в NightGlow');
+assert.ok(nonSeriesGlowMeshes[0].getTotalIndices() / 3 >= 8,
+  'у торговли/больницы есть несколько светящихся окон');
 assert.ok(windowGlowMeshes.every((m) => m.metadata.buildingTile && m.parent === windowCity.layers.buildings),
   'windowGlow в слое buildings');
 assert.ok(windowGlowMeshes.every((m) => windowCity.nightGlow.meshes.has(m)),

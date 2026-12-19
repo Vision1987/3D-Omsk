@@ -13,6 +13,9 @@ import { resolveSeriesTemplate } from './series/seriesTemplates.js';
 import { simplifyRingXZ, canonicalRingXZ } from './series/facadeLayout.js';
 import { prepareSeriesFeature, buildFeatureWallData } from '../../scripts/LocalBuildingFeature.ts';
 import { buildSeriesDetailMeshes } from './series/SeriesDetailBuilder.js';
+import { createDetailMesh } from './series/detailKit.js';
+import { getDetailMaterial } from './series/detailMaterials.js';
+import { buildNonSeriesWindowGlowBatch } from './nonSeriesWindowGlow.js';
 
 function samePoint(a, b) {
   return Math.abs(a.x - b.x) < 1e-9 && Math.abs(a.z - b.z) < 1e-9;
@@ -187,6 +190,12 @@ export class BuildingFactory {
     const alignedVBottom = alignedWindows
       ? ((bottomY - baseY) / Math.max(height, 0.1)) * windowRows
       : 0;
+    // Для не-серийных текстурных зданий с этажностью вертикаль текстуры
+    // привязана к этажам: один тайл фасада = один этаж (окна не «плывут»
+    // из-за джиттера высоты и фундамента).
+    const floorCount = Math.max(0, Math.round(Number(record.floors) || 0));
+    const floorAlignedV = !alignedWindows && floorCount > 0 && !record.untextured;
+    const floorH = floorAlignedV ? height / floorCount : tileH;
 
     for (const part of record.polygons || []) {
       const rings = [
@@ -212,6 +221,11 @@ export class BuildingFactory {
             u1 = bays;
             vBottom = alignedVBottom;
             vTop = windowRows;
+          } else if (floorAlignedV) {
+            u0 = perimeter / tileW;
+            u1 = (perimeter + len) / tileW;
+            vBottom = (bottomY - baseY) / floorH;
+            vTop = (topY - baseY) / floorH;
           } else {
             u0 = perimeter / tileW;
             u1 = (perimeter + len) / tileW;
@@ -477,6 +491,25 @@ export class BuildingFactory {
     roof.parent = wall;
     wall.metadata = { record, editable: true, part: 'wall', roofMesh: roof };
     roof.metadata = { record, editable: true, part: 'roof' };
+    const glowBatch = buildNonSeriesWindowGlowBatch([record], {
+      catalog: this.catalog,
+      center: record.centroid,
+      relativeToBase: true,
+    });
+    if (glowBatch.records.length && glowBatch.triangles > 0) {
+      const glowMesh = createDetailMesh(
+        `b_${record.id}_windowGlow`,
+        this.scene,
+        glowBatch.data,
+        getDetailMaterial(this.scene, 'windowGlow')
+      );
+      glowMesh.parent = wall;
+      glowMesh.metadata = {
+        record, editable: true, part: 'seriesDetail', detailClass: 'windowGlow',
+      };
+      glowMesh.receiveShadows = true;
+      wall.metadata.detailMeshes = [glowMesh];
+    }
     wall.position.set(record.centroid.x, Number(record.baseElevation) || 0, record.centroid.z);
     return wall;
   }
