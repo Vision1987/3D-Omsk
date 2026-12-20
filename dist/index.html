@@ -43,6 +43,20 @@
       position: absolute; top: 16px; left: 16px; display: flex; gap: 12px;
       align-items: center; flex-wrap: wrap; max-width: calc(100vw - 400px);
     }
+    .search-box { position: relative; }
+    #search-results {
+      display: none; position: absolute; top: calc(100% + 6px); left: 0;
+      width: 100%; min-width: 280px; max-height: 340px; overflow-y: auto;
+      background: rgba(18, 24, 32, 0.96); border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 10px; padding: 4px; z-index: 30;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.45); backdrop-filter: blur(12px);
+    }
+    #search-results.visible { display: block; }
+    .search-result { padding: 8px 10px; border-radius: 6px; cursor: pointer; }
+    .search-result:hover, .search-result.active { background: rgba(42,108,184,0.35); }
+    .search-result-title { font-size: 0.86rem; color: #e8edf2; }
+    .search-result-meta { font-size: 0.72rem; color: #7a8a9a; margin-top: 2px; }
+    .search-empty { padding: 8px 10px; font-size: 0.82rem; color: #7a8a9a; }
     #search-input {
       width: 280px; padding: 10px 14px 10px 38px; border-radius: 10px;
       border: 1px solid rgba(255,255,255,0.12); background: rgba(18,24,32,0.9);
@@ -177,7 +191,7 @@
     @keyframes spin { to { transform: rotate(360deg); } }
     #loader .error { color: #ff6b6b; margin-top: 12px; font-size: 0.85rem; max-width: 400px; text-align: center; }
   </style>
-  <script type="module" crossorigin src="/assets/index-Dgv_KgjT.js"></script>
+  <script type="module" crossorigin src="/assets/index-BpNuM9xN.js"></script>
 </head>
 <body>
   <canvas id="renderCanvas"></canvas>
@@ -185,7 +199,10 @@
     <div id="loader"><div class="spinner"></div><span>Загрузка модели Омска…</span></div>
 
     <div id="top-bar">
-      <input id="search-input" type="text" placeholder="Поиск по адресу или названию…" />
+      <div class="search-box">
+        <input id="search-input" type="text" placeholder="Поиск по адресу или названию…" autocomplete="off" />
+        <div id="search-results"></div>
+      </div>
       <div class="filter-chips" id="filter-chips">
         <span class="filter-chip active" data-cat="all">Все</span>
         <span class="filter-chip" data-cat="residential">Жилые</span>

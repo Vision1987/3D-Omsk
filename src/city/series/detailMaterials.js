@@ -111,18 +111,28 @@ function getWindowGlowAtlas(scene) {
   return tex;
 }
 
+export const FRAME_ATLAS_COLS = 2;
+export const FRAME_ATLAS_ROWS = 4;
+export const FRAME_ATLAS_CELLS = FRAME_ATLAS_COLS * FRAME_ATLAS_ROWS;
+
 /**
- * Генеративный alpha-атлас оконных рам/переплётов (2×2 ячейки 128×128):
- * 0 — 2×2, 1 — 3×1, 2 — 3×2, 3 — балконная дверь+окно.
+ * Генеративный alpha-атлас оконных рам/переплётов (2×4 ячейки 128×128):
+ * 0 — 2×2, 1 — 3×1, 2 — 3×2, 3 — балконная дверь+окно,
+ * 4 — 2×1 (узкая левая створка + широкая, окна 111-90),
+ * 5 — 1×2 (два коротких лестничных окна друг над другом, широкая перемычка),
+ * 6 — 1×1 (одиночное короткое лестничное окно 111-90; пара ставится рядом).
  * Рисуется в RGBA-буфер без внешних файлов; альфа-тест оставляет только планки.
  */
 function buildFrameAtlasData() {
   const cell = 128;
-  const size = cell * 2;
-  const data = new Uint8Array(size * size * 4);
+  const cols = FRAME_ATLAS_COLS;
+  const rowsCount = FRAME_ATLAS_ROWS;
+  const width = cell * cols;
+  const height = cell * rowsCount;
+  const data = new Uint8Array(width * height * 4);
   const put = (x, y, r, g, b, a) => {
-    if (x < 0 || y < 0 || x >= size || y >= size) return;
-    const i = (y * size + x) * 4;
+    if (x < 0 || y < 0 || x >= width || y >= height) return;
+    const i = (y * width + x) * 4;
     data[i] = r; data[i + 1] = g; data[i + 2] = b; data[i + 3] = a;
   };
   const fillRect = (ox, oy, x0, y0, x1, y1, col, a = 255) => {
@@ -137,10 +147,13 @@ function buildFrameAtlasData() {
     { cols: 3, rows: 1 },
     { cols: 3, rows: 2 },
     { cols: 2, rows: 1, doorSplit: 0.36, transom: 0.74 },
+    { cols: 2, rows: 1, split: 0.38 },
+    { cols: 1, rows: 2, mullion: 0.14 },
+    { cols: 1, rows: 1 },
   ];
   const border = 8;
   cells.forEach((cfg, idx) => {
-    const ox = (idx % 2) * cell, oy = Math.floor(idx / 2) * cell;
+    const ox = (idx % cols) * cell, oy = Math.floor(idx / cols) * cell;
     // внешняя рамка
     fillRect(ox, oy, 0, 0, cell, border, col);
     fillRect(ox, oy, 0, cell - border, cell, cell, col);
@@ -156,24 +169,27 @@ function buildFrameAtlasData() {
       fillRect(ox, oy, border, Math.round(cell * 0.22), x - 3, Math.round(cell * 0.22) + 5, col);
     } else {
       for (let c = 1; c < cfg.cols; c++) {
-        const x = Math.round(cell * c / cfg.cols);
-        fillRect(ox, oy, x - 3, border, x + 3, cell - border, col);
+        const frac = cfg.cols === 2 && cfg.split ? cfg.split : c / cfg.cols;
+        const x = Math.round(cell * frac);
+        const halfBar = cfg.mullion ? Math.round(cell * cfg.mullion / 2) : 3;
+        fillRect(ox, oy, x - halfBar, border, x + halfBar, cell - border, col);
       }
       for (let r = 1; r < cfg.rows; r++) {
         const y = Math.round(cell * r / cfg.rows);
-        fillRect(ox, oy, border, y - 3, cell - border, y + 3, col);
+        const halfBar = cfg.mullion ? Math.round(cell * cfg.mullion / 2) : 3;
+        fillRect(ox, oy, border, y - halfBar, cell - border, y + halfBar, col);
       }
     }
   });
-  return { data, size };
+  return { data, width, height };
 }
 
 function getFrameAtlas(scene) {
   if (ATLAS_CACHE.has(scene)) return ATLAS_CACHE.get(scene);
   let tex = null;
   try {
-    const { data, size } = buildFrameAtlasData();
-    tex = RawTexture.CreateRGBATexture(data, size, size, scene, true, false, Texture.TRILINEAR_SAMPLINGMODE);
+    const { data, width, height } = buildFrameAtlasData();
+    tex = RawTexture.CreateRGBATexture(data, width, height, scene, true, false, Texture.TRILINEAR_SAMPLINGMODE);
     tex.hasAlpha = true;
     tex.wrapU = Texture.CLAMP_ADDRESSMODE;
     tex.wrapV = Texture.CLAMP_ADDRESSMODE;
@@ -184,8 +200,6 @@ function getFrameAtlas(scene) {
   ATLAS_CACHE.set(scene, tex);
   return tex;
 }
-
-export const FRAME_ATLAS_CELLS = 4;
 
 const WINDOW_FLICKER_CONTROLLERS = new WeakMap();
 

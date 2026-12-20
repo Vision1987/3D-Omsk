@@ -12,10 +12,10 @@ const geojson = JSON.parse(
   readFileSync(new URL('../public/data/omsk_buildings.geojson', import.meta.url), 'utf8')
 );
 
-const proj = createProjection(geojson.features);
+const proj = createProjection(geojson.features, geojson.projection);
 console.log('extent, м:', proj.extent.width.toFixed(0), 'x', proj.extent.depth.toFixed(0));
-assert.ok(Math.abs(proj.extent.width - 9810) < 60, 'протяжённость по X ~9.8 км');
-assert.ok(Math.abs(proj.extent.depth - 7940) < 60, 'протяжённость по Z ~7.9 км');
+assert.ok(Math.abs(proj.extent.width - 11840) < 60, 'протяжённость по X ~11.8 км (пределы карты)');
+assert.ok(Math.abs(proj.extent.depth - 9960) < 60, 'протяжённость по Z ~10 км (пределы карты)');
 
 const curated = curatedNameSet();
 const records = buildBuildingRecords(geojson, proj, curated);
@@ -26,7 +26,7 @@ assert.equal(records.length, buildingFeatures.length, 'каждая Polygon/Mult
 console.log('записей:', records.length);
 
 const multi = records.filter((r) => r.polygons.length > 1);
-assert.equal(multi.length, 3, '3 MultiPolygon-здания представлены одной записью с частями');
+assert.equal(multi.length, 18, '18 MultiPolygon-зданий представлены одной записью с частями');
 
 const byId = new Map(records.map((r) => [r.id, r]));
 const withLevels9 = geojson.features.filter((f) => f.properties['building:levels'] === '9');
@@ -85,7 +85,7 @@ console.log(`высоты: библиотека ${library.height.toFixed(1)} м 
 
 const holes = records.filter((r) => r.polygons.some((p) => p.holes.length > 0));
 console.log('зданий с дырками:', holes.length);
-assert.equal(holes.length, 39);
+assert.equal(holes.length, 45);
 
 const withAddr = records.filter((r) => r.address).length;
 console.log('с адресом:', withAddr, '| с именем:', records.filter((r) => r.name).length);

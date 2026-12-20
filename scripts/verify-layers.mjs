@@ -5,7 +5,8 @@
  */
 import { readFileSync, existsSync } from 'node:fs';
 import assert from 'node:assert/strict';
-import { NullEngine, Scene, Texture } from '@babylonjs/core';
+import { NullEngine, Scene, Texture, TransformNode } from '@babylonjs/core';
+import { StreetLights } from '../src/city/StreetLights.js';
 import { createProjection } from '../src/data/projection.js';
 import { buildBuildingRecords } from '../src/data/buildingModel.js';
 import { curatedNameSet } from '../src/data/landmarks.js';
@@ -29,11 +30,13 @@ const embankmentsPath = new URL('../public/data/omsk_embankments.geojson', impor
 const embankments = existsSync(embankmentsPath) ? JSON.parse(readFileSync(embankmentsPath, 'utf8')) : null;
 
 const engine = new NullEngine();
-const projection = createProjection(buildings.features);
-const win = {
-  minX: projection.bounds.minX - 1000, maxX: projection.bounds.maxX + 1000,
-  minZ: projection.bounds.minZ - 1000, maxZ: projection.bounds.maxZ + 1000,
-};
+const projection = createProjection(buildings.features, buildings.projection);
+const win = projection.boundsFromFrame
+  ? { ...projection.bounds }
+  : {
+      minX: projection.bounds.minX - 1000, maxX: projection.bounds.maxX + 1000,
+      minZ: projection.bounds.minZ - 1000, maxZ: projection.bounds.maxZ + 1000,
+    };
 
 // --- Секция 1: фикстура — ширина лент, обрезка, фонари, день/ночь (быстро, без зданий)
 const [lon0, lat0] = [projection.lon0, projection.lat0];
@@ -67,6 +70,22 @@ const roadsFixture = {
     {
       type: 'Feature', properties: { highway: 'footway', bridge: 'yes', layer: '1' },
       geometry: { type: 'LineString', coordinates: [[lon0 - 0.001, lat0 + 0.003], [lon0 + 0.001, lat0 + 0.003]] },
+    },
+    {
+      type: 'Feature', properties: { highway: 'primary', bridge: 'yes', layer: '1', name: 'Парный мост' },
+      geometry: { type: 'LineString', coordinates: [[lon0 + 0.003, lat0 + 0.004], [lon0 + 0.005, lat0 + 0.004]] },
+    },
+    {
+      type: 'Feature', properties: { highway: 'primary', bridge: 'yes', layer: '1', name: 'Парный мост' },
+      geometry: { type: 'LineString', coordinates: [[lon0 + 0.005, lat0 + 0.0041], [lon0 + 0.003, lat0 + 0.0041]] },
+    },
+    {
+      type: 'Feature', properties: { highway: 'footway', bridge: 'yes', layer: '1' },
+      geometry: { type: 'LineString', coordinates: [[lon0 + 0.003, lat0 + 0.003915], [lon0 + 0.005, lat0 + 0.003915]] },
+    },
+    {
+      type: 'Feature', properties: { highway: 'footway', bridge: 'yes', layer: '1' },
+      geometry: { type: 'LineString', coordinates: [[lon0 + 0.005, lat0 + 0.004185], [lon0 + 0.003, lat0 + 0.004185]] },
     },
   ],
 };
@@ -131,6 +150,16 @@ for (const nm of ['bridge_roads', 'bridge_pedestrian', 'bridge_rails', 'bridge_s
   assert.equal(bm.parent, fixtureCity.layers.roads, `мост ${nm} в слое roads`);
   assert.ok(bm.getTotalVertices() > 0, `мост ${nm} не пустой`);
 }
+assert.equal(fixtureCity.roadNetwork.bridgeMergedCount, 1,
+  'сдвоенные односторонние полотна моста слиты в одну деку');
+const pairedLampPaths = fixtureCity.roadNetwork.bridgeLampPaths.filter((p) => p.width > 12);
+assert.equal(pairedLampPaths.length, 2, 'у сдвоенного моста два ряда фонарей по внешним краям');
+assert.ok(pairedLampPaths.some((p) => p.lampOffset < 0) && pairedLampPaths.some((p) => p.lampOffset > 0),
+  'фонари сдвоенного моста разнесены на противоположные края');
+assert.ok(pairedLampPaths.every((p) => Math.abs(p.lampOffset) > p.width / 2),
+  'фонари сдвоенного моста вынесены за пределы проезжей части');
+assert.ok(pairedLampPaths.every((p) => p.width > 25),
+  `дека моста расширена до отдельных тротуаров без щели (${pairedLampPaths[0].width.toFixed(1)} м)`);
 const bridgeDeck = scene1.getMeshByName('bridge_roads');
 const bridgeBB = bridgeDeck.getBoundingInfo().boundingBox;
 assert.ok(bridgeBB.maximumWorld.y > 2.0, `дека моста приподнята аркой (${bridgeBB.maximumWorld.y.toFixed(2)} м)`);
@@ -183,18 +212,41 @@ assert.ok(Math.max(...bridgeLamps.map((l) => l.y)) > 1.0,
 assert.ok(bridgeLamps.every((l) => l.y > 0.2), 'ни один фонарь моста не под водой/землёй');
 assert.equal(fixtureCity.streetLights.haloMesh.thinInstanceCount, fixtureCity.streetLights.count,
   'ореолы у всех фонарей, включая мостовые');
-assert.equal(fixtureCity.streetLights.poolMesh?.thinInstanceCount ?? 0, fixtureCity.streetLights.count,
+const fixtureLights = fixtureCity.streetLights;
+assert.equal(fixtureLights.poolInfo?.length ?? 0, fixtureLights.count,
   'световые пятна у всех фонарей, включая мостовые');
-const fixturePoolMatrices = fixtureCity.streetLights.poolMesh?.thinInstanceGetWorldMatrices?.() || [];
-for (let i = 0; i < bridgeLamps.length; i++) {
-  const lampIndex = fixtureCity.streetLights.lamps.indexOf(bridgeLamps[i]);
-  const m = fixturePoolMatrices[lampIndex];
-  if (m) {
-    const ty = Array.isArray(m.m) || m.m instanceof Float32Array ? m.m[13] : m[13];
-    assert.ok(Math.abs(ty - (bridgeLamps[i].surfaceY + 0.08)) < 0.02,
-      'пятно мостового фонаря лежит на деке, а не под мостом');
-  }
+const fixturePoolPos = fixtureLights.poolMesh.getVerticesData('position');
+let bridgePoolConformed = false;
+for (const lamp of bridgeLamps) {
+  const lampIndex = fixtureLights.lamps.indexOf(lamp);
+  const info = fixtureLights.poolInfo[lampIndex];
+  assert.ok(info && info.onBridge, 'пятно привязано к мостовому фонарю');
+  const cy = fixturePoolPos[info.centerVertex * 3 + 1];
+  assert.ok(Math.abs(cy - (lamp.surfaceY + 0.08)) < 0.02,
+    'центр пятна мостового фонаря лежит на деке, а не под мостом');
+  if (info.maxY - info.minY > 0.02) bridgePoolConformed = true;
 }
+assert.ok(bridgePoolConformed, 'пятна на арочной деке повторяют подъём деки, а не плоский квад');
+// Пятно на уклоне повторяет рельеф (не плоский горизонтальный квад, который режется поверхностью).
+const slopeScene = new Scene(engine);
+const slopeRoot = new TransformNode('lights_slope', slopeScene);
+const slopeTerrain = { getElevationAt: (x, z) => x * 0.08 + z * 0.04 };
+const slopeLights = new StreetLights(slopeScene, slopeRoot);
+slopeLights.populate([{ points: [{ x: 0, z: 0 }, { x: 100, z: 0 }], width: 8 }], {
+  spacing: 50, terrainData: slopeTerrain,
+});
+const slopePos = slopeLights.poolMesh.getVerticesData('position');
+let slopeMin = Infinity, slopeMax = -Infinity;
+for (let i = 0; i < slopePos.length; i += 3) {
+  const x = slopePos[i], y = slopePos[i + 1], z = slopePos[i + 2];
+  const expected = slopeTerrain.getElevationAt(x, z) + 0.33;
+  assert.ok(Math.abs(y - expected) < 1e-4,
+    `вершина пятна на уклоне следует рельефу (${y.toFixed(3)} vs ${expected.toFixed(3)})`);
+  slopeMin = Math.min(slopeMin, y);
+  slopeMax = Math.max(slopeMax, y);
+}
+assert.ok(slopeMax - slopeMin > 1.0, 'пятно на уклоне не плоское и не режется наполовину');
+slopeScene.dispose();
 const sidePos = sidewalkMesh.getVerticesData('position');
 let sideMinY = Infinity, sideMaxY = -Infinity;
 for (let i = 1; i < sidePos.length; i += 3) { sideMinY = Math.min(sideMinY, sidePos[i]); sideMaxY = Math.max(sideMaxY, sidePos[i]); }
@@ -213,6 +265,25 @@ assert.ok(Math.abs(bbT.minimumWorld.y - 0.25) < 0.01, 'дороги припод
 const bbP = scene1.getMeshByName('roads_primary').getBoundingInfo().boundingBox;
 assert.ok(bbP.maximumWorld.x <= win.maxX + 1, 'дальняя дорога обрезана по границе города');
 assert.ok(fixtureCity.streetLights.count > 0, 'фонари размещены');
+// Фонари на сдвоенной дороге: каждый ряд у своего внешнего края, а не в разделителе.
+const sceneLights = new Scene(engine);
+const lightsRoot = new TransformNode('lights_check', sceneLights);
+const lightsCheck = new StreetLights(sceneLights, lightsRoot);
+lightsCheck.populate([
+  { points: [{ x: 0, z: 0 }, { x: 100, z: 0 }], width: 8 },
+  { points: [{ x: 100, z: 12 }, { x: 0, z: 12 }], width: 8 },
+], { spacing: 50 });
+assert.equal(lightsCheck.lamps.length, 4, 'по два фонаря на каждой проезжей части');
+const rowSouth = lightsCheck.lamps.filter((l) => l.z < 2);
+const rowNorth = lightsCheck.lamps.filter((l) => l.z > 10);
+assert.equal(rowSouth.length, 2, 'ряд фонарей у южного внешнего края');
+assert.equal(rowNorth.length, 2, 'ряд фонарей у северного внешнего края');
+assert.ok(rowSouth.every((l) => l.z < -5 && l.z > -6), 'фонари восточного направления справа (внешний край)');
+assert.ok(rowNorth.every((l) => l.z > 17 && l.z < 18), 'фонари западного направления справа (внешний край)');
+assert.ok(lightsCheck.lamps.every((l) => l.z < 0 || l.z > 17),
+  'в разделителе между полотнами фонарей нет');
+sceneLights.dispose();
+
 const lampMat = scene1.getMaterialByName('mat_lamp');
 const dn1 = new DayNightCycle(scene1, fixtureCity);
 dn1.init();
@@ -399,6 +470,13 @@ if (roads && roads.features.length > 0) {
   assert.ok(bRail.getTotalVertices() > 1000, `ограждения мостов: ${bRail.getTotalVertices()} вершин`);
   assert.ok(bSup.getTotalVertices() > 100, `опоры мостов: ${bSup.getTotalVertices()} вершин`);
   assert.ok(bRoad.getBoundingInfo().boundingBox.maximumWorld.y > 2.0, 'деки мостов приподняты над рельефом');
+  assert.ok(city.roadNetwork.bridgeMergedCount >= 8,
+    `сдвоенные мосты города слиты в единые деки (${city.roadNetwork.bridgeMergedCount})`);
+  const mergedLampPaths = city.roadNetwork.bridgeLampPaths.filter((p) => p.width >= 15);
+  assert.ok(mergedLampPaths.length >= 16,
+    `у сдвоенных мостов по два ряда фонарей (${mergedLampPaths.length})`);
+  assert.ok(mergedLampPaths.some((p) => p.lampOffset > 0) && mergedLampPaths.some((p) => p.lampOffset < 0),
+    'ряды фонарей сдвоенных мостов на противоположных внешних краях');
   const railBallast = city.roadNetwork.railBallastMesh;
   const railSteel = city.roadNetwork.railSteelMesh;
   assert.ok(railBallast && railSteel, 'железнодорожные пути построены');
@@ -415,8 +493,10 @@ if (roads && roads.features.length > 0) {
   assert.ok(Math.max(...realBridgeLamps.map((l) => l.y)) > 1.0, 'фонари на мостах подняты на деки');
   assert.equal(city.streetLights.haloMesh.thinInstanceCount, city.streetLights.count,
     'ореолы всех фонарей включают мостовые');
-  assert.equal(city.streetLights.poolMesh?.thinInstanceCount ?? 0, city.streetLights.count,
+  assert.equal(city.streetLights.poolInfo?.length ?? 0, city.streetLights.count,
     'пятна у всех фонарей, включая мостовые');
+  assert.ok(city.streetLights.poolMesh.getTotalVertices() >= city.streetLights.count * 25,
+    'рельефные пятна построены для всего города');
   assert.ok(city.roadNetwork.paths.length > 500, 'магистралей много');
   assert.ok(city.streetLights && city.streetLights.count > 0, 'фонари вдоль реальных магистралей');
   console.log(`дороги: ${city.roadNetwork.roadMeshes.length} классов, ${city.roadNetwork.paths.length} сегментов, фонари ${city.streetLights.count}`);

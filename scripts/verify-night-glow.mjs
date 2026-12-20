@@ -20,7 +20,7 @@ import { buildNonSeriesWindowGlowBatch } from '../src/city/nonSeriesWindowGlow.j
 const buildings = JSON.parse(
   readFileSync(new URL('../public/data/omsk_buildings.geojson', import.meta.url), 'utf8')
 );
-const projection = createProjection(buildings.features);
+const projection = createProjection(buildings.features, buildings.projection);
 const [lon0, lat0] = [projection.lon0, projection.lat0];
 const roadsFixture = {
   type: 'FeatureCollection',
@@ -47,16 +47,19 @@ assert.ok(lights && lights.count > 0, 'фонари размещены');
 assert.equal(lights.glowMeshes.length, 2, '2 дополнительных меша свечения фонарей');
 assert.equal(lights.glowMeshes.length, 2, 'ровно пятно + ореол');
 assert.ok(lights.poolMesh && lights.haloMesh, 'созданы pool и halo');
-assert.equal(lights.poolMesh.getTotalIndices() / 3, 4, 'пятно: 2 аддитивных слоя (×2 яркость)');
+assert.equal(lights.poolMesh.getTotalIndices() / 3, lights.count * 64,
+  'пятно: рельефная сетка 5×5 и 2 аддитивных слоя (×2 яркость) на каждый фонарь');
 assert.equal(lights.haloMesh.getTotalIndices() / 3, 8, 'ореол: 2 аддитивных слоя (×2 яркость)');
 assert.equal(lights.poolMesh.parent, city.layers.streetLights, 'пятно в слое фонарей');
 assert.equal(lights.haloMesh.parent, city.layers.streetLights, 'ореол в слое фонарей');
 assert.equal(lights.poolMesh.isPickable, false, 'пятно не пикается');
 assert.equal(lights.haloMesh.isPickable, false, 'ореол не пикается');
 assert.equal(lights.count, lights.lamps.length, 'список ламп совпадает с числом инстансов');
-const poolInstances = lights.poolMesh.thinInstanceCount;
+const poolInstances = lights.poolInfo.length;
 const haloInstances = lights.haloMesh.thinInstanceCount;
-assert.equal(poolInstances, lights.count, 'число инстансов пятен = числу фонарей');
+assert.equal(poolInstances, lights.count, 'число пятен = числу фонарей');
+assert.equal(lights.poolMesh.getTotalVertices(), lights.count * 25,
+  'рельефная сетка пятна: 5×5 вершин на фонарь');
 assert.equal(haloInstances, lights.count, 'число инстансов ореолов = числу фонарей');
 
 const poolMat = scene.getMaterialByName('mat_street_pool');

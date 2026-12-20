@@ -6,7 +6,7 @@
  */
 import {
   MeshBuilder, StandardMaterial, Color3, Vector3,
-  Matrix, Quaternion, Mesh, RawTexture, Texture, Constants, Material,
+  Matrix, Quaternion, Mesh, RawTexture, Texture, Constants, Material, VertexData,
 } from '@babylonjs/core';
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -112,7 +112,8 @@ export class StreetLights {
         const dx = b.x - a.x, dz = b.z - a.z;
         const segLen = Math.hypot(dx, dz);
         if (segLen < 0.01) continue;
-        const px = (-dz / segLen) * offset, pz = (dx / segLen) * offset;
+        // Правостороннее движение: фонари у правого края ленты, а не в разделителе.
+        const px = (dz / segLen) * offset, pz = (-dx / segLen) * offset;
         while (next <= acc + segLen && matrices.length / 16 < cap) {
           const t = (next - acc) / segLen;
           const lx = a.x + dx * t + px;
@@ -137,6 +138,9 @@ export class StreetLights {
           lamps.push({
             x: lx, z: lz, y: ly, groundY, width, onBridge,
             surfaceY: onBridge ? ly + 0.10 : null,
+            bridgeBaseAt: hasBridgeHeight ? pathEntry.lampBaseAt : null,
+            frac, pathLen: totalLen,
+            dirX: dx / segLen, dirZ: dz / segLen,
           });
           next += spacing;
         }
@@ -165,8 +169,31 @@ export class StreetLights {
     this.haloMaterial = haloMat;
 
     const waterLevel = Number.isFinite(terrainData?.waterLevel) ? terrainData.waterLevel : -Infinity;
-    const poolMatrices = [];
     const haloMatrices = [];
+    // Пятна строятся рельефной сеткой (не плоским thin-instance квадом):
+    // на уклонах и арочных деках мостов плоский квад уходил под поверхность
+    // и половина светового пятна обрезалась depth-тестом.
+    const poolPositions = [];
+    const poolNormals = [];
+    const poolUvs = [];
+    const poolIndices = [];
+    const poolInfo = [];
+    const poolHeightAt = (lamp, wx, wz) => {
+      if (lamp.onBridge) {
+        const baseAt = lamp.bridgeBaseAt;
+        if (typeof baseAt === 'function') {
+          const along = (wx - lamp.x) * (lamp.dirX || 0) + (wz - lamp.z) * (lamp.dirZ || 0);
+          const frac = Math.max(0, Math.min(1, (lamp.frac || 0)
+            + (lamp.pathLen > 0 ? along / lamp.pathLen : 0)));
+          return baseAt(wx, wz, frac) + 0.18;
+        }
+        const ground = Number.isFinite(lamp.surfaceY) ? lamp.surfaceY : lamp.y + 0.1;
+        return ground + 0.08;
+      }
+      const elevRaw = terrainData ? terrainData.getElevationAt(wx, wz) : 0;
+      const elev = Number.isFinite(elevRaw) ? elevRaw : 0;
+      return Math.max(elev, waterLevel) + 0.33;
+    };
     for (let i = 0; i < this.lamps.length; i++) {
       const lamp = this.lamps[i];
       const width = Number(lamp.width) || 5;
@@ -174,17 +201,42 @@ export class StreetLights {
       const radius = lamp.onBridge
         ? clamp(width * 0.55 + 3, 5, 9)
         : clamp(width * 0.85 + 4.5, 8, 14);
-      const ground = lamp.onBridge
-        ? (Number.isFinite(lamp.surfaceY) ? lamp.surfaceY : lamp.y + 0.1)
-        : Math.max(Number.isFinite(lamp.groundY) ? lamp.groundY : 0, waterLevel);
-      const poolY = ground + (lamp.onBridge ? 0.08 : 0.33);
-      const poolMatrix = Matrix.Compose(
-        new Vector3(radius, 1, radius),
-        Quaternion.Identity(),
-        new Vector3(lamp.x, poolY, lamp.z)
-      );
-      const p = poolMatrix.toArray();
-      for (let k = 0; k < 16; k++) poolMatrices.push(p[k]);
+      const gridN = 5;
+      const baseVertex = poolPositions.length / 3;
+      let minY = Infinity;
+      let maxY = -Infinity;
+      let centerVertex = baseVertex;
+      for (let iz = 0; iz < gridN; iz++) {
+        for (let ix = 0; ix < gridN; ix++) {
+          const gx = (ix / (gridN - 1)) * 2 - 1;
+          const gz = (iz / (gridN - 1)) * 2 - 1;
+          const wx = lamp.x + gx * radius;
+          const wz = lamp.z + gz * radius;
+          const wy = poolHeightAt(lamp, wx, wz);
+          if (minY > wy) minY = wy;
+          if (maxY < wy) maxY = wy;
+          if (gx === 0 && gz === 0) centerVertex = poolPositions.length / 3;
+          poolPositions.push(wx, wy, wz);
+          poolNormals.push(0, 1, 0);
+          poolUvs.push((gx + 1) / 2, (gz + 1) / 2);
+        }
+      }
+      // Два визуально совмещённых слоя (одни вершины, индексы дважды) — ×2 яркость.
+      for (let layer = 0; layer < 2; layer++) {
+        for (let iz = 0; iz < gridN - 1; iz++) {
+          for (let ix = 0; ix < gridN - 1; ix++) {
+            const a = baseVertex + iz * gridN + ix;
+            const b = a + 1;
+            const c = a + gridN;
+            const d = c + 1;
+            poolIndices.push(a, c, b, b, c, d);
+          }
+        }
+      }
+      poolInfo.push({
+        x: lamp.x, z: lamp.z, radius, onBridge: Boolean(lamp.onBridge),
+        centerVertex, minY, maxY,
+      });
 
       const haloScale = 1.05 + ((i * 37) % 100) / 100 * 0.35;
       const haloMatrix = Matrix.Compose(
@@ -196,24 +248,22 @@ export class StreetLights {
       for (let k = 0; k < 16; k++) haloMatrices.push(h[k]);
     }
 
-    // Два совмещённых аддитивных слоя дают ×2 яркость свечения фонарей.
     let poolMesh = null;
-    if (poolMatrices.length > 0) {
-      const poolA = MeshBuilder.CreateGround('streetlight_glow_pool_a', {
-        width: 2, height: 2, subdivisions: 1,
-      }, scene);
-      const poolB = MeshBuilder.CreateGround('streetlight_glow_pool_b', {
-        width: 2, height: 2, subdivisions: 1,
-      }, scene);
-      poolMesh = Mesh.MergeMeshes([poolA, poolB], true, true, undefined, false, false);
-      poolMesh.name = 'streetlight_glow_pool';
+    if (poolPositions.length > 0) {
+      poolMesh = new Mesh('streetlight_glow_pool', scene);
+      const vd = new VertexData();
+      vd.positions = new Float32Array(poolPositions);
+      vd.normals = new Float32Array(poolNormals);
+      vd.uvs = new Float32Array(poolUvs);
+      vd.indices = new Uint32Array(poolIndices);
+      vd.applyToMesh(poolMesh);
       poolMesh.material = poolMat;
       poolMesh.parent = this.parent;
       poolMesh.isPickable = false;
-      poolMesh.thinInstanceSetBuffer('matrix', new Float32Array(poolMatrices), 16, false);
       poolMesh.freezeWorldMatrix();
       this.poolMesh = poolMesh;
     }
+    this.poolInfo = poolInfo;
 
     const haloPlanes = [];
     for (let layer = 0; layer < 2; layer++) {

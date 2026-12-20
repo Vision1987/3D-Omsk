@@ -127,6 +127,7 @@ export class RoadNetwork {
     this.embankmentSegments = 0;
     this.embankmentStairCount = 0;
     this.bridgeLampPaths = [];
+    this.bridgeMergedCount = 0; // сдвоенные мостовые полотна, слитые в одну деку
     this.lightPaths = []; // магистрали + мостовые деки для фонарей
     this.railwaySegments = 0;
 
@@ -224,6 +225,9 @@ export class RoadNetwork {
     this.embankmentStairCount = 0;
     const bridgeRecords = [];
     const bridgeLampPaths = [];
+    const motorBridgeEntries = [];
+    const pedBridgeEntries = [];
+    this.bridgeMergedCount = 0;
     this.railwaySegments = 0;
     // Лента шириной w выходит за центрлайн на w/2 — сдвигаем окно внутрь,
     // чтобы дороги целиком помещались в границах города.
@@ -252,40 +256,14 @@ export class RoadNetwork {
               ? (PEDESTRIAN_WIDTHS[cls] || 2)
               : (isMain ? WIDTHS[cls] : LOCAL_ROAD_WIDTHS[cls]);
             const deckExtra = isPed ? PEDESTRIAN_Y_EXTRA : 0;
-            const len = this._polylineLength(piece);
-            const liftPeak = Math.min(
-              BRIDGE_MAX_LIFT,
-              Math.max(BRIDGE_MIN_LIFT, len * BRIDGE_LIFT_RATE)
-            );
-            const profile = (frac) => liftPeak * Math.sin(Math.PI * Math.min(1, Math.max(0, frac)));
-            const targetAcc = isPed ? bridgePedAcc : bridgeMotorAcc;
-            this._appendRibbon(targetAcc, piece, width / 2, deckExtra, profile);
-            const sides = isPed ? [] : getSidewalkSides(f.properties, cls);
-            if (sides.length) {
-              const offset = width / 2 + SIDEWALK_GAP + SIDEWALK_WIDTH / 2;
-              for (const side of sides) {
-                const shifted = this._offsetPolyline(piece, side * offset);
-                if (shifted.length >= 2) {
-                  this._appendRibbon(sidewalkAcc, shifted, SIDEWALK_WIDTH / 2, SIDEWALK_Y_EXTRA, profile);
-                }
-              }
-            }
-            bridgeRecords.push({
-              piece, width, deckExtra, profile, length: len,
-              sidewalkSides: new Set(sides), isPed,
-            });
-            if (!isPed) {
-              const lampOffset = sides.includes(1)
-                ? width / 2 + SIDEWALK_GAP + SIDEWALK_WIDTH * 0.55
-                : sides.includes(-1)
-                  ? -(width / 2 + SIDEWALK_GAP + SIDEWALK_WIDTH * 0.55)
-                  : width / 2 - 0.4;
-              bridgeLampPaths.push({
-                points: piece,
-                width,
-                isBridge: true,
-                lampOffset,
-                lampBaseAt: (x, z, frac) => this._surfaceY(x, z, deckExtra) + profile(frac) - 0.10,
+            if (isPed) {
+              pedBridgeEntries.push({
+                piece, width, cls, props: f.properties, deckExtra,
+              });
+            } else {
+              motorBridgeEntries.push({
+                piece, width, cls, props: f.properties, deckExtra,
+                sides: getSidewalkSides(f.properties, cls),
               });
             }
             continue;
@@ -334,6 +312,16 @@ export class RoadNetwork {
         const holes = rings.slice(1).map((h) => clipRing(toLocal(h), clipWin)).filter((h) => h.length >= 3);
         this._appendPolygon(pedestrianAcc, outer, holes, PEDESTRIAN_Y_EXTRA);
       }
+    }
+
+    if (motorBridgeEntries.length) {
+      this._appendMotorBridges(
+        motorBridgeEntries, bridgeMotorAcc, sidewalkAcc, bridgeLampPaths, bridgeRecords,
+        pedBridgeEntries
+      );
+    }
+    if (pedBridgeEntries.length) {
+      this._appendPedestrianBridges(pedBridgeEntries, bridgePedAcc, bridgeRecords);
     }
 
     // Железнодорожные пути (балласт + две стальные нити), включая ж/д мосты.
@@ -586,6 +574,364 @@ export class RoadNetwork {
             isPed: false,
           });
         }
+      }
+    }
+  }
+
+  _polylineEndDir(pts, atEnd = false) {
+    if (!pts || pts.length < 2) return { x: 0, z: 0 };
+    if (!atEnd) {
+      for (let i = 0; i < pts.length - 1; i++) {
+        const dx = pts[i + 1].x - pts[i].x, dz = pts[i + 1].z - pts[i].z;
+        const l = Math.hypot(dx, dz);
+        if (l > 0.2) return { x: dx / l, z: dz / l };
+      }
+    } else {
+      for (let i = pts.length - 1; i > 0; i--) {
+        const dx = pts[i].x - pts[i - 1].x, dz = pts[i].z - pts[i - 1].z;
+        const l = Math.hypot(dx, dz);
+        if (l > 0.2) return { x: dx / l, z: dz / l };
+      }
+    }
+    return { x: 0, z: 0 };
+  }
+
+  _chordDir(pts) {
+    if (!pts || pts.length < 2) return { x: 0, z: 0 };
+    const a = pts[0], b = pts[pts.length - 1];
+    const dx = b.x - a.x, dz = b.z - a.z;
+    const l = Math.hypot(dx, dz) || 1;
+    return { x: dx / l, z: dz / l };
+  }
+
+  _distPointPolyline(px, pz, pts) {
+    let best = Infinity;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const a = pts[i], b = pts[i + 1];
+      const dx = b.x - a.x, dz = b.z - a.z;
+      const l2 = dx * dx + dz * dz;
+      let t = l2 > 1e-9 ? ((px - a.x) * dx + (pz - a.z) * dz) / l2 : 0;
+      t = Math.max(0, Math.min(1, t));
+      const d = Math.hypot(px - (a.x + dx * t), pz - (a.z + dz * t));
+      if (d < best) best = d;
+    }
+    return best;
+  }
+
+  _appendPedestrianBridges(entries, pedAcc, bridgeRecords) {
+    for (const entry of entries) {
+      const piece = entry.piece;
+      const width = entry.width;
+      const deckExtra = entry.deckExtra ?? 0;
+      const len = this._polylineLength(piece);
+      const liftPeak = Math.min(
+        BRIDGE_MAX_LIFT,
+        Math.max(BRIDGE_MIN_LIFT, len * BRIDGE_LIFT_RATE)
+      );
+      const profile = (frac) => liftPeak * Math.sin(Math.PI * Math.min(1, Math.max(0, frac)));
+      this._appendRibbon(pedAcc, piece, width / 2, deckExtra, profile);
+      bridgeRecords.push({
+        piece, width, deckExtra, profile, length: len,
+        sidewalkSides: new Set(), isPed: true,
+      });
+    }
+  }
+
+  _projectPointOnPolyline(px, pz, pts) {
+    let best = null;
+    let acc = 0;
+    const total = this._polylineLength(pts);
+    for (let i = 0; i < pts.length - 1; i++) {
+      const a = pts[i], b = pts[i + 1];
+      const dx = b.x - a.x, dz = b.z - a.z;
+      const len = Math.hypot(dx, dz);
+      if (len < 1e-6) continue;
+      const l2 = dx * dx + dz * dz;
+      let t = ((px - a.x) * dx + (pz - a.z) * dz) / l2;
+      t = Math.max(0, Math.min(1, t));
+      const cx = a.x + dx * t, cz = a.z + dz * t;
+      const dist = Math.hypot(px - cx, pz - cz);
+      if (!best || dist < best.dist) {
+        const ux = dx / len, uz = dz / len;
+        const side = (px - cx) * (-uz) + (pz - cz) * ux;
+        best = {
+          x: cx, z: cz, ux, uz, dist, side,
+          frac: total > 0 ? (acc + len * t) / total : 0,
+        };
+      }
+      acc += len;
+    }
+    return best;
+  }
+
+  /**
+   * Ищет отдельные пешеходные мосты-тротуары, идущие параллельно проезжему мосту.
+   * Нужны, чтобы ширина деки доходила до внутреннего края тротуара без щели.
+   */
+  _adjacentFootwaySides(centerPts, pedEntries) {
+    const result = { left: null, right: null };
+    if (!pedEntries?.length || !centerPts || centerPts.length < 2) return result;
+    const mainLen = this._polylineLength(centerPts);
+    if (mainLen < 12) return result;
+    const mainDir = this._chordDir(centerPts);
+    for (const entry of pedEntries) {
+      const piece = entry.piece;
+      if (!piece || piece.length < 2) continue;
+      const footLen = this._polylineLength(piece);
+      if (footLen < mainLen * 0.4 || footLen < 10) continue;
+      const dir = this._chordDir(piece);
+      if (Math.abs(dir.x * mainDir.x + dir.z * mainDir.z) < 0.65) continue;
+      const samples = [];
+      let ok = true;
+      for (let k = 1; k <= 9; k++) {
+        const s = this._samplePolylineAtFraction(piece, k / 10);
+        if (!s) { ok = false; break; }
+        const pr = this._projectPointOnPolyline(s.x, s.z, centerPts);
+        if (!pr || pr.dist > 32) { ok = false; break; }
+        samples.push(pr);
+      }
+      if (!ok || !samples.length) continue;
+      const sign = Math.sign(samples[Math.floor(samples.length / 2)].side);
+      if (!sign) continue;
+      const minSide = Math.max(0.8, entry.width * 0.25);
+      if (!samples.every((s) => Math.sign(s.side) === sign && Math.abs(s.side) > minSide)) continue;
+      const dists = samples.map((s) => Math.abs(s.side)).sort((a, b) => a - b);
+      const med = dists[Math.floor(dists.length / 2)];
+      if (med > 25) continue;
+      const key = sign > 0 ? 'left' : 'right';
+      if (!result[key] || med < result[key].offset) {
+        result[key] = { offset: med, width: entry.width };
+      }
+    }
+    return result;
+  }
+
+  _expandDeckForFootways(centerPts, width, pedEntries) {
+    const half = width / 2;
+    const adj = this._adjacentFootwaySides(centerPts, pedEntries);
+    let leftExtent = half;
+    let rightExtent = half;
+    // Небольшой заход деки под тротуар (0.25 м) скрывает шов/щель при изгибе.
+    const overlap = 0.25;
+    if (adj.left) leftExtent = Math.max(leftExtent, adj.left.offset - adj.left.width / 2 + overlap);
+    if (adj.right) rightExtent = Math.max(rightExtent, adj.right.offset - adj.right.width / 2 + overlap);
+    if (Math.abs(leftExtent - half) < 0.05 && Math.abs(rightExtent - half) < 0.05) {
+      return { piece: centerPts, width };
+    }
+    const shift = (leftExtent - rightExtent) / 2;
+    const shifted = Math.abs(shift) > 0.01 ? this._offsetPolyline(centerPts, shift) : centerPts;
+    return {
+      piece: shifted.length >= 2 ? shifted : centerPts,
+      width: leftExtent + rightExtent,
+    };
+  }
+
+  _appendSingleMotorBridge(entry, deckAcc, sidewalkAcc, lampPaths, bridgeRecords, pedEntries = []) {
+    const expanded = this._expandDeckForFootways(entry.piece, entry.width, pedEntries);
+    const piece = expanded.piece;
+    const width = expanded.width;
+    const deckExtra = entry.deckExtra ?? 0;
+    const len = this._polylineLength(piece);
+    const liftPeak = Math.min(
+      BRIDGE_MAX_LIFT,
+      Math.max(BRIDGE_MIN_LIFT, len * BRIDGE_LIFT_RATE)
+    );
+    const profile = (frac) => liftPeak * Math.sin(Math.PI * Math.min(1, Math.max(0, frac)));
+    this._appendRibbon(deckAcc, piece, width / 2, deckExtra, profile);
+    const sides = entry.sides || [];
+    if (sides.length) {
+      const offset = width / 2 + SIDEWALK_GAP + SIDEWALK_WIDTH / 2;
+      for (const side of sides) {
+        const shifted = this._offsetPolyline(piece, side * offset);
+        if (shifted.length >= 2) {
+          this._appendRibbon(sidewalkAcc, shifted, SIDEWALK_WIDTH / 2, SIDEWALK_Y_EXTRA, profile);
+        }
+      }
+    }
+    bridgeRecords.push({
+      piece, width, deckExtra, profile, length: len,
+      sidewalkSides: new Set(sides), isPed: false,
+    });
+    const lampBase = width / 2 + SIDEWALK_GAP + SIDEWALK_WIDTH * 0.55;
+    // StreetLights смещает фонарь по правой нормали: +offset — правая сторона way.
+    const lampOffset = sides.includes(-1)
+      ? lampBase
+      : sides.includes(1)
+        ? -lampBase
+        : width / 2 - 0.4;
+    lampPaths.push({
+      points: piece,
+      width,
+      isBridge: true,
+      lampOffset,
+      lampBaseAt: (x, z, frac) => this._surfaceY(x, z, deckExtra) + profile(frac) - 0.10,
+    });
+  }
+
+  _appendMotorBridges(entries, deckAcc, sidewalkAcc, lampPaths, bridgeRecords, pedEntries = []) {
+    this.bridgeMergedCount = 0;
+    const used = new Array(entries.length).fill(false);
+    const chains = [];
+    const dot2 = (a, b) => a.x * b.x + a.z * b.z;
+    const dist2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+
+    // 1. Склеиваем соседние куски одной проезжей части (OSM иногда режет way на мосту).
+    for (let i = 0; i < entries.length; i++) {
+      if (used[i]) continue;
+      used[i] = true;
+      const pts = entries[i].piece.map((p) => ({ x: p.x, z: p.z }));
+      const members = [entries[i]];
+      let extended = true;
+      while (extended) {
+        extended = false;
+        const start = pts[0], end = pts[pts.length - 1];
+        const endDir = this._polylineEndDir(pts, true);
+        const startDir = this._polylineEndDir(pts, false);
+        for (let j = 0; j < entries.length; j++) {
+          if (used[j]) continue;
+          const cand = entries[j];
+          const cp = cand.piece;
+          const cStart = cp[0], cEnd = cp[cp.length - 1];
+          const cStartDir = this._polylineEndDir(cp, false);
+          const cEndDir = this._polylineEndDir(cp, true);
+          if (dist2(end, cStart) <= 3.0 && dot2(endDir, cStartDir) >= 0.6) {
+            for (let k = 1; k < cp.length; k++) pts.push({ x: cp[k].x, z: cp[k].z });
+            members.push(cand); used[j] = true; extended = true; break;
+          }
+          if (dist2(end, cEnd) <= 3.0 && dot2(endDir, { x: -cEndDir.x, z: -cEndDir.z }) >= 0.6) {
+            for (let k = cp.length - 2; k >= 0; k--) pts.push({ x: cp[k].x, z: cp[k].z });
+            members.push(cand); used[j] = true; extended = true; break;
+          }
+          if (dist2(start, cEnd) <= 3.0 && dot2(startDir, cEndDir) >= 0.6) {
+            const pre = [];
+            for (let k = 0; k < cp.length - 1; k++) pre.push({ x: cp[k].x, z: cp[k].z });
+            pts.unshift(...pre);
+            members.push(cand); used[j] = true; extended = true; break;
+          }
+          if (dist2(start, cStart) <= 3.0 && dot2(startDir, { x: -cStartDir.x, z: -cStartDir.z }) >= 0.6) {
+            const pre = [];
+            for (let k = cp.length - 1; k >= 1; k--) pre.push({ x: cp[k].x, z: cp[k].z });
+            pts.unshift(...pre);
+            members.push(cand); used[j] = true; extended = true; break;
+          }
+        }
+      }
+      chains.push({
+        pts,
+        members,
+        width: Math.max(...members.map((m) => m.width)),
+        name: String(members[0].props?.name || '').trim().toLowerCase(),
+        sides: members.some((m) => m.sides.length > 0) ? [1, -1] : [],
+        length: this._polylineLength(pts),
+      });
+    }
+
+    // 2. Сдвоенные полотна: две близкие параллельные проезжие части с
+    //    противоположными направлениями сливаются в одну широкую деку моста.
+    const chainUsed = new Array(chains.length).fill(false);
+    const mergePair = (A, B) => {
+      let bPts = B.pts;
+      const dFwd = Math.hypot(A.pts[0].x - bPts[0].x, A.pts[0].z - bPts[0].z);
+      const dRev = Math.hypot(
+        A.pts[0].x - bPts[bPts.length - 1].x, A.pts[0].z - bPts[bPts.length - 1].z
+      );
+      if (dRev < dFwd) bPts = bPts.slice().reverse();
+
+      const samples = Math.max(4, Math.ceil(Math.max(A.length, B.length) / 12));
+      const mergedPts = [];
+      let sepSum = 0, sepCount = 0;
+      for (let k = 0; k <= samples; k++) {
+        const frac = k / samples;
+        const sa = this._samplePolylineAtFraction(A.pts, frac);
+        const sb = this._samplePolylineAtFraction(bPts, frac);
+        if (!sa || !sb) continue;
+        mergedPts.push({ x: (sa.x + sb.x) / 2, z: (sa.z + sb.z) / 2 });
+        if (k > 0 && k < samples) {
+          const lat = Math.abs((sb.x - sa.x) * (-sa.uz) + (sb.z - sa.z) * sa.ux);
+          sepSum += lat; sepCount++;
+        }
+      }
+      if (mergedPts.length < 2) return false;
+      const meanSep = sepCount ? sepSum / sepCount : 0;
+      const baseWidth = Math.max(A.width, B.width, (A.width + B.width) / 2 + meanSep);
+      const expanded = this._expandDeckForFootways(mergedPts, baseWidth, pedEntries);
+      const deckPts = expanded.piece;
+      const fullWidth = expanded.width;
+      const len = this._polylineLength(deckPts);
+      const liftPeak = Math.min(
+        BRIDGE_MAX_LIFT,
+        Math.max(BRIDGE_MIN_LIFT, len * BRIDGE_LIFT_RATE)
+      );
+      const profile = (frac) => liftPeak * Math.sin(Math.PI * Math.min(1, Math.max(0, frac)));
+      this._appendRibbon(deckAcc, deckPts, fullWidth / 2, 0, profile);
+
+      const hasSides = A.sides.length > 0 || B.sides.length > 0;
+      const sidewalkSides = new Set(hasSides ? [1, -1] : []);
+      if (hasSides) {
+        const offset = fullWidth / 2 + SIDEWALK_GAP + SIDEWALK_WIDTH / 2;
+        for (const side of [1, -1]) {
+          const shifted = this._offsetPolyline(deckPts, side * offset);
+          if (shifted.length >= 2) {
+            this._appendRibbon(sidewalkAcc, shifted, SIDEWALK_WIDTH / 2, SIDEWALK_Y_EXTRA, profile);
+          }
+        }
+      }
+      bridgeRecords.push({
+        piece: deckPts, width: fullWidth, deckExtra: 0, profile, length: len,
+        sidewalkSides, isPed: false, merged: true,
+      });
+      const lampBase = fullWidth / 2
+        + (hasSides ? SIDEWALK_GAP + SIDEWALK_WIDTH * 0.55 : 0.45);
+      for (const side of [1, -1]) {
+        lampPaths.push({
+          points: deckPts,
+          width: fullWidth,
+          isBridge: true,
+          lampOffset: -side * lampBase,
+          lampBaseAt: (x, z, frac) => this._surfaceY(x, z, 0) + profile(frac) - 0.10,
+        });
+      }
+      this.bridgeMergedCount++;
+      return true;
+    };
+
+    for (let i = 0; i < chains.length; i++) {
+      if (chainUsed[i]) continue;
+      const A = chains[i];
+      let bestIdx = -1, bestScore = Infinity;
+      for (let j = 0; j < chains.length; j++) {
+        if (i === j || chainUsed[j]) continue;
+        const B = chains[j];
+        if (A.name && B.name && A.name !== B.name) continue;
+        const lenRatio = Math.min(A.length, B.length) / Math.max(A.length, B.length);
+        if (lenRatio < 0.5) continue;
+        const dirA = this._chordDir(A.pts);
+        const dirB = this._chordDir(B.pts);
+        if (dirA.x * dirB.x + dirA.z * dirB.z > -0.5) continue;
+        const separations = [];
+        let maxSep = 0, ok = true;
+        for (let k = 1; k <= 9; k++) {
+          const s = this._samplePolylineAtFraction(A.pts, k / 10);
+          if (!s) { ok = false; break; }
+          const d = this._distPointPolyline(s.x, s.z, B.pts);
+          separations.push(d);
+          if (d > maxSep) maxSep = d;
+        }
+        if (!ok || maxSep > 45) continue;
+        separations.sort((a, b) => a - b);
+        const med = separations[Math.floor(separations.length / 2)];
+        if (med > 24) continue;
+        const score = med + Math.abs(A.length - B.length) * 0.05;
+        if (score < bestScore) { bestScore = score; bestIdx = j; }
+      }
+      if (bestIdx >= 0 && mergePair(A, chains[bestIdx])) {
+        chainUsed[i] = true;
+        chainUsed[bestIdx] = true;
+        continue;
+      }
+      chainUsed[i] = true;
+      for (const m of A.members) {
+        this._appendSingleMotorBridge(m, deckAcc, sidewalkAcc, lampPaths, bridgeRecords, pedEntries);
       }
     }
   }
@@ -977,7 +1323,9 @@ export class RoadNetwork {
           const topY = deckY - BRIDGE_FASCIA_H;
           if (topY - bottomY < 0.3) continue;
           const halfAlong = 0.8;
-          const halfAcross = Math.max(0.5, Math.min(2.2, br.width * 0.32));
+          const halfAcross = br.merged
+            ? Math.max(0.8, Math.min(9, br.width * 0.42))
+            : Math.max(0.5, Math.min(2.2, br.width * 0.32));
           const nx = -s.uz, nz = s.ux;
           const corner = (su, sn, y) => [
             s.x + s.ux * su * halfAlong + nx * sn * halfAcross,

@@ -22,7 +22,7 @@ const catalog = await MaterialCatalog.load(scene, {
 });
 
 const geojson = JSON.parse(readFileSync(new URL('../public/data/omsk_buildings.geojson', import.meta.url), 'utf8'));
-const projection = createProjection(geojson.features);
+const projection = createProjection(geojson.features, geojson.projection);
 const records = buildBuildingRecords(geojson, projection, curatedNameSet());
 const city = await new CityBuilder(scene, { records, projection, materialCatalog: catalog }).build();
 

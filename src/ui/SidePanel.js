@@ -3,6 +3,26 @@
  * включая безымянные здания (подпись из типа и адреса).
  */
 import { buildingLabel, typeLabel, CATEGORY_LABELS } from '../data/buildingModel.js';
+import { resolveSeriesForRecord } from '../city/materialResolver.js';
+
+/** Название серии дома для карточки (sidecar МинЖКХ, design:ref или «—»). */
+export function houseSeriesLabel(record) {
+  const side = record?.seriesSidecar;
+  if (side && typeof side === 'object') {
+    const mapped = String(side.mapperCanonical || '').trim();
+    const family = String(side.family || '').trim();
+    const raw = String(side.seriesRaw || '').trim();
+    if (mapped) return mapped;
+    if (family && /прочее|индивидуальн/i.test(family)) return 'индивидуальный проект';
+    if (raw) return raw;
+    if (family) return family;
+  }
+  const resolved = resolveSeriesForRecord(record);
+  if (resolved && !resolved.isFallback) {
+    return String(resolved.canonicalSeries || resolved.seriesRaw || '').trim();
+  }
+  return '';
+}
 
 export class SidePanel {
   constructor(layerManager, onFly) {
@@ -31,10 +51,12 @@ export class SidePanel {
     this.descEl.textContent = record.description || 'Описание отсутствует.';
 
     this.metricsEl.innerHTML = '';
+    const series = houseSeriesLabel(record);
     const metrics = [
       { label: 'Этажность', value: Math.round(record.floors) },
       { label: 'Высота', value: `${record.height.toFixed(1)} м` },
       { label: 'Площадь', value: `${Math.round(record.area)} м²` },
+      { label: 'Серия', value: series || '—' },
       { label: 'Адрес', value: record.address || '—' },
     ];
     metrics.forEach((m) => {

@@ -28,7 +28,7 @@ for (const f of curatedFeatures) {
 }
 console.log(`покрытие: ${curatedFeatures.length}/${curatedFeatures.length} курируемых лендмарков имеют определения моделей`);
 
-const projection = createProjection(geojson.features);
+const projection = createProjection(geojson.features, geojson.projection);
 const records = buildBuildingRecords(geojson, projection, curated);
 const engine = new NullEngine();
 const scene = new Scene(engine);

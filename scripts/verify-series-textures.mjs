@@ -9,7 +9,9 @@ import { NullEngine, Scene, Texture, Vector2, Vector3 } from '@babylonjs/core';
 import { MaterialCatalog } from '../src/city/MaterialCatalog.js';
 import { OmskBuildingMaterialPool } from '../scripts/OmskBuildingMaterialPool.ts';
 import { registerSeriesMaterials } from '../src/city/seriesMaterials.js';
-import { resolveBuildingMaterials, resolveSeriesForRecord } from '../src/city/materialResolver.js';
+import {
+  resolveBuildingMaterials, resolveSeriesForRecord, isBrickKhrushchevkaTextureSet,
+} from '../src/city/materialResolver.js';
 import { CityBuilder } from '../src/city/CityBuilder.js';
 import {
   buildOmskSeriesBatches, prepareSeriesFeature, buildFeatureWallData,
@@ -94,6 +96,8 @@ for (const id of pool.getTextureSetIds()) {
   const scale = pool.getScale(id);
   assert.ok(scale.tileWidthMeters > 0 && scale.tileHeightMeters > 0, `scale ${id}`);
   assert.ok(pool.hasTextureSet(id));
+  assert.equal(isBrickKhrushchevkaTextureSet(id), pool.getLayout(id).base === 'khrush_brick',
+    `кирпичный набор по справочнику текстур: ${id}`);
 }
 const metrics = pool.getMetricsForBuilding({ 'building:levels': 9 }, 'fallback_panel_brezh');
 assert.equal(metrics.floors, 9);
@@ -101,6 +105,11 @@ assert.ok(Math.abs(metrics.height - 9 * 2.8) < 1e-9);
 assert.equal(pool.getLayout('fallback_panel_highrise').base, 'late_panel', 'высотный панельный fallback — база late_panel');
 assert.equal(pool.getLayout('fallback_brick_highrise').base, 'brezh_brick', 'высотный кирпичный fallback — база brezh_brick');
 assert.notEqual(pool.getLayout('fallback_panel_highrise').base, 'brezh_panel', 'высотный fallback не использует плитку брежневки');
+// Бежевая штукатурка хрущёвок правого берега: тот же цвет/база, что у Ленинградской пл., 1.
+assert.equal(pool.getLayout('khrush_stucco_beige').base, pool.getLayout('stalin_stucco_shops').base,
+  'хрущёвки правого берега используют базу Л1');
+assert.equal(pool.getLayout('khrush_stucco_beige').tint, pool.getLayout('stalin_stucco_shops').tint,
+  'оттенок хрущёвок правого берега совпадает с Л1');
 const metrics17 = pool.getMetricsForBuilding({ 'building:levels': 17 }, 'fallback_panel_highrise');
 assert.equal(metrics17.floors, 17);
 assert.ok(Math.abs(metrics17.height - 17 * 3.0) < 1e-9);

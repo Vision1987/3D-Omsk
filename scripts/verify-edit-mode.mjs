@@ -24,7 +24,7 @@ const geojson = JSON.parse(
   readFileSync(new URL('../public/data/omsk_buildings.geojson', import.meta.url), 'utf8')
 );
 
-const projection = createProjection(geojson.features);
+const projection = createProjection(geojson.features, geojson.projection);
 const records = buildBuildingRecords(geojson, projection, curatedNameSet());
 
 // --- 1.1: обратная проекция ---
@@ -86,7 +86,7 @@ const buildingFeatures = geojson.features.filter(
   (f) => f.geometry?.type === 'Polygon' || f.geometry?.type === 'MultiPolygon'
 );
 assert.equal(records.length, buildingFeatures.length, 'число записей не изменилось');
-assert.equal(records.length, 25540, '25 540 зданий');
+assert.equal(records.length, 45464, '45 464 здания');
 for (let i = 0; i < records.length; i += 89) {
   const r = records[i];
   assert.ok(r.feature, `запись ${r.id} хранит исходную фичу`);

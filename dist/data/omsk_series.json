@@ -1,25 +1,38 @@
 {
   "version": 1,
-  "source": "dom.mingkh.ru street tables (Wayback), docs/omsk_mingkh_houses.csv",
+  "source": "dom.mingkh.ru street tables (Wayback) + ГИС ЖКХ (docs/data_gisgkh_157_Омская область.xlsx), docs/omsk_mingkh_houses.csv",
   "stats": {
-    "mingkhRows": 6342,
-    "mingkhSeriesRows": 1623,
-    "matched": 326,
-    "conflicts": 36,
+    "mingkhRows": 7549,
+    "mingkhSeriesRows": 2376,
+    "matched": 807,
+    "conflicts": 78,
     "ambiguous": 0,
     "noAddress": 0,
-    "notFound": 1261,
-    "unsupportedFamily": 87,
-    "coveringMkd": 2883,
-    "mkdWithSeries": 326,
-    "coveragePct": 11.3,
-    "seriesCoveragePct": 20.1,
+    "notFound": 1491,
+    "unsupportedFamily": 179,
+    "coveringMkd": 4500,
+    "mkdWithSeries": 807,
+    "coveragePct": 17.9,
+    "seriesCoveragePct": 34,
     "conflictReasons": {
-      "area": 3,
-      "floors": 40
+      "area": 15,
+      "duplicate-osm": 12,
+      "floors": 63
     }
   },
   "buildings": {
+    "relation/1475133": {
+      "seriesRaw": "III-90",
+      "family": "111-90 (ОКПС-90 / Омск-90)",
+      "mapperCanonical": "111-90 (ОКПС-90)",
+      "textureSetId": "late_panel_90_omsk",
+      "year": 1983,
+      "floors": 9,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
     "relation/1475137": {
       "seriesRaw": "III-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
@@ -27,6 +40,18 @@
       "textureSetId": "late_panel_90_omsk",
       "year": 1982,
       "floors": 9,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "relation/149862": {
+      "seriesRaw": "20356-1АС",
+      "family": "прочее / индивидуальный проект / неясный код",
+      "mapperCanonical": "",
+      "textureSetId": "",
+      "year": 2004,
+      "floors": 5,
       "match": {
         "method": "address+levels",
         "confidence": 0.9
@@ -68,6 +93,102 @@
         "confidence": 0.9
       }
     },
+    "relation/17789126": {
+      "seriesRaw": "1-335А",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1982,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.8
+      }
+    },
+    "relation/19792705": {
+      "seriesRaw": "86",
+      "family": "86 (неоднозначно, не 114-86)",
+      "mapperCanonical": "114-86",
+      "textureSetId": "brezh_brick_86",
+      "year": 1990,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.8
+      }
+    },
+    "relation/19792707": {
+      "seriesRaw": "1-335",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": null,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "relation/19839124": {
+      "seriesRaw": "86",
+      "family": "86 (неоднозначно, не 114-86)",
+      "mapperCanonical": "114-86",
+      "textureSetId": "brezh_brick_86",
+      "year": 1992,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.8
+      }
+    },
+    "relation/20616556": {
+      "seriesRaw": "1-335-А",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1973,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "relation/20675540": {
+      "seriesRaw": "серия 90",
+      "family": "111-90 (ОКПС-90 / Омск-90)",
+      "mapperCanonical": "111-90 (ОКПС-90)",
+      "textureSetId": "late_panel_90_omsk",
+      "year": 1990,
+      "floors": 9,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.8
+      }
+    },
+    "relation/20733408": {
+      "seriesRaw": "355-А",
+      "family": "прочее / индивидуальный проект / неясный код",
+      "mapperCanonical": "",
+      "textureSetId": "",
+      "year": 1981,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.8
+      }
+    },
+    "relation/2100291": {
+      "seriesRaw": "ОМ-932-АС",
+      "family": "прочее / индивидуальный проект / неясный код",
+      "mapperCanonical": "",
+      "textureSetId": "",
+      "year": 2011,
+      "floors": 14,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.8
+      }
+    },
     "relation/21190916": {
       "seriesRaw": "111-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
@@ -104,12 +225,96 @@
         "confidence": 0.8
       }
     },
+    "relation/9572269": {
+      "seriesRaw": "21407-1.1-ФР",
+      "family": "прочее / индивидуальный проект / неясный код",
+      "mapperCanonical": "",
+      "textureSetId": "",
+      "year": 2017,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/1017240846": {
+      "seriesRaw": "ОМ-1090-КЖ",
+      "family": "прочее / индивидуальный проект / неясный код",
+      "mapperCanonical": "",
+      "textureSetId": "",
+      "year": 2021,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/103497475": {
+      "seriesRaw": "97",
+      "family": "97 / 111-97",
+      "mapperCanonical": "111-97 (ОКПС-97)",
+      "textureSetId": "late_panel_97_omsk",
+      "year": 2007,
+      "floors": 10,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
     "way/103761492": {
       "seriesRaw": "090",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
       "textureSetId": "late_panel_90_omsk",
       "year": 1980,
+      "floors": 9,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/105250212": {
+      "seriesRaw": "132522",
+      "family": "прочее / индивидуальный проект / неясный код",
+      "mapperCanonical": "",
+      "textureSetId": "",
+      "year": 1990,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/108070056": {
+      "seriesRaw": "11686-АР",
+      "family": "прочее / индивидуальный проект / неясный код",
+      "mapperCanonical": "",
+      "textureSetId": "",
+      "year": 2009,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/108070060": {
+      "seriesRaw": "11686-АР",
+      "family": "прочее / индивидуальный проект / неясный код",
+      "mapperCanonical": "",
+      "textureSetId": "",
+      "year": 2009,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/108714287": {
+      "seriesRaw": "117/5-07-АС-1",
+      "family": "прочее / индивидуальный проект / неясный код",
+      "mapperCanonical": "",
+      "textureSetId": "",
+      "year": 2014,
       "floors": 9,
       "match": {
         "method": "address+levels",
@@ -164,6 +369,42 @@
         "confidence": 0.9
       }
     },
+    "way/1209359274": {
+      "seriesRaw": "2",
+      "family": "прочее / индивидуальный проект / неясный код",
+      "mapperCanonical": "",
+      "textureSetId": "",
+      "year": 2021,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/121527943": {
+      "seriesRaw": "097",
+      "family": "97 / 111-97",
+      "mapperCanonical": "111-97 (ОКПС-97)",
+      "textureSetId": "late_panel_97_omsk",
+      "year": 2011,
+      "floors": 10,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/124736088": {
+      "seriesRaw": "09-07АС.О",
+      "family": "прочее / индивидуальный проект / неясный код",
+      "mapperCanonical": "",
+      "textureSetId": "",
+      "year": 2008,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
     "way/126310916": {
       "seriesRaw": "2009-141-ар",
       "family": "прочее / индивидуальный проект / неясный код",
@@ -188,6 +429,18 @@
         "confidence": 0.9
       }
     },
+    "way/128478100": {
+      "seriesRaw": "11736-10-АР",
+      "family": "прочее / индивидуальный проект / неясный код",
+      "mapperCanonical": "",
+      "textureSetId": "",
+      "year": 2010,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
     "way/128800608": {
       "seriesRaw": "г. Омск, ул. Ленина, д. 28",
       "family": "прочее / индивидуальный проект / неясный код",
@@ -195,6 +448,18 @@
       "textureSetId": "",
       "year": 1962,
       "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.8
+      }
+    },
+    "way/1296435888": {
+      "seriesRaw": "1-464-Д-80",
+      "family": "1-464Д",
+      "mapperCanonical": "1-464Д",
+      "textureSetId": "brezh_panel_464d",
+      "year": 1989,
+      "floors": 9,
       "match": {
         "method": "address+levels",
         "confidence": 0.8
@@ -212,8 +477,56 @@
         "confidence": 0.85
       }
     },
+    "way/130001285": {
+      "seriesRaw": "1-335",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1995,
+      "floors": 10,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.8
+      }
+    },
+    "way/131416859": {
+      "seriesRaw": "10896",
+      "family": "прочее / индивидуальный проект / неясный код",
+      "mapperCanonical": "",
+      "textureSetId": "",
+      "year": null,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/131661732": {
+      "seriesRaw": "II-29",
+      "family": "II-29",
+      "mapperCanonical": "II-29",
+      "textureSetId": "khrush_brick_ii29",
+      "year": 1973,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
     "way/133591072": {
       "seriesRaw": "97серия",
+      "family": "97 / 111-97",
+      "mapperCanonical": "111-97 (ОКПС-97)",
+      "textureSetId": "late_panel_97_omsk",
+      "year": 2011,
+      "floors": 10,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/133591073": {
+      "seriesRaw": "097",
       "family": "97 / 111-97",
       "mapperCanonical": "111-97 (ОКПС-97)",
       "textureSetId": "late_panel_97_omsk",
@@ -236,6 +549,42 @@
         "confidence": 0.9
       }
     },
+    "way/134110575": {
+      "seriesRaw": "20816-1-АС",
+      "family": "прочее / индивидуальный проект / неясный код",
+      "mapperCanonical": "",
+      "textureSetId": "",
+      "year": 2016,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/134521457": {
+      "seriesRaw": "II-66",
+      "family": "II-66",
+      "mapperCanonical": "",
+      "textureSetId": "",
+      "year": 2011,
+      "floors": 9,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/136278822": {
+      "seriesRaw": "86-021-86,86-04-86",
+      "family": "86 (неоднозначно, не 114-86)",
+      "mapperCanonical": "114-86",
+      "textureSetId": "brezh_brick_86",
+      "year": 1999,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
     "way/136290765": {
       "seriesRaw": "20596-1-АС 2.1",
       "family": "прочее / индивидуальный проект / неясный код",
@@ -248,12 +597,96 @@
         "confidence": 0.9
       }
     },
+    "way/136479529": {
+      "seriesRaw": "104/5-07-4АС-01",
+      "family": "прочее / индивидуальный проект / неясный код",
+      "mapperCanonical": "",
+      "textureSetId": "",
+      "year": 2009,
+      "floors": 7,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/136479534": {
+      "seriesRaw": "114/5-07-2-АС-1",
+      "family": "прочее / индивидуальный проект / неясный код",
+      "mapperCanonical": "",
+      "textureSetId": "",
+      "year": 2008,
+      "floors": 10,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/136479535": {
+      "seriesRaw": "97",
+      "family": "97 / 111-97",
+      "mapperCanonical": "111-97 (ОКПС-97)",
+      "textureSetId": "late_panel_97_omsk",
+      "year": 2006,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/136479545": {
+      "seriesRaw": "114/5-07-АС-1",
+      "family": "прочее / индивидуальный проект / неясный код",
+      "mapperCanonical": "",
+      "textureSetId": "",
+      "year": 2008,
+      "floors": 7,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
     "way/136962691": {
       "seriesRaw": "90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
       "textureSetId": "late_panel_90_omsk",
       "year": 1985,
+      "floors": 9,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/137185418": {
+      "seriesRaw": "097",
+      "family": "97 / 111-97",
+      "mapperCanonical": "111-97 (ОКПС-97)",
+      "textureSetId": "late_panel_97_omsk",
+      "year": 2007,
+      "floors": 10,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/138706645": {
+      "seriesRaw": "90",
+      "family": "111-90 (ОКПС-90 / Омск-90)",
+      "mapperCanonical": "111-90 (ОКПС-90)",
+      "textureSetId": "late_panel_90_omsk",
+      "year": 2004,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/148563919": {
+      "seriesRaw": "1.335",
+      "family": "прочее / индивидуальный проект / неясный код",
+      "mapperCanonical": "",
+      "textureSetId": "",
+      "year": 1986,
       "floors": 9,
       "match": {
         "method": "address+levels",
@@ -272,6 +705,18 @@
         "confidence": 0.9
       }
     },
+    "way/149123789": {
+      "seriesRaw": "20188-1бтп",
+      "family": "прочее / индивидуальный проект / неясный код",
+      "mapperCanonical": "",
+      "textureSetId": "",
+      "year": 2008,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
     "way/149123810": {
       "seriesRaw": "ОМ-49/04-АР",
       "family": "прочее / индивидуальный проект / неясный код",
@@ -282,6 +727,30 @@
       "match": {
         "method": "address+levels",
         "confidence": 0.9
+      }
+    },
+    "way/149385963": {
+      "seriesRaw": "145/5-07-7-АС-01",
+      "family": "прочее / индивидуальный проект / неясный код",
+      "mapperCanonical": "",
+      "textureSetId": "",
+      "year": 2010,
+      "floors": 10,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/150157393": {
+      "seriesRaw": "86-014/1",
+      "family": "86 (неоднозначно, не 114-86)",
+      "mapperCanonical": "114-86",
+      "textureSetId": "brezh_brick_86",
+      "year": 1998,
+      "floors": 9,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.8
       }
     },
     "way/150455966": {
@@ -296,6 +765,30 @@
         "confidence": 0.8
       }
     },
+    "way/150456970": {
+      "seriesRaw": "07/2015-1-АР",
+      "family": "прочее / индивидуальный проект / неясный код",
+      "mapperCanonical": "",
+      "textureSetId": "",
+      "year": 2018,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/150766338": {
+      "seriesRaw": "11736-3.1-АР",
+      "family": "прочее / индивидуальный проект / неясный код",
+      "mapperCanonical": "",
+      "textureSetId": "",
+      "year": 2008,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
     "way/150766382": {
       "seriesRaw": "02-06-01",
       "family": "прочее / индивидуальный проект / неясный код",
@@ -308,6 +801,18 @@
         "confidence": 0.8
       }
     },
+    "way/1517932038": {
+      "seriesRaw": "1-464-Д-86",
+      "family": "1-464Д",
+      "mapperCanonical": "1-464Д",
+      "textureSetId": "brezh_panel_464d",
+      "year": 1976,
+      "floors": 9,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
     "way/153304037": {
       "seriesRaw": "11726-136-АР",
       "family": "прочее / индивидуальный проект / неясный код",
@@ -315,6 +820,42 @@
       "textureSetId": "",
       "year": 2016,
       "floors": 6,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/153304038": {
+      "seriesRaw": "11726-147-АС",
+      "family": "прочее / индивидуальный проект / неясный код",
+      "mapperCanonical": "",
+      "textureSetId": "",
+      "year": 2011,
+      "floors": 6,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/155112007": {
+      "seriesRaw": "6670542",
+      "family": "прочее / индивидуальный проект / неясный код",
+      "mapperCanonical": "",
+      "textureSetId": "",
+      "year": 2012,
+      "floors": 10,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/156814468": {
+      "seriesRaw": "11/220-АР1",
+      "family": "прочее / индивидуальный проект / неясный код",
+      "mapperCanonical": "",
+      "textureSetId": "",
+      "year": 2012,
+      "floors": 10,
       "match": {
         "method": "address+levels",
         "confidence": 0.9
@@ -416,6 +957,18 @@
         "confidence": 0.9
       }
     },
+    "way/176306639": {
+      "seriesRaw": "97серия",
+      "family": "97 / 111-97",
+      "mapperCanonical": "111-97 (ОКПС-97)",
+      "textureSetId": "late_panel_97_omsk",
+      "year": 2012,
+      "floors": 10,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
     "way/176443322": {
       "seriesRaw": "серия 97",
       "family": "97 / 111-97",
@@ -440,6 +993,18 @@
         "confidence": 0.85
       }
     },
+    "way/182970889": {
+      "seriesRaw": "20499",
+      "family": "прочее / индивидуальный проект / неясный код",
+      "mapperCanonical": "",
+      "textureSetId": "",
+      "year": 2009,
+      "floors": 10,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
     "way/201083311": {
       "seriesRaw": "12018-АР",
       "family": "прочее / индивидуальный проект / неясный код",
@@ -462,6 +1027,42 @@
       "match": {
         "method": "address+levels",
         "confidence": 0.9
+      }
+    },
+    "way/209718774": {
+      "seriesRaw": "007-АС 2",
+      "family": "прочее / индивидуальный проект / неясный код",
+      "mapperCanonical": "",
+      "textureSetId": "",
+      "year": 2012,
+      "floors": 12,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/221686794": {
+      "seriesRaw": "97",
+      "family": "97 / 111-97",
+      "mapperCanonical": "111-97 (ОКПС-97)",
+      "textureSetId": "late_panel_97_omsk",
+      "year": 2013,
+      "floors": 10,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/225664622": {
+      "seriesRaw": "1-335",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1958,
+      "floors": 2,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
       }
     },
     "way/228234712": {
@@ -500,6 +1101,18 @@
         "confidence": 0.9
       }
     },
+    "way/229368204": {
+      "seriesRaw": "11635-4-АР",
+      "family": "прочее / индивидуальный проект / неясный код",
+      "mapperCanonical": "",
+      "textureSetId": "",
+      "year": 2012,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
     "way/241060271": {
       "seriesRaw": "ОМ-49/04-АР",
       "family": "прочее / индивидуальный проект / неясный код",
@@ -512,6 +1125,18 @@
         "confidence": 0.9
       }
     },
+    "way/242562139": {
+      "seriesRaw": "086",
+      "family": "86 (неоднозначно, не 114-86)",
+      "mapperCanonical": "114-86",
+      "textureSetId": "brezh_brick_86",
+      "year": 1986,
+      "floors": 9,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
     "way/246750627": {
       "seriesRaw": "1-335 ОМ",
       "family": "1-335-ОМ",
@@ -519,6 +1144,18 @@
       "textureSetId": "khrush_panel_335_om",
       "year": 2014,
       "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/251592960": {
+      "seriesRaw": "097",
+      "family": "97 / 111-97",
+      "mapperCanonical": "111-97 (ОКПС-97)",
+      "textureSetId": "late_panel_97_omsk",
+      "year": 2014,
+      "floors": 10,
       "match": {
         "method": "address+levels",
         "confidence": 0.9
@@ -548,6 +1185,30 @@
         "confidence": 0.9
       }
     },
+    "way/298746248": {
+      "seriesRaw": "163/5-11-8-АР",
+      "family": "прочее / индивидуальный проект / неясный код",
+      "mapperCanonical": "",
+      "textureSetId": "",
+      "year": 2014,
+      "floors": 16,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/315257311": {
+      "seriesRaw": "097",
+      "family": "97 / 111-97",
+      "mapperCanonical": "111-97 (ОКПС-97)",
+      "textureSetId": "late_panel_97_omsk",
+      "year": 2016,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.8
+      }
+    },
     "way/315413774": {
       "seriesRaw": "г. Омск, ул. Ленина, д. 47",
       "family": "прочее / индивидуальный проект / неясный код",
@@ -555,6 +1216,42 @@
       "textureSetId": "",
       "year": 1935,
       "floors": 4,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/31634284": {
+      "seriesRaw": "1-335",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1959,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.8
+      }
+    },
+    "way/31634286": {
+      "seriesRaw": "1-335",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1959,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.8
+      }
+    },
+    "way/31634289": {
+      "seriesRaw": "1-335",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1958,
+      "floors": 5,
       "match": {
         "method": "address+levels",
         "confidence": 0.9
@@ -596,6 +1293,18 @@
         "confidence": 0.9
       }
     },
+    "way/31634318": {
+      "seriesRaw": "1-335",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1956,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
     "way/31634322": {
       "seriesRaw": "г. Омск, ул. Полковая, д. 28",
       "family": "прочее / индивидуальный проект / неясный код",
@@ -620,6 +1329,186 @@
         "confidence": 0.9
       }
     },
+    "way/31635625": {
+      "seriesRaw": "1-335",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1959,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/31638975": {
+      "seriesRaw": "1-447",
+      "family": "1-447",
+      "mapperCanonical": "1-447",
+      "textureSetId": "khrush_brick_447",
+      "year": 1966,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/31645130": {
+      "seriesRaw": "164-80",
+      "family": "прочее / индивидуальный проект / неясный код",
+      "mapperCanonical": "",
+      "textureSetId": "",
+      "year": 1977,
+      "floors": 9,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/31645154": {
+      "seriesRaw": "1-335-ОМ",
+      "family": "1-335-ОМ",
+      "mapperCanonical": "1-335-ОМ",
+      "textureSetId": "khrush_panel_335_om",
+      "year": 1948,
+      "floors": 3,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.8
+      }
+    },
+    "way/31645164": {
+      "seriesRaw": "1-447",
+      "family": "1-447",
+      "mapperCanonical": "1-447",
+      "textureSetId": "khrush_brick_447",
+      "year": 1970,
+      "floors": 9,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/31645179": {
+      "seriesRaw": "1.020",
+      "family": "прочее / индивидуальный проект / неясный код",
+      "mapperCanonical": "",
+      "textureSetId": "",
+      "year": 1967,
+      "floors": 9,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/31645182": {
+      "seriesRaw": "1-335",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1963,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/31645191": {
+      "seriesRaw": "1-464",
+      "family": "1-464",
+      "mapperCanonical": "1-464",
+      "textureSetId": "khrush_panel_464",
+      "year": 1968,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/31645192": {
+      "seriesRaw": "1-447",
+      "family": "1-447",
+      "mapperCanonical": "1-447",
+      "textureSetId": "khrush_brick_447",
+      "year": 1967,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/31645193": {
+      "seriesRaw": "1-447",
+      "family": "1-447",
+      "mapperCanonical": "1-447",
+      "textureSetId": "khrush_brick_447",
+      "year": 1967,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/320781305": {
+      "seriesRaw": "163/5-11-8-АР",
+      "family": "прочее / индивидуальный проект / неясный код",
+      "mapperCanonical": "",
+      "textureSetId": "",
+      "year": 2016,
+      "floors": 16,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/34945437": {
+      "seriesRaw": "1-447",
+      "family": "1-447",
+      "mapperCanonical": "1-447",
+      "textureSetId": "khrush_brick_447",
+      "year": 1962,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/35218102": {
+      "seriesRaw": "1-447",
+      "family": "1-447",
+      "mapperCanonical": "1-447",
+      "textureSetId": "khrush_brick_447",
+      "year": 1958,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/35218109": {
+      "seriesRaw": "1-335 Панельный",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1973,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/35218110": {
+      "seriesRaw": "1-447",
+      "family": "1-447",
+      "mapperCanonical": "1-447",
+      "textureSetId": "khrush_brick_447",
+      "year": 1975,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
     "way/35218142": {
       "seriesRaw": "кирптчный",
       "family": "прочее / индивидуальный проект / неясный код",
@@ -632,6 +1521,30 @@
         "confidence": 0.9
       }
     },
+    "way/35218144": {
+      "seriesRaw": "90",
+      "family": "111-90 (ОКПС-90 / Омск-90)",
+      "mapperCanonical": "111-90 (ОКПС-90)",
+      "textureSetId": "late_panel_90_omsk",
+      "year": 2001,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/35218753": {
+      "seriesRaw": "1-419",
+      "family": "прочее / индивидуальный проект / неясный код",
+      "mapperCanonical": "",
+      "textureSetId": "",
+      "year": 1953,
+      "floors": 4,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
     "way/35220647": {
       "seriesRaw": "ктрпичный",
       "family": "прочее / индивидуальный проект / неясный код",
@@ -639,6 +1552,18 @@
       "textureSetId": "",
       "year": 1993,
       "floors": 6,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/35220648": {
+      "seriesRaw": "99-002-АС-7",
+      "family": "прочее / индивидуальный проект / неясный код",
+      "mapperCanonical": "",
+      "textureSetId": "",
+      "year": null,
+      "floors": null,
       "match": {
         "method": "address+levels",
         "confidence": 0.85
@@ -687,6 +1612,18 @@
       "textureSetId": "",
       "year": 1984,
       "floors": 9,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/35220660": {
+      "seriesRaw": "170",
+      "family": "прочее / индивидуальный проект / неясный код",
+      "mapperCanonical": "",
+      "textureSetId": "",
+      "year": 1990,
+      "floors": 10,
       "match": {
         "method": "address+levels",
         "confidence": 0.9
@@ -944,6 +1881,42 @@
         "confidence": 0.9
       }
     },
+    "way/35223105": {
+      "seriesRaw": "111-90",
+      "family": "111-90 (ОКПС-90 / Омск-90)",
+      "mapperCanonical": "111-90 (ОКПС-90)",
+      "textureSetId": "late_panel_90_omsk",
+      "year": 1975,
+      "floors": 9,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/35223106": {
+      "seriesRaw": "I-97",
+      "family": "прочее / индивидуальный проект / неясный код",
+      "mapperCanonical": "",
+      "textureSetId": "",
+      "year": 1987,
+      "floors": 16,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/35223110": {
+      "seriesRaw": "111-90",
+      "family": "111-90 (ОКПС-90 / Омск-90)",
+      "mapperCanonical": "111-90 (ОКПС-90)",
+      "textureSetId": "late_panel_90_omsk",
+      "year": 1976,
+      "floors": 9,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
     "way/35223111": {
       "seriesRaw": "III-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
@@ -954,6 +1927,90 @@
       "match": {
         "method": "address+levels",
         "confidence": 0.9
+      }
+    },
+    "way/35223112": {
+      "seriesRaw": "1-335-А",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1974,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/35223113": {
+      "seriesRaw": "1-335-А",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1975,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/35223114": {
+      "seriesRaw": "I-97",
+      "family": "прочее / индивидуальный проект / неясный код",
+      "mapperCanonical": "",
+      "textureSetId": "",
+      "year": 1986,
+      "floors": 12,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/35223115": {
+      "seriesRaw": "111-90",
+      "family": "111-90 (ОКПС-90 / Омск-90)",
+      "mapperCanonical": "111-90 (ОКПС-90)",
+      "textureSetId": "late_panel_90_omsk",
+      "year": 1990,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/35223118": {
+      "seriesRaw": "111-90",
+      "family": "111-90 (ОКПС-90 / Омск-90)",
+      "mapperCanonical": "111-90 (ОКПС-90)",
+      "textureSetId": "late_panel_90_omsk",
+      "year": 1993,
+      "floors": 10,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.8
+      }
+    },
+    "way/35223122": {
+      "seriesRaw": "1-335-А",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1979,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/35223124": {
+      "seriesRaw": "1-335-А",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1978,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
       }
     },
     "way/35223129": {
@@ -968,6 +2025,30 @@
         "confidence": 0.9
       }
     },
+    "way/35223130": {
+      "seriesRaw": "111-90",
+      "family": "111-90 (ОКПС-90 / Омск-90)",
+      "mapperCanonical": "111-90 (ОКПС-90)",
+      "textureSetId": "late_panel_90_omsk",
+      "year": 1978,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/35223134": {
+      "seriesRaw": "1-464-Д-80",
+      "family": "1-464Д",
+      "mapperCanonical": "1-464Д",
+      "textureSetId": "brezh_panel_464d",
+      "year": 1980,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
     "way/35223137": {
       "seriesRaw": "1-464-Д-80",
       "family": "1-464Д",
@@ -980,6 +2061,30 @@
         "confidence": 0.9
       }
     },
+    "way/35223138": {
+      "seriesRaw": "111-90",
+      "family": "111-90 (ОКПС-90 / Омск-90)",
+      "mapperCanonical": "111-90 (ОКПС-90)",
+      "textureSetId": "late_panel_90_omsk",
+      "year": 1978,
+      "floors": 9,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/35223139": {
+      "seriesRaw": "111-90",
+      "family": "111-90 (ОКПС-90 / Омск-90)",
+      "mapperCanonical": "111-90 (ОКПС-90)",
+      "textureSetId": "late_panel_90_omsk",
+      "year": 1978,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
     "way/35223140": {
       "seriesRaw": "111-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
@@ -987,6 +2092,990 @@
       "textureSetId": "late_panel_90_omsk",
       "year": 1978,
       "floors": 9,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/35223146": {
+      "seriesRaw": "I-335",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1974,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/35223148": {
+      "seriesRaw": "1-335-А",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1974,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/35223149": {
+      "seriesRaw": "I-335",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1974,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/35223150": {
+      "seriesRaw": "ОКПС-97",
+      "family": "97 / 111-97",
+      "mapperCanonical": "111-97 (ОКПС-97)",
+      "textureSetId": "late_panel_97_omsk",
+      "year": 1987,
+      "floors": 12,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/35223151": {
+      "seriesRaw": "1-335-А",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1974,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/35270768": {
+      "seriesRaw": "1-335-А",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1973,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/35270769": {
+      "seriesRaw": "1-85",
+      "family": "прочее / индивидуальный проект / неясный код",
+      "mapperCanonical": "",
+      "textureSetId": "",
+      "year": 1982,
+      "floors": 9,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/35270770": {
+      "seriesRaw": "III-90",
+      "family": "111-90 (ОКПС-90 / Омск-90)",
+      "mapperCanonical": "111-90 (ОКПС-90)",
+      "textureSetId": "late_panel_90_omsk",
+      "year": 1977,
+      "floors": 9,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/35270771": {
+      "seriesRaw": "1-85",
+      "family": "прочее / индивидуальный проект / неясный код",
+      "mapperCanonical": "",
+      "textureSetId": "",
+      "year": 1978,
+      "floors": 9,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/35270773": {
+      "seriesRaw": "1-335-А",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1973,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/35270775": {
+      "seriesRaw": "1-335-А",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1979,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/35270776": {
+      "seriesRaw": "1-335-А",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1973,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/35270777": {
+      "seriesRaw": "1-335-А",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1974,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/35270778": {
+      "seriesRaw": "1-335-А",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1979,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/35270779": {
+      "seriesRaw": "I-335",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1979,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/35270780": {
+      "seriesRaw": "I-335",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1979,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/35270781": {
+      "seriesRaw": "1-335-А",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1973,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/35270784": {
+      "seriesRaw": "1-335-А",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1976,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/35270785": {
+      "seriesRaw": "1-335-ОМ",
+      "family": "1-335-ОМ",
+      "mapperCanonical": "1-335-ОМ",
+      "textureSetId": "khrush_panel_335_om",
+      "year": 1990,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/35270786": {
+      "seriesRaw": "1-335-А",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1973,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/35270789": {
+      "seriesRaw": "111-90",
+      "family": "111-90 (ОКПС-90 / Омск-90)",
+      "mapperCanonical": "111-90 (ОКПС-90)",
+      "textureSetId": "late_panel_90_omsk",
+      "year": 1980,
+      "floors": 9,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/35270790": {
+      "seriesRaw": "1-335-А",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1973,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/35270791": {
+      "seriesRaw": "1-335-А",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1973,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/35270792": {
+      "seriesRaw": "1-335-А",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1973,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/35270793": {
+      "seriesRaw": "1-335-А",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1973,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/35270795": {
+      "seriesRaw": "1-335-А",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1974,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/35270796": {
+      "seriesRaw": "III-97",
+      "family": "97 / 111-97",
+      "mapperCanonical": "111-97 (ОКПС-97)",
+      "textureSetId": "late_panel_97_omsk",
+      "year": 1977,
+      "floors": 9,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/35270797": {
+      "seriesRaw": "1-335-А",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1974,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/35270798": {
+      "seriesRaw": "1-335-А",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": null,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/35270799": {
+      "seriesRaw": "1-335-А",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1975,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/35270800": {
+      "seriesRaw": "1-335-А",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1973,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/35270801": {
+      "seriesRaw": "111-90",
+      "family": "111-90 (ОКПС-90 / Омск-90)",
+      "mapperCanonical": "111-90 (ОКПС-90)",
+      "textureSetId": "late_panel_90_omsk",
+      "year": 1988,
+      "floors": 9,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/35278644": {
+      "seriesRaw": "90",
+      "family": "111-90 (ОКПС-90 / Омск-90)",
+      "mapperCanonical": "111-90 (ОКПС-90)",
+      "textureSetId": "late_panel_90_omsk",
+      "year": 1982,
+      "floors": 9,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/35278646": {
+      "seriesRaw": "III-90",
+      "family": "111-90 (ОКПС-90 / Омск-90)",
+      "mapperCanonical": "111-90 (ОКПС-90)",
+      "textureSetId": "late_panel_90_omsk",
+      "year": 1985,
+      "floors": 9,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/35278647": {
+      "seriesRaw": "90",
+      "family": "111-90 (ОКПС-90 / Омск-90)",
+      "mapperCanonical": "111-90 (ОКПС-90)",
+      "textureSetId": "late_panel_90_omsk",
+      "year": 1978,
+      "floors": 9,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/35278656": {
+      "seriesRaw": "I-464 Д",
+      "family": "1-464Д",
+      "mapperCanonical": "1-464Д",
+      "textureSetId": "brezh_panel_464d",
+      "year": 1988,
+      "floors": 16,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/35278666": {
+      "seriesRaw": "ОКПС-97",
+      "family": "97 / 111-97",
+      "mapperCanonical": "111-97 (ОКПС-97)",
+      "textureSetId": "late_panel_97_omsk",
+      "year": 1989,
+      "floors": 12,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/35474840": {
+      "seriesRaw": "111-90",
+      "family": "111-90 (ОКПС-90 / Омск-90)",
+      "mapperCanonical": "111-90 (ОКПС-90)",
+      "textureSetId": "late_panel_90_omsk",
+      "year": 1976,
+      "floors": 9,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/35474841": {
+      "seriesRaw": "1-335-А",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1978,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/35474842": {
+      "seriesRaw": "1-335-А",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1975,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/35474843": {
+      "seriesRaw": "1-335-А",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1975,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/35474844": {
+      "seriesRaw": "1-335-А",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1975,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/35474845": {
+      "seriesRaw": "1-335 А",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1975,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/35474846": {
+      "seriesRaw": "1-335-А",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1975,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/35474847": {
+      "seriesRaw": "1-335-А",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1975,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/35474848": {
+      "seriesRaw": "1-335-А",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1974,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/35474849": {
+      "seriesRaw": "1-335-А",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1974,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/35474850": {
+      "seriesRaw": "I-335",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1979,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/35474851": {
+      "seriesRaw": "1-335-А",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1975,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/35474852": {
+      "seriesRaw": "1-335-А",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1975,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/35474853": {
+      "seriesRaw": "1-335-А",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1976,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/35474854": {
+      "seriesRaw": "1-335-А",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1975,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/35474855": {
+      "seriesRaw": "335",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "",
+      "textureSetId": "khrush_panel_335",
+      "year": 1975,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/35474856": {
+      "seriesRaw": "1-335-А",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1976,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/35474857": {
+      "seriesRaw": "1-335-А",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1975,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/35474859": {
+      "seriesRaw": "1-335-А",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1976,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/35474860": {
+      "seriesRaw": "1-335-А",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1979,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/35474861": {
+      "seriesRaw": "III-90",
+      "family": "111-90 (ОКПС-90 / Омск-90)",
+      "mapperCanonical": "111-90 (ОКПС-90)",
+      "textureSetId": "late_panel_90_omsk",
+      "year": 1976,
+      "floors": 9,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/35474862": {
+      "seriesRaw": "111-90",
+      "family": "111-90 (ОКПС-90 / Омск-90)",
+      "mapperCanonical": "111-90 (ОКПС-90)",
+      "textureSetId": "late_panel_90_omsk",
+      "year": 1976,
+      "floors": 9,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/35474863": {
+      "seriesRaw": "111-90",
+      "family": "111-90 (ОКПС-90 / Омск-90)",
+      "mapperCanonical": "111-90 (ОКПС-90)",
+      "textureSetId": "late_panel_90_omsk",
+      "year": 1977,
+      "floors": 9,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/35474864": {
+      "seriesRaw": "1-464 Д",
+      "family": "1-464Д",
+      "mapperCanonical": "1-464Д",
+      "textureSetId": "brezh_panel_464d",
+      "year": 1977,
+      "floors": 12,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/35474865": {
+      "seriesRaw": "1-464-Э-54",
+      "family": "1-464",
+      "mapperCanonical": "1-464",
+      "textureSetId": "khrush_panel_464",
+      "year": 1976,
+      "floors": 12,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/35474866": {
+      "seriesRaw": "I-464 Д",
+      "family": "1-464Д",
+      "mapperCanonical": "1-464Д",
+      "textureSetId": "brezh_panel_464d",
+      "year": 1977,
+      "floors": 12,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/35474867": {
+      "seriesRaw": "III-97",
+      "family": "97 / 111-97",
+      "mapperCanonical": "111-97 (ОКПС-97)",
+      "textureSetId": "late_panel_97_omsk",
+      "year": 1977,
+      "floors": 9,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.95
+      }
+    },
+    "way/35474868": {
+      "seriesRaw": "1-464-Э-54",
+      "family": "1-464",
+      "mapperCanonical": "1-464",
+      "textureSetId": "khrush_panel_464",
+      "year": 1977,
+      "floors": 12,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/35474869": {
+      "seriesRaw": "III-97",
+      "family": "97 / 111-97",
+      "mapperCanonical": "111-97 (ОКПС-97)",
+      "textureSetId": "late_panel_97_omsk",
+      "year": 1976,
+      "floors": 9,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/35474871": {
+      "seriesRaw": "1-464-Д-86",
+      "family": "1-464Д",
+      "mapperCanonical": "1-464Д",
+      "textureSetId": "brezh_panel_464d",
+      "year": 1976,
+      "floors": 9,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/35474872": {
+      "seriesRaw": "I-335",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1974,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/35474873": {
+      "seriesRaw": "1-335-А",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1974,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/35474874": {
+      "seriesRaw": "86",
+      "family": "86 (неоднозначно, не 114-86)",
+      "mapperCanonical": "114-86",
+      "textureSetId": "brezh_brick_86",
+      "year": 1993,
+      "floors": 9,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/35474875": {
+      "seriesRaw": "III-97",
+      "family": "97 / 111-97",
+      "mapperCanonical": "111-97 (ОКПС-97)",
+      "textureSetId": "late_panel_97_omsk",
+      "year": 1976,
+      "floors": 9,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/377274666": {
+      "seriesRaw": "163/5-11-5-АР",
+      "family": "прочее / индивидуальный проект / неясный код",
+      "mapperCanonical": "",
+      "textureSetId": "",
+      "year": 2016,
+      "floors": 10,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/38150905": {
+      "seriesRaw": "090",
+      "family": "111-90 (ОКПС-90 / Омск-90)",
+      "mapperCanonical": "111-90 (ОКПС-90)",
+      "textureSetId": "late_panel_90_omsk",
+      "year": 1984,
+      "floors": 9,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/38150907": {
+      "seriesRaw": "090",
+      "family": "111-90 (ОКПС-90 / Омск-90)",
+      "mapperCanonical": "111-90 (ОКПС-90)",
+      "textureSetId": "late_panel_90_omsk",
+      "year": 1985,
+      "floors": 9,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/38150908": {
+      "seriesRaw": "090",
+      "family": "111-90 (ОКПС-90 / Омск-90)",
+      "mapperCanonical": "111-90 (ОКПС-90)",
+      "textureSetId": "late_panel_90_omsk",
+      "year": 1984,
+      "floors": 9,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/38150910": {
+      "seriesRaw": "086",
+      "family": "86 (неоднозначно, не 114-86)",
+      "mapperCanonical": "114-86",
+      "textureSetId": "brezh_brick_86",
+      "year": 1983,
+      "floors": 9,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/38150924": {
+      "seriesRaw": "\"97\"1023-20",
+      "family": "прочее / индивидуальный проект / неясный код",
+      "mapperCanonical": "",
+      "textureSetId": "",
+      "year": 1995,
+      "floors": 12,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/38150926": {
+      "seriesRaw": "1-464д-84",
+      "family": "1-464Д",
+      "mapperCanonical": "1-464Д",
+      "textureSetId": "brezh_panel_464d",
+      "year": 1985,
+      "floors": 9,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/38150929": {
+      "seriesRaw": "1р-447с-25/65",
+      "family": "прочее / индивидуальный проект / неясный код",
+      "mapperCanonical": "",
+      "textureSetId": "",
+      "year": 1980,
+      "floors": 9,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/38150930": {
+      "seriesRaw": "1р-447с-25/65",
+      "family": "прочее / индивидуальный проект / неясный код",
+      "mapperCanonical": "",
+      "textureSetId": "",
+      "year": 1980,
+      "floors": 9,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/38150931": {
+      "seriesRaw": "ОКПС-90",
+      "family": "111-90 (ОКПС-90 / Омск-90)",
+      "mapperCanonical": "111-90 (ОКПС-90)",
+      "textureSetId": "late_panel_90_omsk",
+      "year": 2009,
+      "floors": 10,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/38150934": {
+      "seriesRaw": "1-335а",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1986,
+      "floors": 5,
       "match": {
         "method": "address+levels",
         "confidence": 0.9
@@ -1100,6 +3189,162 @@
         "confidence": 0.9
       }
     },
+    "way/38329527": {
+      "seriesRaw": "090-045/1",
+      "family": "прочее / индивидуальный проект / неясный код",
+      "mapperCanonical": "",
+      "textureSetId": "",
+      "year": 1986,
+      "floors": 9,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/38329528": {
+      "seriesRaw": "090-045/1",
+      "family": "прочее / индивидуальный проект / неясный код",
+      "mapperCanonical": "",
+      "textureSetId": "",
+      "year": 1987,
+      "floors": 9,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/38329535": {
+      "seriesRaw": "86-014/1,2",
+      "family": "86 (неоднозначно, не 114-86)",
+      "mapperCanonical": "114-86",
+      "textureSetId": "brezh_brick_86",
+      "year": 1988,
+      "floors": 9,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/38329538": {
+      "seriesRaw": "1-335 ом",
+      "family": "1-335-ОМ",
+      "mapperCanonical": "1-335-ОМ",
+      "textureSetId": "khrush_panel_335_om",
+      "year": 1985,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/38329539": {
+      "seriesRaw": "090",
+      "family": "111-90 (ОКПС-90 / Омск-90)",
+      "mapperCanonical": "111-90 (ОКПС-90)",
+      "textureSetId": "late_panel_90_omsk",
+      "year": 1988,
+      "floors": 9,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/38329546": {
+      "seriesRaw": "086",
+      "family": "86 (неоднозначно, не 114-86)",
+      "mapperCanonical": "114-86",
+      "textureSetId": "brezh_brick_86",
+      "year": 1985,
+      "floors": 9,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/38329547": {
+      "seriesRaw": "086",
+      "family": "86 (неоднозначно, не 114-86)",
+      "mapperCanonical": "114-86",
+      "textureSetId": "brezh_brick_86",
+      "year": 1987,
+      "floors": 9,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/38329549": {
+      "seriesRaw": "086",
+      "family": "86 (неоднозначно, не 114-86)",
+      "mapperCanonical": "114-86",
+      "textureSetId": "brezh_brick_86",
+      "year": 1987,
+      "floors": 9,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/38329552": {
+      "seriesRaw": "90-045/1",
+      "family": "111-90 (ОКПС-90 / Омск-90)",
+      "mapperCanonical": "111-90 (ОКПС-90)",
+      "textureSetId": "late_panel_90_omsk",
+      "year": null,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/38329553": {
+      "seriesRaw": "090-045/1",
+      "family": "прочее / индивидуальный проект / неясный код",
+      "mapperCanonical": "",
+      "textureSetId": "",
+      "year": 1988,
+      "floors": 9,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/38329559": {
+      "seriesRaw": "090",
+      "family": "111-90 (ОКПС-90 / Омск-90)",
+      "mapperCanonical": "111-90 (ОКПС-90)",
+      "textureSetId": "late_panel_90_omsk",
+      "year": 1989,
+      "floors": 10,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/38329560": {
+      "seriesRaw": "090",
+      "family": "111-90 (ОКПС-90 / Омск-90)",
+      "mapperCanonical": "111-90 (ОКПС-90)",
+      "textureSetId": "late_panel_90_omsk",
+      "year": null,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/38329562": {
+      "seriesRaw": "серия 97",
+      "family": "97 / 111-97",
+      "mapperCanonical": "111-97 (ОКПС-97)",
+      "textureSetId": "late_panel_97_omsk",
+      "year": 1996,
+      "floors": 12,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
     "way/38617132": {
       "seriesRaw": "г. Омск, ул. Декабристов, д. 130, 130а",
       "family": "прочее / индивидуальный проект / неясный код",
@@ -1107,6 +3352,18 @@
       "textureSetId": "",
       "year": 1942,
       "floors": 4,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/38617197": {
+      "seriesRaw": "АКПС-90",
+      "family": "прочее / индивидуальный проект / неясный код",
+      "mapperCanonical": "",
+      "textureSetId": "",
+      "year": 91,
+      "floors": 9,
       "match": {
         "method": "address+levels",
         "confidence": 0.9
@@ -1124,6 +3381,42 @@
         "confidence": 0.8
       }
     },
+    "way/39032872": {
+      "seriesRaw": "Серия 97",
+      "family": "97 / 111-97",
+      "mapperCanonical": "111-97 (ОКПС-97)",
+      "textureSetId": "late_panel_97_omsk",
+      "year": 2003,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/39032875": {
+      "seriesRaw": "Серия 97",
+      "family": "97 / 111-97",
+      "mapperCanonical": "111-97 (ОКПС-97)",
+      "textureSetId": "late_panel_97_omsk",
+      "year": 2003,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.8
+      }
+    },
+    "way/39032876": {
+      "seriesRaw": "20-Р",
+      "family": "прочее / индивидуальный проект / неясный код",
+      "mapperCanonical": "",
+      "textureSetId": "",
+      "year": 2008,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
     "way/39032878": {
       "seriesRaw": "20-Р",
       "family": "прочее / индивидуальный проект / неясный код",
@@ -1134,6 +3427,78 @@
       "match": {
         "method": "address+levels",
         "confidence": 0.9
+      }
+    },
+    "way/39032879": {
+      "seriesRaw": "20-Р",
+      "family": "прочее / индивидуальный проект / неясный код",
+      "mapperCanonical": "",
+      "textureSetId": "",
+      "year": 2007,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/39032880": {
+      "seriesRaw": "97",
+      "family": "97 / 111-97",
+      "mapperCanonical": "111-97 (ОКПС-97)",
+      "textureSetId": "late_panel_97_omsk",
+      "year": 2006,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/39032882": {
+      "seriesRaw": "97",
+      "family": "97 / 111-97",
+      "mapperCanonical": "111-97 (ОКПС-97)",
+      "textureSetId": "late_panel_97_omsk",
+      "year": 2005,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/39520908": {
+      "seriesRaw": "90",
+      "family": "111-90 (ОКПС-90 / Омск-90)",
+      "mapperCanonical": "111-90 (ОКПС-90)",
+      "textureSetId": "late_panel_90_omsk",
+      "year": 1989,
+      "floors": 10,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/397913384": {
+      "seriesRaw": "1-335",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1975,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/40184865": {
+      "seriesRaw": "97",
+      "family": "97 / 111-97",
+      "mapperCanonical": "111-97 (ОКПС-97)",
+      "textureSetId": "late_panel_97_omsk",
+      "year": 2008,
+      "floors": 10,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
       }
     },
     "way/40184866": {
@@ -1160,6 +3525,42 @@
         "confidence": 0.9
       }
     },
+    "way/40187357": {
+      "seriesRaw": "5-181",
+      "family": "прочее / индивидуальный проект / неясный код",
+      "mapperCanonical": "",
+      "textureSetId": "",
+      "year": 1960,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/40187591": {
+      "seriesRaw": "86",
+      "family": "86 (неоднозначно, не 114-86)",
+      "mapperCanonical": "114-86",
+      "textureSetId": "brezh_brick_86",
+      "year": 1984,
+      "floors": 9,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/40187601": {
+      "seriesRaw": "467",
+      "family": "1-467",
+      "mapperCanonical": "1-467",
+      "textureSetId": "khrush_panel_467",
+      "year": 1994,
+      "floors": 10,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.8
+      }
+    },
     "way/40187602": {
       "seriesRaw": "19921-4-АС",
       "family": "прочее / индивидуальный проект / неясный код",
@@ -1170,6 +3571,18 @@
       "match": {
         "method": "address+levels",
         "confidence": 0.9
+      }
+    },
+    "way/40187609": {
+      "seriesRaw": "04-06-01",
+      "family": "прочее / индивидуальный проект / неясный код",
+      "mapperCanonical": "",
+      "textureSetId": "",
+      "year": 2009,
+      "floors": 12,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.8
       }
     },
     "way/40261273": {
@@ -1194,6 +3607,318 @@
       "match": {
         "method": "address+levels",
         "confidence": 0.95
+      }
+    },
+    "way/40723912": {
+      "seriesRaw": "1-335-ОМ",
+      "family": "1-335-ОМ",
+      "mapperCanonical": "1-335-ОМ",
+      "textureSetId": "khrush_panel_335_om",
+      "year": 1945,
+      "floors": 3,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/40723951": {
+      "seriesRaw": "1-335",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1958,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/40725110": {
+      "seriesRaw": "097",
+      "family": "97 / 111-97",
+      "mapperCanonical": "111-97 (ОКПС-97)",
+      "textureSetId": "late_panel_97_omsk",
+      "year": 1991,
+      "floors": 10,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/40725113": {
+      "seriesRaw": "086",
+      "family": "86 (неоднозначно, не 114-86)",
+      "mapperCanonical": "114-86",
+      "textureSetId": "brezh_brick_86",
+      "year": 1991,
+      "floors": 9,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/40725117": {
+      "seriesRaw": "097",
+      "family": "97 / 111-97",
+      "mapperCanonical": "111-97 (ОКПС-97)",
+      "textureSetId": "late_panel_97_omsk",
+      "year": 1991,
+      "floors": 12,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/40725932": {
+      "seriesRaw": "1-335а",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1978,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/40725933": {
+      "seriesRaw": "1-335а",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1978,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/40725934": {
+      "seriesRaw": "1-335",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1977,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/40725938": {
+      "seriesRaw": "1-447-1",
+      "family": "1-447",
+      "mapperCanonical": "1-447",
+      "textureSetId": "khrush_brick_447",
+      "year": 1960,
+      "floors": 3,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/40725939": {
+      "seriesRaw": "086",
+      "family": "86 (неоднозначно, не 114-86)",
+      "mapperCanonical": "114-86",
+      "textureSetId": "brezh_brick_86",
+      "year": 1984,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/40725942": {
+      "seriesRaw": "24/5-02-АС-1",
+      "family": "прочее / индивидуальный проект / неясный код",
+      "mapperCanonical": "",
+      "textureSetId": "",
+      "year": 2003,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/40725944": {
+      "seriesRaw": "1-335",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1979,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/40725945": {
+      "seriesRaw": "1-447-1",
+      "family": "1-447",
+      "mapperCanonical": "1-447",
+      "textureSetId": "khrush_brick_447",
+      "year": 1960,
+      "floors": 3,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/40725946": {
+      "seriesRaw": "86-04/1",
+      "family": "86 (неоднозначно, не 114-86)",
+      "mapperCanonical": "114-86",
+      "textureSetId": "brezh_brick_86",
+      "year": 1985,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/40725958": {
+      "seriesRaw": "1-447с",
+      "family": "1-447С",
+      "mapperCanonical": "1-447С",
+      "textureSetId": "khrush_brick_447s",
+      "year": 1986,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/40725959": {
+      "seriesRaw": "1-447с-44",
+      "family": "1-447С",
+      "mapperCanonical": "1-447С",
+      "textureSetId": "khrush_brick_447s",
+      "year": 1982,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/40725973": {
+      "seriesRaw": "1-335",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1977,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/40725974": {
+      "seriesRaw": "1-447-1",
+      "family": "1-447",
+      "mapperCanonical": "1-447",
+      "textureSetId": "khrush_brick_447",
+      "year": 1958,
+      "floors": 3,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/40725978": {
+      "seriesRaw": "086",
+      "family": "86 (неоднозначно, не 114-86)",
+      "mapperCanonical": "114-86",
+      "textureSetId": "brezh_brick_86",
+      "year": 1984,
+      "floors": 9,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/40725980": {
+      "seriesRaw": "1-464Д-84",
+      "family": "1-464Д",
+      "mapperCanonical": "1-464Д",
+      "textureSetId": "brezh_panel_464d",
+      "year": 1986,
+      "floors": 9,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/40725981": {
+      "seriesRaw": "1-447-1",
+      "family": "1-447",
+      "mapperCanonical": "1-447",
+      "textureSetId": "khrush_brick_447",
+      "year": 1960,
+      "floors": 3,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/40725982": {
+      "seriesRaw": "1-447-1",
+      "family": "1-447",
+      "mapperCanonical": "1-447",
+      "textureSetId": "khrush_brick_447",
+      "year": 1960,
+      "floors": 3,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/40725984": {
+      "seriesRaw": "97",
+      "family": "97 / 111-97",
+      "mapperCanonical": "111-97 (ОКПС-97)",
+      "textureSetId": "late_panel_97_omsk",
+      "year": 2010,
+      "floors": 10,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/40725986": {
+      "seriesRaw": "090",
+      "family": "111-90 (ОКПС-90 / Омск-90)",
+      "mapperCanonical": "111-90 (ОКПС-90)",
+      "textureSetId": "late_panel_90_omsk",
+      "year": 1989,
+      "floors": 9,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/420498987": {
+      "seriesRaw": "097",
+      "family": "97 / 111-97",
+      "mapperCanonical": "111-97 (ОКПС-97)",
+      "textureSetId": "late_panel_97_omsk",
+      "year": 2016,
+      "floors": 10,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/426955752": {
+      "seriesRaw": "12303-4-АР",
+      "family": "прочее / индивидуальный проект / неясный код",
+      "mapperCanonical": "",
+      "textureSetId": "",
+      "year": 2020,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
       }
     },
     "way/45891494": {
@@ -1676,6 +4401,18 @@
         "confidence": 0.9
       }
     },
+    "way/45983718": {
+      "seriesRaw": "111-90",
+      "family": "111-90 (ОКПС-90 / Омск-90)",
+      "mapperCanonical": "111-90 (ОКПС-90)",
+      "textureSetId": "late_panel_90_omsk",
+      "year": 1997,
+      "floors": 10,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
     "way/45983721": {
       "seriesRaw": "1-335-ОМ",
       "family": "1-335-ОМ",
@@ -1710,6 +4447,18 @@
       "match": {
         "method": "address+levels",
         "confidence": 0.9
+      }
+    },
+    "way/45983731": {
+      "seriesRaw": "97",
+      "family": "97 / 111-97",
+      "mapperCanonical": "111-97 (ОКПС-97)",
+      "textureSetId": "late_panel_97_omsk",
+      "year": 1994,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
       }
     },
     "way/45983732": {
@@ -1760,12 +4509,84 @@
         "confidence": 0.9
       }
     },
+    "way/46230119": {
+      "seriesRaw": "№000047",
+      "family": "прочее / индивидуальный проект / неясный код",
+      "mapperCanonical": "",
+      "textureSetId": "",
+      "year": 1997,
+      "floors": 6,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
     "way/46232902": {
       "seriesRaw": "rbhgbxysq",
       "family": "прочее / индивидуальный проект / неясный код",
       "mapperCanonical": "",
       "textureSetId": "",
       "year": 1966,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/46511255": {
+      "seriesRaw": "1-447С-44",
+      "family": "1-447С",
+      "mapperCanonical": "1-447С",
+      "textureSetId": "khrush_brick_447s",
+      "year": null,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/46511257": {
+      "seriesRaw": "335",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "",
+      "textureSetId": "khrush_panel_335",
+      "year": 1961,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.95
+      }
+    },
+    "way/46511283": {
+      "seriesRaw": "1-447-С",
+      "family": "1-447С",
+      "mapperCanonical": "1-447С",
+      "textureSetId": "khrush_brick_447s",
+      "year": null,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/46511291": {
+      "seriesRaw": "19760",
+      "family": "прочее / индивидуальный проект / неясный код",
+      "mapperCanonical": "",
+      "textureSetId": "",
+      "year": null,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/46708224": {
+      "seriesRaw": "86-04; 86-022",
+      "family": "86 (неоднозначно, не 114-86)",
+      "mapperCanonical": "114-86",
+      "textureSetId": "brezh_brick_86",
+      "year": 1996,
       "floors": 5,
       "match": {
         "method": "address+levels",
@@ -1818,6 +4639,18 @@
       "match": {
         "method": "address+levels",
         "confidence": 0.9
+      }
+    },
+    "way/46752190": {
+      "seriesRaw": "97 серия",
+      "family": "97 / 111-97",
+      "mapperCanonical": "111-97 (ОКПС-97)",
+      "textureSetId": "late_panel_97_omsk",
+      "year": 2003,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
       }
     },
     "way/46752191": {
@@ -1878,6 +4711,42 @@
       "match": {
         "method": "address+levels",
         "confidence": 0.9
+      }
+    },
+    "way/46906387": {
+      "seriesRaw": "1-255",
+      "family": "прочее / индивидуальный проект / неясный код",
+      "mapperCanonical": "",
+      "textureSetId": "",
+      "year": 1960,
+      "floors": 3,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/46983308": {
+      "seriesRaw": "097",
+      "family": "97 / 111-97",
+      "mapperCanonical": "111-97 (ОКПС-97)",
+      "textureSetId": "late_panel_97_omsk",
+      "year": 1993,
+      "floors": 12,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/46983339": {
+      "seriesRaw": "447с-44",
+      "family": "1-447С",
+      "mapperCanonical": "",
+      "textureSetId": "khrush_brick_447s",
+      "year": 1970,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
       }
     },
     "way/46983385": {
@@ -2000,6 +4869,18 @@
         "confidence": 0.9
       }
     },
+    "way/48434661": {
+      "seriesRaw": "А11-60",
+      "family": "прочее / индивидуальный проект / неясный код",
+      "mapperCanonical": "",
+      "textureSetId": "",
+      "year": 1992,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
     "way/48434667": {
       "seriesRaw": "19812-1-АС",
       "family": "прочее / индивидуальный проект / неясный код",
@@ -2010,6 +4891,1014 @@
       "match": {
         "method": "address+levels",
         "confidence": 0.9
+      }
+    },
+    "way/48447434": {
+      "seriesRaw": "335",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "",
+      "textureSetId": "khrush_panel_335",
+      "year": 1967,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/48447435": {
+      "seriesRaw": "335",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "",
+      "textureSetId": "khrush_panel_335",
+      "year": 1968,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/48447436": {
+      "seriesRaw": "335",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "",
+      "textureSetId": "khrush_panel_335",
+      "year": 1967,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/48538690": {
+      "seriesRaw": "335",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "",
+      "textureSetId": "khrush_panel_335",
+      "year": 1967,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/48538691": {
+      "seriesRaw": "335",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "",
+      "textureSetId": "khrush_panel_335",
+      "year": 1971,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/48538692": {
+      "seriesRaw": "335",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "",
+      "textureSetId": "khrush_panel_335",
+      "year": 1967,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/48538694": {
+      "seriesRaw": "335",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "",
+      "textureSetId": "khrush_panel_335",
+      "year": 1968,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/48538696": {
+      "seriesRaw": "335",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "",
+      "textureSetId": "khrush_panel_335",
+      "year": 1968,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/48538698": {
+      "seriesRaw": "447с-25/65",
+      "family": "1-447С",
+      "mapperCanonical": "1-447С",
+      "textureSetId": "khrush_brick_447s",
+      "year": 1970,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/48538709": {
+      "seriesRaw": "335",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "",
+      "textureSetId": "khrush_panel_335",
+      "year": 1967,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/48538711": {
+      "seriesRaw": "6-1146",
+      "family": "прочее / индивидуальный проект / неясный код",
+      "mapperCanonical": "",
+      "textureSetId": "",
+      "year": 1997,
+      "floors": 6,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.8
+      }
+    },
+    "way/48579481": {
+      "seriesRaw": "1-335-1",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1964,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/48579482": {
+      "seriesRaw": "1-335",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1964,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/48579485": {
+      "seriesRaw": "1-335-1",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1963,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/48579495": {
+      "seriesRaw": "1-335 ПК",
+      "family": "1-335ПК",
+      "mapperCanonical": "1-335ПК",
+      "textureSetId": "khrush_panel_335_pk",
+      "year": 1964,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/48579496": {
+      "seriesRaw": "1-335",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1964,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/48579498": {
+      "seriesRaw": "1-335 А",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1963,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/48579500": {
+      "seriesRaw": "1-335-1",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1964,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/48579507": {
+      "seriesRaw": "86",
+      "family": "86 (неоднозначно, не 114-86)",
+      "mapperCanonical": "114-86",
+      "textureSetId": "brezh_brick_86",
+      "year": 1964,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/48579522": {
+      "seriesRaw": "1-335-1",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1964,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/48579523": {
+      "seriesRaw": "1-335",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1964,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/48579524": {
+      "seriesRaw": "1-335-1",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1964,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/48579525": {
+      "seriesRaw": "1-335",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1964,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/48579534": {
+      "seriesRaw": "1-335",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1965,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/48579535": {
+      "seriesRaw": "1-335-1",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1965,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/48579536": {
+      "seriesRaw": "1-335",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1964,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/48579540": {
+      "seriesRaw": "90-0300.11390",
+      "family": "111-90 (ОКПС-90 / Омск-90)",
+      "mapperCanonical": "111-90 (ОКПС-90)",
+      "textureSetId": "late_panel_90_omsk",
+      "year": null,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/48579544": {
+      "seriesRaw": "447",
+      "family": "1-447",
+      "mapperCanonical": "1-447",
+      "textureSetId": "khrush_brick_447",
+      "year": 1976,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/48579547": {
+      "seriesRaw": "90",
+      "family": "111-90 (ОКПС-90 / Омск-90)",
+      "mapperCanonical": "111-90 (ОКПС-90)",
+      "textureSetId": "late_panel_90_omsk",
+      "year": 1994,
+      "floors": 9,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/48583924": {
+      "seriesRaw": "1-335",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1965,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/48583925": {
+      "seriesRaw": "1-335А",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1965,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/48583927": {
+      "seriesRaw": "1-335",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1965,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/48583928": {
+      "seriesRaw": "1-335",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1965,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/48583929": {
+      "seriesRaw": "1-335/3",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1978,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/48583930": {
+      "seriesRaw": "1-335/1",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1965,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/48583931": {
+      "seriesRaw": "1-335/1",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1966,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/48583932": {
+      "seriesRaw": "1-335-1",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1966,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/48583933": {
+      "seriesRaw": "1-335-1",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1966,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/48583934": {
+      "seriesRaw": "1-335а",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1966,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/48583935": {
+      "seriesRaw": "1-335-1",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1966,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/48583936": {
+      "seriesRaw": "1-335пк1",
+      "family": "1-335ПК",
+      "mapperCanonical": "1-335ПК",
+      "textureSetId": "khrush_panel_335_pk",
+      "year": 1966,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/48583938": {
+      "seriesRaw": "1-335/1",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1969,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/48583939": {
+      "seriesRaw": "1-335 пк 1",
+      "family": "1-335ПК",
+      "mapperCanonical": "1-335ПК",
+      "textureSetId": "khrush_panel_335_pk",
+      "year": 1966,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/48583940": {
+      "seriesRaw": "1-335пк1",
+      "family": "1-335ПК",
+      "mapperCanonical": "1-335ПК",
+      "textureSetId": "khrush_panel_335_pk",
+      "year": 1966,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/48583943": {
+      "seriesRaw": "1-335пк1",
+      "family": "1-335ПК",
+      "mapperCanonical": "1-335ПК",
+      "textureSetId": "khrush_panel_335_pk",
+      "year": 1965,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/48583944": {
+      "seriesRaw": "1-335-1",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1966,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/48583945": {
+      "seriesRaw": "1-335",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1966,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/48583946": {
+      "seriesRaw": "1-335-1",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1966,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/48583947": {
+      "seriesRaw": "1-335пк33",
+      "family": "1-335ПК",
+      "mapperCanonical": "1-335ПК",
+      "textureSetId": "khrush_panel_335_pk",
+      "year": 1966,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/48583948": {
+      "seriesRaw": "1-335пк1",
+      "family": "1-335ПК",
+      "mapperCanonical": "1-335ПК",
+      "textureSetId": "khrush_panel_335_pk",
+      "year": 1965,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/48583950": {
+      "seriesRaw": "335-1/а",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "",
+      "textureSetId": "khrush_panel_335",
+      "year": 1970,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/48583952": {
+      "seriesRaw": "1-335а/3",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1970,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/48583954": {
+      "seriesRaw": "1-335 А",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1965,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/48583955": {
+      "seriesRaw": "1-335",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1965,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/48583956": {
+      "seriesRaw": "1-335",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1966,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/48583957": {
+      "seriesRaw": "1-335",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1965,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/48583958": {
+      "seriesRaw": "1-335а",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1971,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/48583959": {
+      "seriesRaw": "1-335",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1965,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/48583960": {
+      "seriesRaw": "1-335а2",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1976,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/48583961": {
+      "seriesRaw": "1-335а",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1977,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/48583962": {
+      "seriesRaw": "1-335а",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1974,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/48583963": {
+      "seriesRaw": "1-335а3",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1972,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.8
+      }
+    },
+    "way/48583964": {
+      "seriesRaw": "1-447с",
+      "family": "1-447С",
+      "mapperCanonical": "1-447С",
+      "textureSetId": "khrush_brick_447s",
+      "year": 1968,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/48583965": {
+      "seriesRaw": "1-335ом",
+      "family": "1-335-ОМ",
+      "mapperCanonical": "1-335-ОМ",
+      "textureSetId": "khrush_panel_335_om",
+      "year": 1987,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/48583966": {
+      "seriesRaw": "86",
+      "family": "86 (неоднозначно, не 114-86)",
+      "mapperCanonical": "114-86",
+      "textureSetId": "brezh_brick_86",
+      "year": 1993,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/48583969": {
+      "seriesRaw": "1-335",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1965,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/48583975": {
+      "seriesRaw": "1-335а2",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1983,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/48583980": {
+      "seriesRaw": "1-335",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1965,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/48583982": {
+      "seriesRaw": "1-335А",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1965,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/48623779": {
+      "seriesRaw": "86",
+      "family": "86 (неоднозначно, не 114-86)",
+      "mapperCanonical": "114-86",
+      "textureSetId": "brezh_brick_86",
+      "year": 1987,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/48623780": {
+      "seriesRaw": "86",
+      "family": "86 (неоднозначно, не 114-86)",
+      "mapperCanonical": "114-86",
+      "textureSetId": "brezh_brick_86",
+      "year": 1986,
+      "floors": 9,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/48623783": {
+      "seriesRaw": "86",
+      "family": "86 (неоднозначно, не 114-86)",
+      "mapperCanonical": "114-86",
+      "textureSetId": "brezh_brick_86",
+      "year": 1983,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/48623786": {
+      "seriesRaw": "1-335-1",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1970,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/48623787": {
+      "seriesRaw": "1-335а1",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1970,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/48623788": {
+      "seriesRaw": "86",
+      "family": "86 (неоднозначно, не 114-86)",
+      "mapperCanonical": "114-86",
+      "textureSetId": "brezh_brick_86",
+      "year": 1985,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/48623792": {
+      "seriesRaw": "90-05/1",
+      "family": "111-90 (ОКПС-90 / Омск-90)",
+      "mapperCanonical": "111-90 (ОКПС-90)",
+      "textureSetId": "late_panel_90_omsk",
+      "year": 1989,
+      "floors": 9,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/48623793": {
+      "seriesRaw": "90-05/1",
+      "family": "111-90 (ОКПС-90 / Омск-90)",
+      "mapperCanonical": "111-90 (ОКПС-90)",
+      "textureSetId": "late_panel_90_omsk",
+      "year": 1989,
+      "floors": 9,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/48623794": {
+      "seriesRaw": "1-335а3",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1970,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/48623795": {
+      "seriesRaw": "1-235-1",
+      "family": "прочее / индивидуальный проект / неясный код",
+      "mapperCanonical": "",
+      "textureSetId": "",
+      "year": 1974,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/48623800": {
+      "seriesRaw": "1-335а1",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1970,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/48623801": {
+      "seriesRaw": "1-335а",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1970,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/48623802": {
+      "seriesRaw": "1-335а2",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1970,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/48623803": {
+      "seriesRaw": "1-335а",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1970,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/48623804": {
+      "seriesRaw": "1-335а",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1970,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
       }
     },
     "way/48679084": {
@@ -2024,6 +5913,42 @@
         "confidence": 0.9
       }
     },
+    "way/48795366": {
+      "seriesRaw": "90",
+      "family": "111-90 (ОКПС-90 / Омск-90)",
+      "mapperCanonical": "111-90 (ОКПС-90)",
+      "textureSetId": "late_panel_90_omsk",
+      "year": null,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/48795372": {
+      "seriesRaw": "86",
+      "family": "86 (неоднозначно, не 114-86)",
+      "mapperCanonical": "114-86",
+      "textureSetId": "brezh_brick_86",
+      "year": 1985,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/48795377": {
+      "seriesRaw": "86",
+      "family": "86 (неоднозначно, не 114-86)",
+      "mapperCanonical": "114-86",
+      "textureSetId": "brezh_brick_86",
+      "year": 1982,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
     "way/48795410": {
       "seriesRaw": "86-025/1",
       "family": "86 (неоднозначно, не 114-86)",
@@ -2036,6 +5961,42 @@
         "confidence": 0.85
       }
     },
+    "way/48795416": {
+      "seriesRaw": "1-335",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1960,
+      "floors": 2,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/48988723": {
+      "seriesRaw": "I-464 Д",
+      "family": "1-464Д",
+      "mapperCanonical": "1-464Д",
+      "textureSetId": "brezh_panel_464d",
+      "year": 1989,
+      "floors": 16,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/48988730": {
+      "seriesRaw": "111-90",
+      "family": "111-90 (ОКПС-90 / Омск-90)",
+      "mapperCanonical": "111-90 (ОКПС-90)",
+      "textureSetId": "late_panel_90_omsk",
+      "year": 1986,
+      "floors": 9,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
     "way/49342031": {
       "seriesRaw": "1-447",
       "family": "1-447",
@@ -2043,6 +6004,54 @@
       "textureSetId": "khrush_brick_447",
       "year": 1940,
       "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/49578309": {
+      "seriesRaw": "111-90",
+      "family": "111-90 (ОКПС-90 / Омск-90)",
+      "mapperCanonical": "111-90 (ОКПС-90)",
+      "textureSetId": "late_panel_90_omsk",
+      "year": 1977,
+      "floors": 9,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/49578329": {
+      "seriesRaw": "1-447",
+      "family": "1-447",
+      "mapperCanonical": "1-447",
+      "textureSetId": "khrush_brick_447",
+      "year": 1982,
+      "floors": 9,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/49578331": {
+      "seriesRaw": "ОКПС-90",
+      "family": "111-90 (ОКПС-90 / Омск-90)",
+      "mapperCanonical": "111-90 (ОКПС-90)",
+      "textureSetId": "late_panel_90_omsk",
+      "year": 1976,
+      "floors": 9,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/49578355": {
+      "seriesRaw": "111-90",
+      "family": "111-90 (ОКПС-90 / Омск-90)",
+      "mapperCanonical": "111-90 (ОКПС-90)",
+      "textureSetId": "late_panel_90_omsk",
+      "year": 1976,
+      "floors": 9,
       "match": {
         "method": "address+levels",
         "confidence": 0.9
@@ -2096,6 +6105,18 @@
         "confidence": 0.9
       }
     },
+    "way/49831277": {
+      "seriesRaw": "1-335-ПК-30",
+      "family": "1-335ПК",
+      "mapperCanonical": "1-335ПК",
+      "textureSetId": "khrush_panel_335_pk",
+      "year": 1972,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
     "way/49831279": {
       "seriesRaw": "1-464Д",
       "family": "1-464Д",
@@ -2144,6 +6165,30 @@
         "confidence": 0.9
       }
     },
+    "way/49831295": {
+      "seriesRaw": "1-335 ПК",
+      "family": "1-335ПК",
+      "mapperCanonical": "1-335ПК",
+      "textureSetId": "khrush_panel_335_pk",
+      "year": 1972,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/49831296": {
+      "seriesRaw": "1-335 ПК",
+      "family": "1-335ПК",
+      "mapperCanonical": "1-335ПК",
+      "textureSetId": "khrush_panel_335_pk",
+      "year": 1972,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
     "way/49831297": {
       "seriesRaw": "1-464Д",
       "family": "1-464Д",
@@ -2166,6 +6211,18 @@
       "match": {
         "method": "address+levels",
         "confidence": 0.8
+      }
+    },
+    "way/50065192": {
+      "seriesRaw": "90",
+      "family": "111-90 (ОКПС-90 / Омск-90)",
+      "mapperCanonical": "111-90 (ОКПС-90)",
+      "textureSetId": "late_panel_90_omsk",
+      "year": 1995,
+      "floors": 9,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
       }
     },
     "way/50065208": {
@@ -2209,7 +6266,7 @@
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
       "textureSetId": "late_panel_90_omsk",
-      "year": 1995,
+      "year": 1994,
       "floors": 9,
       "match": {
         "method": "address+levels",
@@ -2235,6 +6292,66 @@
       "textureSetId": "late_panel_90_omsk",
       "year": 1994,
       "floors": 9,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/50065221": {
+      "seriesRaw": "97",
+      "family": "97 / 111-97",
+      "mapperCanonical": "111-97 (ОКПС-97)",
+      "textureSetId": "late_panel_97_omsk",
+      "year": 1995,
+      "floors": 12,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/50132310": {
+      "seriesRaw": "1-464-Э-54",
+      "family": "1-464",
+      "mapperCanonical": "1-464",
+      "textureSetId": "khrush_panel_464",
+      "year": 1976,
+      "floors": 12,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/50132311": {
+      "seriesRaw": "I-464 Д",
+      "family": "1-464Д",
+      "mapperCanonical": "1-464Д",
+      "textureSetId": "brezh_panel_464d",
+      "year": 1978,
+      "floors": 12,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/50132317": {
+      "seriesRaw": "1-464-Э-54",
+      "family": "1-464",
+      "mapperCanonical": "1-464",
+      "textureSetId": "khrush_panel_464",
+      "year": 1978,
+      "floors": 12,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/50132327": {
+      "seriesRaw": "I-464 Д",
+      "family": "1-464Д",
+      "mapperCanonical": "1-464Д",
+      "textureSetId": "brezh_panel_464d",
+      "year": 1979,
+      "floors": 12,
       "match": {
         "method": "address+levels",
         "confidence": 0.9
@@ -2540,6 +6657,18 @@
         "confidence": 0.9
       }
     },
+    "way/52025742": {
+      "seriesRaw": "86",
+      "family": "86 (неоднозначно, не 114-86)",
+      "mapperCanonical": "114-86",
+      "textureSetId": "brezh_brick_86",
+      "year": 1993,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
     "way/52025745": {
       "seriesRaw": "1-447",
       "family": "1-447",
@@ -2552,12 +6681,84 @@
         "confidence": 0.9
       }
     },
+    "way/52025747": {
+      "seriesRaw": "1-335-А",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1975,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
     "way/52025749": {
       "seriesRaw": "1-447",
       "family": "1-447",
       "mapperCanonical": "1-447",
       "textureSetId": "khrush_brick_447",
       "year": 1970,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/52025750": {
+      "seriesRaw": "1-335-А",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1992,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/52025751": {
+      "seriesRaw": "1-335-А",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1986,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/52025755": {
+      "seriesRaw": "Литер Б",
+      "family": "прочее / индивидуальный проект / неясный код",
+      "mapperCanonical": "",
+      "textureSetId": "",
+      "year": 1978,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/52025756": {
+      "seriesRaw": "1-515/9ш",
+      "family": "1-515",
+      "mapperCanonical": "1-515",
+      "textureSetId": "khrush_panel_515",
+      "year": 1980,
+      "floors": 9,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/52025757": {
+      "seriesRaw": "Литер А",
+      "family": "прочее / индивидуальный проект / неясный код",
+      "mapperCanonical": "",
+      "textureSetId": "",
+      "year": 1978,
       "floors": 5,
       "match": {
         "method": "address+levels",
@@ -2636,6 +6837,18 @@
         "confidence": 0.9
       }
     },
+    "way/52025770": {
+      "seriesRaw": "1-335-А",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1981,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
     "way/52025771": {
       "seriesRaw": "1-447",
       "family": "1-447",
@@ -2658,6 +6871,18 @@
       "match": {
         "method": "address+levels",
         "confidence": 0.9
+      }
+    },
+    "way/52025776": {
+      "seriesRaw": "1-335-А",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1975,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
       }
     },
     "way/52025779": {
@@ -2792,6 +7017,90 @@
         "confidence": 0.85
       }
     },
+    "way/52096632": {
+      "seriesRaw": "1-447",
+      "family": "1-447",
+      "mapperCanonical": "1-447",
+      "textureSetId": "khrush_brick_447",
+      "year": 1984,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/52096633": {
+      "seriesRaw": "1-335-ОМ",
+      "family": "1-335-ОМ",
+      "mapperCanonical": "1-335-ОМ",
+      "textureSetId": "khrush_panel_335_om",
+      "year": 1985,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/52096662": {
+      "seriesRaw": "1-447-с37",
+      "family": "1-447С",
+      "mapperCanonical": "1-447",
+      "textureSetId": "khrush_brick_447",
+      "year": 1969,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/52096664": {
+      "seriesRaw": "1-447",
+      "family": "1-447",
+      "mapperCanonical": "1-447",
+      "textureSetId": "khrush_brick_447",
+      "year": 1972,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/52096669": {
+      "seriesRaw": "1-335-А",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1974,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/52096670": {
+      "seriesRaw": "1-335-А",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1975,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/52096680": {
+      "seriesRaw": "1-335-ОМ",
+      "family": "1-335-ОМ",
+      "mapperCanonical": "1-335-ОМ",
+      "textureSetId": "khrush_panel_335_om",
+      "year": 1990,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
     "way/52435453": {
       "seriesRaw": "отстствует",
       "family": "прочее / индивидуальный проект / неясный код",
@@ -2888,6 +7197,282 @@
         "confidence": 0.9
       }
     },
+    "way/53830504": {
+      "seriesRaw": "1-447-С",
+      "family": "1-447С",
+      "mapperCanonical": "1-447С",
+      "textureSetId": "khrush_brick_447s",
+      "year": 1963,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/53830508": {
+      "seriesRaw": "1-300-3",
+      "family": "1-300",
+      "mapperCanonical": "",
+      "textureSetId": "",
+      "year": 1965,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.95
+      }
+    },
+    "way/53830522": {
+      "seriesRaw": "1-447-С",
+      "family": "1-447С",
+      "mapperCanonical": "1-447С",
+      "textureSetId": "khrush_brick_447s",
+      "year": null,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/53838274": {
+      "seriesRaw": "333",
+      "family": "прочее / индивидуальный проект / неясный код",
+      "mapperCanonical": "",
+      "textureSetId": "",
+      "year": 1960,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/53838280": {
+      "seriesRaw": "333",
+      "family": "прочее / индивидуальный проект / неясный код",
+      "mapperCanonical": "",
+      "textureSetId": "",
+      "year": 1959,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/53838281": {
+      "seriesRaw": "333",
+      "family": "прочее / индивидуальный проект / неясный код",
+      "mapperCanonical": "",
+      "textureSetId": "",
+      "year": 1959,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/53838282": {
+      "seriesRaw": "333",
+      "family": "прочее / индивидуальный проект / неясный код",
+      "mapperCanonical": "",
+      "textureSetId": "",
+      "year": 1959,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/53838284": {
+      "seriesRaw": "333",
+      "family": "прочее / индивидуальный проект / неясный код",
+      "mapperCanonical": "",
+      "textureSetId": "",
+      "year": 1959,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/53838303": {
+      "seriesRaw": "1-335",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1962,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.8
+      }
+    },
+    "way/53838307": {
+      "seriesRaw": "1-447-С",
+      "family": "1-447С",
+      "mapperCanonical": "1-447С",
+      "textureSetId": "khrush_brick_447s",
+      "year": 1962,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/540171257": {
+      "seriesRaw": "97",
+      "family": "97 / 111-97",
+      "mapperCanonical": "111-97 (ОКПС-97)",
+      "textureSetId": "late_panel_97_omsk",
+      "year": 2017,
+      "floors": 16,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/54037782": {
+      "seriesRaw": "1-447-С-4",
+      "family": "1-447С",
+      "mapperCanonical": "1-447",
+      "textureSetId": "khrush_brick_447",
+      "year": 1962,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/54037783": {
+      "seriesRaw": "1-335",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": null,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/54037794": {
+      "seriesRaw": "отсутсвует",
+      "family": "прочее / индивидуальный проект / неясный код",
+      "mapperCanonical": "",
+      "textureSetId": "",
+      "year": 1986,
+      "floors": 10,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/54037807": {
+      "seriesRaw": "1-447-С",
+      "family": "1-447С",
+      "mapperCanonical": "1-447С",
+      "textureSetId": "khrush_brick_447s",
+      "year": null,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/54037810": {
+      "seriesRaw": "1-447-С",
+      "family": "1-447С",
+      "mapperCanonical": "1-447",
+      "textureSetId": "khrush_brick_447",
+      "year": 1962,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/54356459": {
+      "seriesRaw": "1-44Е-4",
+      "family": "прочее / индивидуальный проект / неясный код",
+      "mapperCanonical": "",
+      "textureSetId": "",
+      "year": 1958,
+      "floors": 3,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/54356461": {
+      "seriesRaw": "II-29",
+      "family": "II-29",
+      "mapperCanonical": "II-29",
+      "textureSetId": "khrush_brick_ii29",
+      "year": 1970,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/54356463": {
+      "seriesRaw": "1-44Е-4",
+      "family": "прочее / индивидуальный проект / неясный код",
+      "mapperCanonical": "",
+      "textureSetId": "",
+      "year": 1959,
+      "floors": 3,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/54356468": {
+      "seriesRaw": "114-85",
+      "family": "114-85",
+      "mapperCanonical": "114-85",
+      "textureSetId": "brezh_brick_85",
+      "year": 1969,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/54356479": {
+      "seriesRaw": "II-29",
+      "family": "II-29",
+      "mapperCanonical": "II-29",
+      "textureSetId": "khrush_brick_ii29",
+      "year": 1980,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/54356518": {
+      "seriesRaw": "II-29",
+      "family": "II-29",
+      "mapperCanonical": "II-29",
+      "textureSetId": "khrush_brick_ii29",
+      "year": 1974,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.95
+      }
+    },
+    "way/54676356": {
+      "seriesRaw": "20419-1-АС1",
+      "family": "прочее / индивидуальный проект / неясный код",
+      "mapperCanonical": "",
+      "textureSetId": "",
+      "year": null,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
     "way/551250236": {
       "seriesRaw": "г. Омск, ул. Масленникова, д. 64",
       "family": "прочее / индивидуальный проект / неясный код",
@@ -2898,6 +7483,30 @@
       "match": {
         "method": "address+levels",
         "confidence": 0.9
+      }
+    },
+    "way/55338099": {
+      "seriesRaw": "86",
+      "family": "86 (неоднозначно, не 114-86)",
+      "mapperCanonical": "114-86",
+      "textureSetId": "brezh_brick_86",
+      "year": 1997,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.95
+      }
+    },
+    "way/55480877": {
+      "seriesRaw": "1-447-С",
+      "family": "1-447С",
+      "mapperCanonical": "1-447",
+      "textureSetId": "khrush_brick_447",
+      "year": 1969,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.95
       }
     },
     "way/55482739": {
@@ -2948,6 +7557,18 @@
         "confidence": 0.9
       }
     },
+    "way/55584825": {
+      "seriesRaw": "I-335",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1975,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
     "way/55608485": {
       "seriesRaw": "1-335ПК",
       "family": "1-335ПК",
@@ -2960,6 +7581,18 @@
         "confidence": 0.9
       }
     },
+    "way/55608486": {
+      "seriesRaw": "1-335",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1970,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
     "way/55608487": {
       "seriesRaw": "1-464",
       "family": "1-464",
@@ -2970,6 +7603,30 @@
       "match": {
         "method": "address+levels",
         "confidence": 0.9
+      }
+    },
+    "way/55608488": {
+      "seriesRaw": "1-335А-3",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1971,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/55608489": {
+      "seriesRaw": "1-335 ПК",
+      "family": "1-335ПК",
+      "mapperCanonical": "1-335ПК",
+      "textureSetId": "khrush_panel_335_pk",
+      "year": 1972,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
       }
     },
     "way/55608490": {
@@ -3006,6 +7663,18 @@
       "match": {
         "method": "address+levels",
         "confidence": 0.9
+      }
+    },
+    "way/55608495": {
+      "seriesRaw": "1-335А-3",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1971,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
       }
     },
     "way/55608499": {
@@ -3056,6 +7725,66 @@
         "confidence": 0.9
       }
     },
+    "way/55608506": {
+      "seriesRaw": "464-Д",
+      "family": "1-464Д",
+      "mapperCanonical": "1-464Д",
+      "textureSetId": "brezh_panel_464d",
+      "year": 1972,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/55608507": {
+      "seriesRaw": "1-335 ПК",
+      "family": "1-335ПК",
+      "mapperCanonical": "1-335ПК",
+      "textureSetId": "khrush_panel_335_pk",
+      "year": 1971,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/55608510": {
+      "seriesRaw": "1-335А",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1970,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/55608511": {
+      "seriesRaw": "1-335А-3",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1970,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/55608512": {
+      "seriesRaw": "1-335А",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1972,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
     "way/55608513": {
       "seriesRaw": "1-335ПК",
       "family": "1-335ПК",
@@ -3066,6 +7795,18 @@
       "match": {
         "method": "address+levels",
         "confidence": 0.9
+      }
+    },
+    "way/55608523": {
+      "seriesRaw": "1-335А",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1970,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
       }
     },
     "way/55608526": {
@@ -3104,6 +7845,138 @@
         "confidence": 0.9
       }
     },
+    "way/56060945": {
+      "seriesRaw": "1.020",
+      "family": "прочее / индивидуальный проект / неясный код",
+      "mapperCanonical": "",
+      "textureSetId": "",
+      "year": 1970,
+      "floors": 9,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/56061012": {
+      "seriesRaw": "10862-АР",
+      "family": "прочее / индивидуальный проект / неясный код",
+      "mapperCanonical": "",
+      "textureSetId": "",
+      "year": 2008,
+      "floors": 14,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/56400493": {
+      "seriesRaw": "1-447",
+      "family": "1-447",
+      "mapperCanonical": "1-447",
+      "textureSetId": "khrush_brick_447",
+      "year": 1964,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/56400508": {
+      "seriesRaw": "1-447",
+      "family": "1-447",
+      "mapperCanonical": "1-447",
+      "textureSetId": "khrush_brick_447",
+      "year": 1964,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/56435983": {
+      "seriesRaw": "НС-1",
+      "family": "прочее / индивидуальный проект / неясный код",
+      "mapperCanonical": "",
+      "textureSetId": "",
+      "year": 2006,
+      "floors": 15,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/56753669": {
+      "seriesRaw": "111-90",
+      "family": "111-90 (ОКПС-90 / Омск-90)",
+      "mapperCanonical": "111-90 (ОКПС-90)",
+      "textureSetId": "late_panel_90_omsk",
+      "year": 1978,
+      "floors": 9,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/56753694": {
+      "seriesRaw": "1-447",
+      "family": "1-447",
+      "mapperCanonical": "1-447",
+      "textureSetId": "khrush_brick_447",
+      "year": 1979,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/56753709": {
+      "seriesRaw": "111-90",
+      "family": "111-90 (ОКПС-90 / Омск-90)",
+      "mapperCanonical": "111-90 (ОКПС-90)",
+      "textureSetId": "late_panel_90_omsk",
+      "year": 1977,
+      "floors": 9,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/56753710": {
+      "seriesRaw": "1-335",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1990,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/56753743": {
+      "seriesRaw": "1-464Д",
+      "family": "1-464Д",
+      "mapperCanonical": "1-464Д",
+      "textureSetId": "brezh_panel_464d",
+      "year": 1979,
+      "floors": 9,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/56753745": {
+      "seriesRaw": "114-85",
+      "family": "114-85",
+      "mapperCanonical": "114-85",
+      "textureSetId": "brezh_brick_85",
+      "year": 1992,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
     "way/57375649": {
       "seriesRaw": "г. Омск, ул. Пушкина, д. 32, к. 1",
       "family": "прочее / индивидуальный проект / неясный код",
@@ -3128,6 +8001,42 @@
         "confidence": 0.9
       }
     },
+    "way/58217726": {
+      "seriesRaw": "II-29",
+      "family": "II-29",
+      "mapperCanonical": "II-29",
+      "textureSetId": "khrush_brick_ii29",
+      "year": 1979,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/58217789": {
+      "seriesRaw": "II-29",
+      "family": "II-29",
+      "mapperCanonical": "II-29",
+      "textureSetId": "khrush_brick_ii29",
+      "year": 1980,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/58369399": {
+      "seriesRaw": "86-04",
+      "family": "86 (неоднозначно, не 114-86)",
+      "mapperCanonical": "114-86",
+      "textureSetId": "brezh_brick_86",
+      "year": 1995,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
     "way/59043751": {
       "seriesRaw": "I-464 Д",
       "family": "1-464Д",
@@ -3135,6 +8044,42 @@
       "textureSetId": "brezh_panel_464d",
       "year": 1984,
       "floors": 14,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/59043921": {
+      "seriesRaw": "114-86",
+      "family": "114-86",
+      "mapperCanonical": "114-86",
+      "textureSetId": "brezh_brick_86",
+      "year": 1989,
+      "floors": 9,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/59043933": {
+      "seriesRaw": "1-447с5",
+      "family": "1-447С",
+      "mapperCanonical": "1-447С",
+      "textureSetId": "khrush_brick_447s",
+      "year": 1959,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/59043937": {
+      "seriesRaw": "1-228",
+      "family": "1-228",
+      "mapperCanonical": "1-228",
+      "textureSetId": "stalin_brick_228",
+      "year": 1952,
+      "floors": 3,
       "match": {
         "method": "address+levels",
         "confidence": 0.9
@@ -3164,6 +8109,18 @@
         "confidence": 0.9
       }
     },
+    "way/59455209": {
+      "seriesRaw": "1-447",
+      "family": "1-447",
+      "mapperCanonical": "1-447",
+      "textureSetId": "khrush_brick_447",
+      "year": null,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
     "way/59455698": {
       "seriesRaw": "336",
       "family": "прочее / индивидуальный проект / неясный код",
@@ -3176,6 +8133,162 @@
         "confidence": 0.9
       }
     },
+    "way/59455699": {
+      "seriesRaw": "1-355А-1-А",
+      "family": "прочее / индивидуальный проект / неясный код",
+      "mapperCanonical": "",
+      "textureSetId": "",
+      "year": 1975,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/60446252": {
+      "seriesRaw": "1-335 НК",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1961,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/60446283": {
+      "seriesRaw": "1-335НК",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1963,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/60446284": {
+      "seriesRaw": "1-335НК",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1963,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/60446288": {
+      "seriesRaw": "1-335НК",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1963,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/60446305": {
+      "seriesRaw": "1-335НК",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1963,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/60446307": {
+      "seriesRaw": "1-335НК",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1963,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/60446309": {
+      "seriesRaw": "1-335НК",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1964,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/60446321": {
+      "seriesRaw": "1-335НК",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1962,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/60446322": {
+      "seriesRaw": "1-335НК",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1962,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/60446342": {
+      "seriesRaw": "1-335НК",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1962,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/60446351": {
+      "seriesRaw": "1-335НК",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1963,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/60882623": {
+      "seriesRaw": "111-90",
+      "family": "111-90 (ОКПС-90 / Омск-90)",
+      "mapperCanonical": "111-90 (ОКПС-90)",
+      "textureSetId": "late_panel_90_omsk",
+      "year": 1994,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
     "way/60882628": {
       "seriesRaw": "90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
@@ -3183,6 +8296,18 @@
       "textureSetId": "late_panel_90_omsk",
       "year": 1993,
       "floors": 10,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/60882630": {
+      "seriesRaw": "1-335",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1971,
+      "floors": 5,
       "match": {
         "method": "address+levels",
         "confidence": 0.9
@@ -3212,6 +8337,30 @@
         "confidence": 0.9
       }
     },
+    "way/61049148": {
+      "seriesRaw": "1-335А",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1965,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/61049149": {
+      "seriesRaw": "86",
+      "family": "86 (неоднозначно, не 114-86)",
+      "mapperCanonical": "114-86",
+      "textureSetId": "brezh_brick_86",
+      "year": 1970,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
     "way/61049188": {
       "seriesRaw": "75",
       "family": "прочее / индивидуальный проект / неясный код",
@@ -3234,6 +8383,18 @@
       "match": {
         "method": "address+levels",
         "confidence": 0.9
+      }
+    },
+    "way/61435272": {
+      "seriesRaw": "А",
+      "family": "прочее / индивидуальный проект / неясный код",
+      "mapperCanonical": "",
+      "textureSetId": "",
+      "year": 1990,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
       }
     },
     "way/61435437": {
@@ -3270,6 +8431,102 @@
       "match": {
         "method": "address+levels",
         "confidence": 0.9
+      }
+    },
+    "way/61448663": {
+      "seriesRaw": "86",
+      "family": "86 (неоднозначно, не 114-86)",
+      "mapperCanonical": "114-86",
+      "textureSetId": "brezh_brick_86",
+      "year": 1990,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/61448665": {
+      "seriesRaw": "86",
+      "family": "86 (неоднозначно, не 114-86)",
+      "mapperCanonical": "114-86",
+      "textureSetId": "brezh_brick_86",
+      "year": 1959,
+      "floors": 2,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/61448711": {
+      "seriesRaw": "86",
+      "family": "86 (неоднозначно, не 114-86)",
+      "mapperCanonical": "114-86",
+      "textureSetId": "brezh_brick_86",
+      "year": 1959,
+      "floors": 2,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/61448712": {
+      "seriesRaw": "86",
+      "family": "86 (неоднозначно, не 114-86)",
+      "mapperCanonical": "114-86",
+      "textureSetId": "brezh_brick_86",
+      "year": 1959,
+      "floors": 2,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/61448724": {
+      "seriesRaw": "86-04/1",
+      "family": "86 (неоднозначно, не 114-86)",
+      "mapperCanonical": "114-86",
+      "textureSetId": "brezh_brick_86",
+      "year": 1989,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/61448727": {
+      "seriesRaw": "86",
+      "family": "86 (неоднозначно, не 114-86)",
+      "mapperCanonical": "114-86",
+      "textureSetId": "brezh_brick_86",
+      "year": 1969,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.8
+      }
+    },
+    "way/61448728": {
+      "seriesRaw": "86",
+      "family": "86 (неоднозначно, не 114-86)",
+      "mapperCanonical": "114-86",
+      "textureSetId": "brezh_brick_86",
+      "year": 1960,
+      "floors": 2,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/61448731": {
+      "seriesRaw": "86",
+      "family": "86 (неоднозначно, не 114-86)",
+      "mapperCanonical": "114-86",
+      "textureSetId": "brezh_brick_86",
+      "year": 1969,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
       }
     },
     "way/62040998": {
@@ -3476,6 +8733,18 @@
         "confidence": 0.9
       }
     },
+    "way/62041053": {
+      "seriesRaw": "90",
+      "family": "111-90 (ОКПС-90 / Омск-90)",
+      "mapperCanonical": "111-90 (ОКПС-90)",
+      "textureSetId": "late_panel_90_omsk",
+      "year": 1985,
+      "floors": 9,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
     "way/62041055": {
       "seriesRaw": "90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
@@ -3560,6 +8829,18 @@
         "confidence": 0.9
       }
     },
+    "way/62041069": {
+      "seriesRaw": "90",
+      "family": "111-90 (ОКПС-90 / Омск-90)",
+      "mapperCanonical": "111-90 (ОКПС-90)",
+      "textureSetId": "late_panel_90_omsk",
+      "year": 1986,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
     "way/62041070": {
       "seriesRaw": "1-464д",
       "family": "1-464Д",
@@ -3596,6 +8877,42 @@
         "confidence": 0.85
       }
     },
+    "way/62043626": {
+      "seriesRaw": "97",
+      "family": "97 / 111-97",
+      "mapperCanonical": "111-97 (ОКПС-97)",
+      "textureSetId": "late_panel_97_omsk",
+      "year": 1996,
+      "floors": 12,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/62049841": {
+      "seriesRaw": "90",
+      "family": "111-90 (ОКПС-90 / Омск-90)",
+      "mapperCanonical": "111-90 (ОКПС-90)",
+      "textureSetId": "late_panel_90_omsk",
+      "year": 2004,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/62049846": {
+      "seriesRaw": "9-ти",
+      "family": "прочее / индивидуальный проект / неясный код",
+      "mapperCanonical": "",
+      "textureSetId": "",
+      "year": 1986,
+      "floors": 9,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
     "way/62104543": {
       "seriesRaw": "1-335-ОМ",
       "family": "1-335-ОМ",
@@ -3620,6 +8937,18 @@
         "confidence": 0.9
       }
     },
+    "way/62104583": {
+      "seriesRaw": "97",
+      "family": "97 / 111-97",
+      "mapperCanonical": "111-97 (ОКПС-97)",
+      "textureSetId": "late_panel_97_omsk",
+      "year": 1989,
+      "floors": 12,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
     "way/62104592": {
       "seriesRaw": "90-05",
       "family": "111-90 (ОКПС-90 / Омск-90)",
@@ -3632,6 +8961,30 @@
         "confidence": 0.85
       }
     },
+    "way/62104594": {
+      "seriesRaw": "1-335-ОМ",
+      "family": "1-335-ОМ",
+      "mapperCanonical": "1-335-ОМ",
+      "textureSetId": "khrush_panel_335_om",
+      "year": 2007,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/62162469": {
+      "seriesRaw": "97",
+      "family": "97 / 111-97",
+      "mapperCanonical": "111-97 (ОКПС-97)",
+      "textureSetId": "late_panel_97_omsk",
+      "year": null,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
     "way/62162473": {
       "seriesRaw": "97",
       "family": "97 / 111-97",
@@ -3639,6 +8992,162 @@
       "textureSetId": "late_panel_97_omsk",
       "year": 2005,
       "floors": 10,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/68537834": {
+      "seriesRaw": "86",
+      "family": "86 (неоднозначно, не 114-86)",
+      "mapperCanonical": "114-86",
+      "textureSetId": "brezh_brick_86",
+      "year": 1973,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/68537841": {
+      "seriesRaw": "86",
+      "family": "86 (неоднозначно, не 114-86)",
+      "mapperCanonical": "114-86",
+      "textureSetId": "brezh_brick_86",
+      "year": 1992,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/68537854": {
+      "seriesRaw": "86",
+      "family": "86 (неоднозначно, не 114-86)",
+      "mapperCanonical": "114-86",
+      "textureSetId": "brezh_brick_86",
+      "year": 1991,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/68537855": {
+      "seriesRaw": "86",
+      "family": "86 (неоднозначно, не 114-86)",
+      "mapperCanonical": "114-86",
+      "textureSetId": "brezh_brick_86",
+      "year": 1970,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/68537856": {
+      "seriesRaw": "86",
+      "family": "86 (неоднозначно, не 114-86)",
+      "mapperCanonical": "114-86",
+      "textureSetId": "brezh_brick_86",
+      "year": 1969,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/68537857": {
+      "seriesRaw": "86",
+      "family": "86 (неоднозначно, не 114-86)",
+      "mapperCanonical": "114-86",
+      "textureSetId": "brezh_brick_86",
+      "year": 1968,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/68537858": {
+      "seriesRaw": "86",
+      "family": "86 (неоднозначно, не 114-86)",
+      "mapperCanonical": "114-86",
+      "textureSetId": "brezh_brick_86",
+      "year": 1964,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/68537859": {
+      "seriesRaw": "86",
+      "family": "86 (неоднозначно, не 114-86)",
+      "mapperCanonical": "114-86",
+      "textureSetId": "brezh_brick_86",
+      "year": 1966,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/69037717": {
+      "seriesRaw": "97",
+      "family": "97 / 111-97",
+      "mapperCanonical": "111-97 (ОКПС-97)",
+      "textureSetId": "late_panel_97_omsk",
+      "year": 2008,
+      "floors": 7,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/69037784": {
+      "seriesRaw": "97",
+      "family": "97 / 111-97",
+      "mapperCanonical": "111-97 (ОКПС-97)",
+      "textureSetId": "late_panel_97_omsk",
+      "year": 2007,
+      "floors": 10,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/708435895": {
+      "seriesRaw": "97",
+      "family": "97 / 111-97",
+      "mapperCanonical": "111-97 (ОКПС-97)",
+      "textureSetId": "late_panel_97_omsk",
+      "year": 2021,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/708435903": {
+      "seriesRaw": "11-14-17",
+      "family": "прочее / индивидуальный проект / неясный код",
+      "mapperCanonical": "",
+      "textureSetId": "",
+      "year": 2022,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/71073730": {
+      "seriesRaw": "86",
+      "family": "86 (неоднозначно, не 114-86)",
+      "mapperCanonical": "114-86",
+      "textureSetId": "brezh_brick_86",
+      "year": 1989,
+      "floors": 5,
       "match": {
         "method": "address+levels",
         "confidence": 0.85
@@ -3692,6 +9201,30 @@
         "confidence": 0.9
       }
     },
+    "way/741294342": {
+      "seriesRaw": "ОМ-1107-5",
+      "family": "прочее / индивидуальный проект / неясный код",
+      "mapperCanonical": "",
+      "textureSetId": "",
+      "year": 2022,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/741294344": {
+      "seriesRaw": "ОМ-1107-3",
+      "family": "прочее / индивидуальный проект / неясный код",
+      "mapperCanonical": "",
+      "textureSetId": "",
+      "year": 2021,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
     "way/77332352": {
       "seriesRaw": "90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
@@ -3714,6 +9247,42 @@
       "match": {
         "method": "address+levels",
         "confidence": 0.9
+      }
+    },
+    "way/80584757": {
+      "seriesRaw": "86-014",
+      "family": "86 (неоднозначно, не 114-86)",
+      "mapperCanonical": "114-86",
+      "textureSetId": "brezh_brick_86",
+      "year": 1989,
+      "floors": 9,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/80584850": {
+      "seriesRaw": "94",
+      "family": "прочее / индивидуальный проект / неясный код",
+      "mapperCanonical": "",
+      "textureSetId": "",
+      "year": 1995,
+      "floors": 9,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/82162344": {
+      "seriesRaw": "1-447-44",
+      "family": "1-447",
+      "mapperCanonical": "1-447",
+      "textureSetId": "khrush_brick_447",
+      "year": 1980,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
       }
     },
     "way/82252143": {
@@ -3860,6 +9429,30 @@
         "confidence": 0.9
       }
     },
+    "way/86304907": {
+      "seriesRaw": "1.020",
+      "family": "прочее / индивидуальный проект / неясный код",
+      "mapperCanonical": "",
+      "textureSetId": "",
+      "year": 1968,
+      "floors": 9,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/86304948": {
+      "seriesRaw": "1.020",
+      "family": "прочее / индивидуальный проект / неясный код",
+      "mapperCanonical": "",
+      "textureSetId": "",
+      "year": 1968,
+      "floors": 9,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
     "way/86402664": {
       "seriesRaw": "2006-03-1-АС",
       "family": "прочее / индивидуальный проект / неясный код",
@@ -3908,6 +9501,18 @@
         "confidence": 0.9
       }
     },
+    "way/88479100": {
+      "seriesRaw": "19789",
+      "family": "прочее / индивидуальный проект / неясный код",
+      "mapperCanonical": "",
+      "textureSetId": "",
+      "year": 1998,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
     "way/89922944": {
       "seriesRaw": "11638",
       "family": "прочее / индивидуальный проект / неясный код",
@@ -3930,6 +9535,174 @@
       "match": {
         "method": "address+levels",
         "confidence": 0.9
+      }
+    },
+    "way/92027469": {
+      "seriesRaw": "ОМ-783-АР",
+      "family": "прочее / индивидуальный проект / неясный код",
+      "mapperCanonical": "",
+      "textureSetId": "",
+      "year": 2007,
+      "floors": 10,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/92643488": {
+      "seriesRaw": "серия 97",
+      "family": "97 / 111-97",
+      "mapperCanonical": "111-97 (ОКПС-97)",
+      "textureSetId": "late_panel_97_omsk",
+      "year": 2007,
+      "floors": 10,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/92643790": {
+      "seriesRaw": "46/5-0",
+      "family": "прочее / индивидуальный проект / неясный код",
+      "mapperCanonical": "",
+      "textureSetId": "",
+      "year": 2007,
+      "floors": 10,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/92643791": {
+      "seriesRaw": "45/5-03-3-АС-1",
+      "family": "прочее / индивидуальный проект / неясный код",
+      "mapperCanonical": "",
+      "textureSetId": "",
+      "year": 2005,
+      "floors": 10,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/92643792": {
+      "seriesRaw": "97",
+      "family": "97 / 111-97",
+      "mapperCanonical": "111-97 (ОКПС-97)",
+      "textureSetId": "late_panel_97_omsk",
+      "year": 2006,
+      "floors": 10,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/94928013": {
+      "seriesRaw": "07/04АР",
+      "family": "прочее / индивидуальный проект / неясный код",
+      "mapperCanonical": "",
+      "textureSetId": "",
+      "year": 2012,
+      "floors": 12,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/94928126": {
+      "seriesRaw": "11-220-АР1",
+      "family": "прочее / индивидуальный проект / неясный код",
+      "mapperCanonical": "",
+      "textureSetId": "",
+      "year": 2012,
+      "floors": 10,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/94928132": {
+      "seriesRaw": "04/04АР",
+      "family": "прочее / индивидуальный проект / неясный код",
+      "mapperCanonical": "",
+      "textureSetId": "",
+      "year": 2013,
+      "floors": 12,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/96703425": {
+      "seriesRaw": "447",
+      "family": "1-447",
+      "mapperCanonical": "1-447",
+      "textureSetId": "khrush_brick_447",
+      "year": 1976,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/96703441": {
+      "seriesRaw": "II-29",
+      "family": "II-29",
+      "mapperCanonical": "II-29",
+      "textureSetId": "khrush_brick_ii29",
+      "year": 1955,
+      "floors": 3,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/96703443": {
+      "seriesRaw": "II-29",
+      "family": "II-29",
+      "mapperCanonical": "II-29",
+      "textureSetId": "khrush_brick_ii29",
+      "year": 1982,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/96703451": {
+      "seriesRaw": "1-335",
+      "family": "1-335 / 1-335А (модификации)",
+      "mapperCanonical": "1-335",
+      "textureSetId": "khrush_panel_335",
+      "year": 1978,
+      "floors": 5,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.9
+      }
+    },
+    "way/96703462": {
+      "seriesRaw": "II-29",
+      "family": "II-29",
+      "mapperCanonical": "II-29",
+      "textureSetId": "khrush_brick_ii29",
+      "year": 1950,
+      "floors": 2,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
+      }
+    },
+    "way/995411366": {
+      "seriesRaw": "12762-АР",
+      "family": "прочее / индивидуальный проект / неясный код",
+      "mapperCanonical": "",
+      "textureSetId": "",
+      "year": 2022,
+      "floors": null,
+      "match": {
+        "method": "address+levels",
+        "confidence": 0.85
       }
     }
   }

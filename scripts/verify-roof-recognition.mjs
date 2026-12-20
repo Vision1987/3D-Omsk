@@ -79,7 +79,7 @@ assert.equal(resolved.roofMaterial, 'roof_metal_green', 'ручной выбор
 
 // 4. Реальная выгрузка + sidecar
 const geojson = JSON.parse(readFileSync(new URL('../public/data/omsk_buildings.geojson', import.meta.url), 'utf8'));
-const projection = createProjection(geojson.features);
+const projection = createProjection(geojson.features, geojson.projection);
 const records = buildBuildingRecords(geojson, projection, curatedNameSet());
 const applied = applyRoofRecognition(records, roofData);
 assert.ok(applied > 10000, `распознавание применено к ${applied} записям`);

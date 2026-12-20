@@ -94,7 +94,9 @@ export async function loadCityData(url = BUILDINGS_URL) {
   if (!geojson || geojson.type !== 'FeatureCollection' || !Array.isArray(geojson.features)) {
     throw new Error('Некорректный GeoJSON: ожидается FeatureCollection с массивом features.');
   }
-  const projection = createProjection(geojson.features);
+  // Фиксированная рамка карты из выгрузки (совпадает с координатами DEM),
+  // чтобы расширение слоя зданий не сдвигало проекцию относительно рельефа.
+  const projection = createProjection(geojson.features, geojson.projection || null);
   const records = buildBuildingRecords(geojson, projection, curatedNameSet());
   if (records.length === 0) {
     throw new Error('Выгрузка не содержит зданий (Polygon/MultiPolygon-объектов).');

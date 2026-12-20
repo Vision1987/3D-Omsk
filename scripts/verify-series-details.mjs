@@ -10,7 +10,10 @@ import { NullEngine, Scene, Texture, Vector2, Vector3, Constants } from '@babylo
 import { MaterialCatalog } from '../src/city/MaterialCatalog.js';
 import { OmskBuildingMaterialPool } from '../scripts/OmskBuildingMaterialPool.ts';
 import { registerSeriesMaterials } from '../src/city/seriesMaterials.js';
-import { resolveBuildingMaterials, resolveSeriesForRecord } from '../src/city/materialResolver.js';
+import {
+  resolveBuildingMaterials, resolveSeriesForRecord, isBrickKhrushchevkaTextureSet,
+} from '../src/city/materialResolver.js';
+import { classifyKhrushchevkaZones } from '../src/data/khrushchevkaZone.js';
 import {
   buildBuildingRecords, applySeriesRecognition, applyFacadeRecognition, applyRoofRecognition,
 } from '../src/data/buildingModel.js';
@@ -18,6 +21,7 @@ import { createProjection } from '../src/data/projection.js';
 import { curatedNameSet } from '../src/data/landmarks.js';
 import { LANDMARK_MODELS } from '../src/city/landmarks/models.js';
 import { normalizeStreet, parseHouseNumber, matchMingkhToOsm } from './match_mingkh_series.mjs';
+import { normalizeMingkhSeries } from './mingkhSeriesNormalize.mjs';
 import {
   SERIES_FACADE_TEMPLATES, ARCHETYPE_TEMPLATES, resolveSeriesTemplate,
   getTemplateByKey, allTemplateKeys,
@@ -29,7 +33,7 @@ import { DetailBuffer, facadeFrame, offsetData } from '../src/city/series/detail
 import { getDetailMaterial, getDetailMaterialKeys } from '../src/city/series/detailMaterials.js';
 import {
   generateDetailsForPrep, buildSeriesDetailBatches, buildSeriesDetailMeshes,
-  buildWindowGlowPlan,
+  buildWindowGlowPlan, frameCellFor,
 } from '../src/city/series/SeriesDetailBuilder.js';
 import { prepareSeriesFeature } from '../scripts/LocalBuildingFeature.ts';
 import { buildFacadePlan } from '../src/city/series/facadeModules.js';
@@ -172,19 +176,44 @@ const unsupportedHighResolved = resolveSeriesForRecord(unsupportedHigh);
 assert.equal(unsupportedHighResolved.textureSetId, 'fallback_panel_highrise',
   'неподдерживаемая серия 17-эт. дома → высотный fallback');
 
+// Нормализация сырых серий ГИС ЖКХ / МинЖКХ
+{
+  const n90 = normalizeMingkhSeries('90 (М)');
+  assert.equal(n90.kind, 'series');
+  assert.equal(n90.series, '90 (М)');
+  assert.equal(n90.family, '111-90 (ОКПС-90 / Омск-90)');
+  const n335 = normalizeMingkhSeries('Панельный 1-335');
+  assert.equal(n335.series, '1-335');
+  assert.equal(n335.family, '1-335 / 1-335А (модификации)');
+  assert.equal(n335.mapperTextureSet, 'khrush_panel_335');
+  const n447 = normalizeMingkhSeries('1-447-С-5, Позднесоветская микрорайонная пятиэтажная застройка');
+  assert.equal(n447.series, '1-447С-5');
+  assert.equal(n447.family, '1-447С');
+  const n464 = normalizeMingkhSeries('464, Панельный');
+  assert.equal(n464.series, '1-464');
+  assert.equal(n464.family, '1-464');
+  const n86 = normalizeMingkhSeries('86-031/1');
+  assert.equal(n86.family, '86 (неоднозначно, не 114-86)');
+  assert.equal(normalizeMingkhSeries('Нет данных').kind, 'non_series');
+  assert.equal(normalizeMingkhSeries('').kind, 'missing');
+}
+
 console.log('sidecar/матчер/резолвер: OK');
 
 // --- 2. Шаблоны и байковая раскладка ---
 const keys = allTemplateKeys();
-assert.equal(keys.length, 12, '6 точных шаблонов + 6 fallback-архетипов (включая высотные)');
+assert.equal(keys.length, 13, '7 точных/специальных шаблонов + 6 fallback-архетипов (включая высотные)');
 for (const key of keys) {
   const t = getTemplateByKey(key);
   assert.ok(t, `шаблон ${key} существует`);
   assert.ok(t.bayWidthMeters > 0 && t.floorHeightMeters > 0);
   assert.ok(t.plinth && t.cornice && t.balconies && t.entrances && t.roof);
   assert.ok(t.technicalFloor, `шаблон ${key}: секция technicalFloor`);
-  if (key === 'stalin_stucco_shops') assert.equal(t.technicalFloor.enabled, false, 'сталинка-референс без техэтажа');
-  else assert.notEqual(t.technicalFloor.enabled, false, `шаблон ${key}: техэтаж включён`);
+  if (key === 'stalin_stucco_shops' || key === 'khrush_central_stalin') {
+    assert.equal(t.technicalFloor.enabled, false, `${key} без техэтажа`);
+  } else {
+    assert.notEqual(t.technicalFloor.enabled, false, `шаблон ${key}: техэтаж включён`);
+  }
 }
 const exactCases = [
   ['1-335 / 1-335А (модификации)', '1-335'],
@@ -458,21 +487,80 @@ assert.ok(maxSlabY <= 15 - 0.15, `верх перекрытия ниже пло�
 assert.ok(full447.triangleCount() > 500 && full447.triangleCount() <= 20000,
   `бюджет деталей 5-эт. (${full447.triangleCount()} тр.)`);
 
-// Панельный 9-эт. 111-90 (лоджии + лифтовые надстройки).
+// Панельный 9-эт. 111-90 (сдвоенные скошенные балконы, 2-створчатые окна, люки кровли).
 const f111 = makeFeature('way/111', 44, 12, { 'design:ref': '111-90-05', 'building:levels': '9' }, { height: 25.2, floors: 9 });
 const prep111 = prepareSeriesFeature(f111, pool);
 assert.equal(prep111.template.key, '111-90');
+assert.equal(prep111.template.windows.cols, 2, '111-90: 2-створчатые окна');
+assert.equal(prep111.template.windows.rows, 1, '111-90: без горизонтальной перемычки');
+assert.equal(frameCellFor('window', prep111.template.windows), 4, '111-90: ячейка атласа 2×1');
+assert.equal(prep111.template.balconies.kind, 'balcony');
+assert.equal(prep111.template.balconies.pairSize, 2, '111-90: сдвоенные балконы');
+assert.equal(prep111.template.balconies.sides, 'non-primary', '111-90: балконы на фасаде без подъездов');
+assert.equal(prep111.template.balconies.railStyle, 'screen');
+assert.ok(prep111.template.balconies.sideScreens && prep111.template.balconies.divider,
+  '111-90: боковые экраны и перегородка');
+assert.equal(prep111.template.balconies.sideSlots, 1, '111-90: одна прорезь на этаж в боковом экране');
+assert.equal(prep111.template.entrances.sideWalls, true, '111-90: портал входа с боковыми стенками');
+assert.equal(prep111.template.entrances.steps, 0, '111-90: вход без ступеней');
+// Сдвоенные байки: пары соседних байков с шагом spacingBays (шаг панели 3.4 м).
+assert.equal(prep111.template.bayWidthMeters, 3.4);
+const pairEdge = { bays: 13 };
+assert.deepEqual(
+  balconyBayIndices(pairEdge, prep111.template.balconies),
+  [1, 2, 6, 7],
+  '111-90: пары балконных байков [1,2], [6,7]'
+);
+assert.equal(prep111.template.roof.materialId, 'roof_flat_light', '111-90: светлая плоская кровля');
+assert.equal(frameCellFor('stairWindow', prep111.template.windows), 6, '111-90: одиночное короткое лестничное окно (1×1)');
 const full111 = generateDetailsForPrep(prep111, { mode: 'full' });
 assert.equal(isPitchedRoofRecord({ recognizedRoofMaterial: 'roof_tiles_red' }, prep111.template), false, '111-90 — плоская по шаблону');
 const keys111 = full111.classKeys();
 assert.ok(keys111.includes('glass') && keys111.includes('windowFrame'), '111-90: стекло и рамы');
-assert.ok(keys111.includes('metalDark'), 'ограждение кровли');
-assert.ok(keys111.includes('roofEquip'), 'вентшахты/лифтовые надстройки');
+assert.ok(keys111.includes('accentLight'), '111-90: белые экраны/перегородки балконов');
+assert.ok(keys111.includes('metalDark'), 'поручни балконов/кровля');
+assert.ok(keys111.includes('roofEquip'), 'вентшахты/люки/лифтовая надстройка');
+assert.ok(keys111.includes('concreteDark'), 'прорези боковых экранов');
 assert.ok(keys111.includes('interiorWall') && keys111.includes('interiorFloor'), '111-90: интерьеры');
 assertBufferNormals(full111, '111-90 full');
 const plan111 = buildFacadePlan(prep111);
+const primary111 = prep111.layout.facades[0];
+const balconyPlans111 = plan111.edges.filter((ep) => ep.balconyBays.size > 0);
+assert.ok(balconyPlans111.length > 0, '111-90: есть балконные байки');
+assert.ok(balconyPlans111.every((ep) => ep.edge.index !== primary111),
+  '111-90: балконы только на фасаде без подъездов');
+assert.ok(balconyPlans111.every((ep) => ep.balconyBays.size === 4),
+  '111-90: на длинном фасаде две пары (4 байка)');
+const balconyDoorMods111 = plan111.modules.filter((m) => m.type === 'balconyDoor');
+assert.equal(balconyDoorMods111.length, 4 * (9 - 1), '111-90: балконные двери на 8 этажах пар');
+const doorOut111 = plan111.modules.filter((m) => m.type === 'entranceDoor');
+assert.ok(doorOut111.every((m) => m.edgeIndex === primary111), '111-90: подъезды на основном фасаде');
+assert.equal(doorOut111.length, 3, '111-90: 3 подъезда на 13 байках (шаг 4: 3 оконных + лестничный)');
+const stairWin111 = plan111.modules.filter((m) => m.type === 'stairWindow');
+assert.equal(stairWin111.length, 3 * (9 - 1) * 2, '111-90: пара лестничных окон на каждом этаже над подъездом');
+assert.ok(stairWin111.every((m) => m.edgeIndex === primary111), '111-90: лестничные окна только на фасаде с подъездами');
+const stairPairs111 = new Map();
+for (const m of stairWin111) {
+  const k = `${m.edgeIndex}|${m.bay}|${m.floor}`;
+  if (!stairPairs111.has(k)) stairPairs111.set(k, []);
+  stairPairs111.get(k).push(m);
+}
+assert.equal(stairPairs111.size, 3 * (9 - 1), '111-90: по паре окон на 24 этаже-байка');
+for (const pair of stairPairs111.values()) {
+  assert.equal(pair.length, 2, '111-90: два лестничных окна в паре');
+  pair.sort((a, b) => a.tCenter - b.tCenter);
+  assert.ok(pair[0].tCenter < pair[1].tCenter, 'лестничные окна разнесены по горизонтали');
+  assert.ok(pair[0].openingT1 <= pair[1].openingT0 - 0.12, 'между лестничными окнами есть простенок');
+  assert.equal(pair[0].y0, pair[1].y0, 'лестничные окна на одной высоте');
+  assert.ok(pair[0].openingT0 >= pair[0].tL && pair[1].openingT1 <= pair[1].tR, 'пара окон внутри байка');
+}
+// Люки на кровле: 8 боксов с крышками в 2 ряда (плюс лифтовая надстройка).
+const roofEquip111 = full111.byClass.get('roofEquip');
+assert.ok(roofEquip111 && full111.triangleCount('roofEquip') >= 17 * 12,
+  `111-90: 8 люков с крышками + лифтовая надстройка (${full111.triangleCount('roofEquip')} тр.)`);
 const stats111 = glowPlanStats(prep111, plan111);
-const windowOpenings111 = plan111.counts.window + plan111.counts.balconyDoor;
+const windowOpenings111 = plan111.counts.window + plan111.counts.balconyDoor
+  + (plan111.counts.stairWindow || 0);
 const glowTris111 = full111.triangleCount('windowGlow');
 const litRatio111 = stats111.litWindow / windowOpenings111;
 assert.ok(glowTris111 > 0 && glowTris111 % 2 === 0, `111-90: квады windowGlow (${glowTris111} тр.)`);
@@ -482,6 +570,39 @@ assert.equal(glowTris111 / 2, stats111.litWindow + stats111.litEntrance,
   '111-90: число квадов = квартирные окна + подъездные фрамуги');
 assert.ok(full111.triangleCount() > 500 && full111.triangleCount() <= 30000,
   `бюджет деталей 9-эт. (${full111.triangleCount()} тр.)`);
+
+// Серия дома в карточке (SidePanel).
+{
+  const { houseSeriesLabel } = await import('../src/ui/SidePanel.js');
+  assert.equal(
+    houseSeriesLabel({ seriesSidecar: {
+      mapperCanonical: '111-90 (ОКПС-90)', family: '111-90 (ОКПС-90 / Омск-90)', seriesRaw: 'III-90',
+    } }),
+    '111-90 (ОКПС-90)', 'карточка: каноническая серия дома из sidecar'
+  );
+  assert.equal(
+    houseSeriesLabel({ seriesSidecar: {
+      mapperCanonical: '', family: 'прочее / индивидуальный проект / неясный код', seriesRaw: '163/5-11-1',
+    } }),
+    'индивидуальный проект', 'карточка: индивидуальный проект без выдуманной серии'
+  );
+  assert.equal(
+    houseSeriesLabel({
+      seriesSidecar: null, type: 'apartments', category: 'residential', floors: 5, height: 15,
+      feature: { properties: {} },
+    }),
+    '', 'карточка: без данных серия не выдумывается'
+  );
+  const sidecarRec = {
+    type: 'apartments', category: 'residential', floors: 5, height: 15,
+    feature: { properties: {} },
+    seriesSidecar: {
+      mapperCanonical: '1-335', family: '1-335 / 1-335А (модификации)', seriesRaw: '1-335-А',
+      textureSetId: 'khrush_panel_335',
+    },
+  };
+  assert.equal(houseSeriesLabel(sidecarRec), '1-335', 'карточка: серия 1-335 из sidecar');
+}
 
 // Сложный контур и двор: окна/интерьеры и обрезанные по контуру перегородки.
 const fL = {
@@ -794,12 +915,19 @@ console.log(`CityBuilder/picking/Edit: батчей деталей ${detailBucke
 
 // --- 5. Полная сборка города с sidecar и деталями (бюджет треугольников) ---
 const fullGeo = JSON.parse(readFileSync(new URL('../public/data/omsk_buildings.geojson', import.meta.url), 'utf8'));
-const fullProjection = createProjection(fullGeo.features);
+const fullProjection = createProjection(fullGeo.features, fullGeo.projection);
 const fullRecords = buildBuildingRecords(fullGeo, fullProjection, curatedNameSet());
 applyFacadeRecognition(fullRecords, JSON.parse(readFileSync(new URL('../public/data/omsk_facades.json', import.meta.url), 'utf8')));
 applyRoofRecognition(fullRecords, JSON.parse(readFileSync(new URL('../public/data/omsk_roofs.json', import.meta.url), 'utf8')));
 const sidecarData = JSON.parse(readFileSync(new URL('../public/data/omsk_series.json', import.meta.url), 'utf8'));
 assert.equal(applySeriesRecognition(fullRecords, sidecarData), sidecarData.stats.matched, 'применён sidecar');
+// Районные правила хрущёвок: правый берег Иртыша и магистральные улицы (реальные дороги/вода).
+const fullWater = JSON.parse(readFileSync(new URL('../public/data/omsk_water.geojson', import.meta.url), 'utf8'));
+const fullRoads = JSON.parse(readFileSync(new URL('../public/data/omsk_roads.geojson', import.meta.url), 'utf8'));
+const zoneStats = classifyKhrushchevkaZones(fullRecords, {
+  water: fullWater, roads: fullRoads, projection: fullProjection,
+});
+assert.ok(zoneStats.rightBank > 0 && zoneStats.central > 0, 'зоны правого берега классифицированы');
 
 const sceneFull = new Scene(new NullEngine());
 const catalogFull = await MaterialCatalog.load(sceneFull, {
@@ -832,7 +960,7 @@ for (const m of detailsFull) {
   for (const r of m.metadata.records) detailRecordIds.add(r.id);
 }
 assert.ok(detailRecordIds.size > 500, `детализировано серийных домов: ${detailRecordIds.size}`);
-assert.ok(fullDetailTris > 500000 && fullDetailTris < 9000000,
+assert.ok(fullDetailTris > 500000 && fullDetailTris < 15000000,
   `суммарный бюджет деталей города: ${Math.round(fullDetailTris)} тр.`);
 const glowBatchesFull = detailsFull.filter((m) => m.metadata.detailClass === 'windowGlow');
 assert.ok(glowBatchesFull.length > 0, 'в полном городе есть батчи windowGlow');
@@ -840,6 +968,76 @@ assert.ok(glowBatchesFull.every((m) => fullCity.nightGlow.meshes.has(m)), 'вс�
 assert.ok(fullCity.nightGlow.materials.has(getDetailMaterial(sceneFull, 'windowGlow')), 'windowGlow в материалах NightGlow');
 const sidecarInCity = regularFull.filter((r) => r.seriesSidecar).length;
 assert.equal(sidecarInCity, sidecarData.stats.matched, 'записи sidecar в городе');
+
+// Хрущёвки правого берега: цвет Ленинградской пл., 1 у всех, модель Л1 — у магистралей.
+const beigeWalls = fullRecords.filter((r) => String(r.facadeMaterial || '') === 'series_khrush_stucco_beige');
+const centralKhrush = beigeWalls.filter((r) => r.khrushZone === 'right-bank-central');
+const rightOnlyKhrush = beigeWalls.filter((r) => r.khrushZone === 'right-bank');
+assert.ok(centralKhrush.length > 100, `хрущёвок у магистралей правого берега: ${centralKhrush.length}`);
+assert.ok(rightOnlyKhrush.length > 200, `хрущёвок правого берега вне магистралей: ${rightOnlyKhrush.length}`);
+assert.ok(beigeWalls.every((r) => r.khrushZone), 'бежевая штукатурка только у зданий правого берега');
+const leftBeige = fullRecords.filter((r) => !r.khrushZone && String(r.facadeMaterial || '') === 'series_khrush_stucco_beige');
+assert.equal(leftBeige.length, 0, 'левый берег не получает бежевую штукатурку');
+for (const r of centralKhrush) {
+  const s = resolveSeriesForRecord(r);
+  assert.equal(s?.templateKey, 'khrush_central_stalin', `${r.id}: у магистрали модель Л1`);
+  assert.equal(s?.textureSetId, 'khrush_stucco_beige', `${r.id}: бежевая штукатурка`);
+}
+for (const r of rightOnlyKhrush) {
+  const s = resolveSeriesForRecord(r);
+  assert.ok(s?.templateKey && s.templateKey !== 'khrush_central_stalin',
+    `${r.id}: вне магистралей исходный шаблон (${s?.templateKey})`);
+}
+// Красный кирпич по справочнику (khrush_brick) не перекрашивается в бежевый.
+const brickMat = (r) => {
+  const m = String(r.facadeMaterial || '');
+  return m === 'series_fallback_brick_khrush' || m.startsWith('series_khrush_brick_');
+};
+const isKhrFloor = (r) => {
+  const f = Math.round(Number(r.floors) || 0);
+  return f >= 4 && f <= 6;
+};
+const rightBrick = fullRecords.filter((r) => r.khrushZone && isKhrFloor(r) && brickMat(r));
+const centralBrick = rightBrick.filter((r) => r.khrushZone === 'right-bank-central');
+const rightBrickOnly = rightBrick.filter((r) => r.khrushZone === 'right-bank');
+assert.ok(rightBrick.length > 0 && centralBrick.length > 0, 'на правом берегу есть кирпичные хрущёвки');
+assert.ok(rightBrickOnly.length > 0, 'есть кирпичные хрущёвки вне магистралей');
+for (const r of rightBrick) {
+  const s = resolveSeriesForRecord(r);
+  assert.ok(isBrickKhrushchevkaTextureSet(s?.textureSetId), `${r.id}: исходный красный кирпич сохранён (${s?.textureSetId})`);
+  assert.notEqual(s?.textureSetId, 'khrush_stucco_beige', `${r.id}: кирпич не заменён бежевой штукатуркой`);
+}
+for (const r of centralBrick) {
+  assert.equal(resolveSeriesForRecord(r)?.templateKey, 'khrush_central_stalin', `${r.id}: кирпичная у магистрали — модель Л1`);
+}
+for (const r of rightBrickOnly) {
+  assert.notEqual(resolveSeriesForRecord(r)?.templateKey, 'khrush_central_stalin', `${r.id}: кирпичная вне магистралей без модели Л1`);
+}
+const leftKhrush = fullRecords.filter((r) => !r.khrushZone
+  && isKhrFloor(r)
+  && /^series_(khrush_|fallback_(panel|brick)_khrush$)/.test(String(r.facadeMaterial || '')));
+assert.ok(leftKhrush.length > 0, 'на левом берегу хрущёвки остались со старыми материалами');
+const beigeBuckets = wallsFull.filter((m) => m.metadata.series === 'khrush_stucco_beige');
+assert.ok(beigeBuckets.length > 0, 'стеновые батчи бежевой штукатурки в городе');
+const brickBuckets = wallsFull.filter((m) => m.metadata.series === 'fallback_brick_khrush' || String(m.metadata.series || '').startsWith('khrush_brick_'));
+assert.ok(brickBuckets.length > 0, 'стеновые батчи кирпичных хрущёвок в городе');
+const records111 = regularFull.filter((r) => {
+  const s = resolveSeriesForRecord(r);
+  return resolveSeriesTemplate(r, s)?.template?.key === '111-90';
+});
+assert.ok(records111.length > 0, 'в полном городе есть дома 111-90');
+assert.ok(records111.every((r) => r.roofMaterial === 'roof_flat_light'),
+  `111-90 в городе получает светлую плоскую кровлю (${records111.length} домов)`);
+const shopSignBatches = detailsFull.filter((m) => m.metadata.detailClass === 'shopSign');
+assert.ok(shopSignBatches.length > 0, 'у центральных хрущёвок есть витрины/синие вывески');
+const shopSignIds = new Set(shopSignBatches.flatMap((m) => m.metadata.records.map((r) => r.id)));
+assert.ok(centralKhrush.some((r) => shopSignIds.has(r.id)), 'вывески относятся к центральным хрущёвкам');
+assert.ok(centralBrick.some((r) => shopSignIds.has(r.id)), 'кирпичные хрущёвки у магистралей тоже с моделью Л1');
+assert.ok(rightOnlyKhrush.every((r) => !shopSignIds.has(r.id)), 'вне магистралей витрин/вывесок нет');
+assert.ok(rightBrickOnly.every((r) => !shopSignIds.has(r.id)), 'кирпичные вне магистралей без вывесок');
+console.log(`хрущёвки правого берега: бежевых ${beigeWalls.length} (у магистралей ${centralKhrush.length}, ` +
+  `вне магистралей ${rightOnlyKhrush.length}), красный кирпич сохранён у ${rightBrick.length} ` +
+  `(у магистралей ${centralBrick.length}), левый берег без изменений (${leftKhrush.length})`);
 console.log(`полный город: серийных домов ${regularFull.filter((r) => String(r.facadeMaterial || '').startsWith('series_')).length}, ` +
   `с деталями ${detailRecordIds.size}, батчей деталей ${detailsFull.length}, бюджет ${Math.round(fullDetailTris)} тр. (среднее ${(fullDetailTris / detailRecordIds.size).toFixed(0)} тр./дом), sidecar ${sidecarInCity}`);
 

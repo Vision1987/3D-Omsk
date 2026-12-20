@@ -61,7 +61,13 @@ export class CityBuilder {
 
   async build(onProgress) {
     const { records, projection } = this.data;
-    if (this.materialCatalog) resolveAllBuildingMaterials(records, this.materialCatalog);
+    if (this.materialCatalog) {
+      resolveAllBuildingMaterials(records, this.materialCatalog, {
+        water: this.data.water,
+        roads: this.data.roads,
+        projection,
+      });
+    }
 
     if (this.terrainData) {
       // DEM 40 м слишком груб для локальных террас — уточняем до 20 м,
@@ -136,9 +142,18 @@ export class CityBuilder {
     );
 
     // Наземные слои из OSM (фаза 2): отсутствие файла = пустой слой.
-    // Окно обрезки совпадает с размером земли (bbox + 1000 м).
+    // Окно обрезки = границы карты/рельефа, иначе bbox + 1000 м.
     const b = projection.bounds;
-    const win = { minX: b.minX - 1000, maxX: b.maxX + 1000, minZ: b.minZ - 1000, maxZ: b.maxZ + 1000 };
+    const terrainBounds = this.terrainData && !this.terrainData.isFallback
+      ? this.terrainData.bounds : null;
+    const win = terrainBounds
+      ? {
+          minX: terrainBounds.minX, maxX: terrainBounds.maxX,
+          minZ: terrainBounds.minZ, maxZ: terrainBounds.maxZ,
+        }
+      : projection.boundsFromFrame
+        ? { minX: b.minX, maxX: b.maxX, minZ: b.minZ, maxZ: b.maxZ }
+        : { minX: b.minX - 1000, maxX: b.maxX + 1000, minZ: b.minZ - 1000, maxZ: b.maxZ + 1000 };
     let roadNetwork = null;
     if (this.data.roads?.features?.length || this.data.railways?.features?.length
         || this.data.embankments?.features?.length) {
@@ -174,7 +189,7 @@ export class CityBuilder {
 
     const index = new FootprintIndex(records, this.waterLayer ? this.waterLayer.polygons : []);
     const vegetation = new Vegetation(this.scene, this.layers.vegetation);
-    vegetation.populate(index, projection.bounds, {
+    vegetation.populate(index, terrainBounds || projection.bounds, {
       terrainData: this.terrainData,
       roadPaths: roadNetwork ? roadNetwork.paths : [],
       records,

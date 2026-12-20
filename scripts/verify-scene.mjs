@@ -21,7 +21,7 @@ const geojson = JSON.parse(
 const engine = new NullEngine();
 const scene = new Scene(engine);
 
-const projection = createProjection(geojson.features);
+const projection = createProjection(geojson.features, geojson.projection);
 const records = buildBuildingRecords(geojson, projection, curatedNameSet());
 const builder = new CityBuilder(scene, { records, projection });
 
@@ -122,7 +122,16 @@ const byAddr = filterRecords(records, 'Валиханова 17', 'all');
 assert.ok(byAddr.some((r) => r.street.toLowerCase().includes('валиханова') && r.houseNumber === '17'));
 const byName = filterRecords(records, 'театр драмы', 'all');
 assert.ok(byName.some((r) => r.name === 'Омский государственный академический театр драмы'));
-console.log('поиск: улица', byStreet.length, '| улица+дом', byAddr.length, '| театр драмы найден');
+const byAbbr = filterRecords(records, 'ул. Валиханова, д. 17', 'all');
+assert.ok(byAbbr.some((r) => r.street.toLowerCase().includes('валиханова') && r.houseNumber === '17'),
+  'поиск: сокращения «ул.» и «д.» в адресе');
+const byProsp = filterRecords(records, 'пр-т Комарова 7', 'all');
+assert.ok(byProsp.some((r) => r.street.toLowerCase().includes('комарова') && r.houseNumber === '7'),
+  'поиск: «пр-т» понимается как проспект');
+const byYo = filterRecords(records, 'улица Перелета 7', 'all');
+assert.ok(byYo.some((r) => r.houseNumber === '7' && /перел/i.test(r.street)),
+  'поиск: ё и е взаимозаменяемы');
+console.log('поиск: улица', byStreet.length, '| улица+дом', byAddr.length, '| сокращения', byAbbr.length, '| театр драмы найден');
 
 // 3.2: подписи карточек
 const named = records.find((r) => r.name);

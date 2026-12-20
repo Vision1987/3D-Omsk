@@ -6,8 +6,14 @@
 import { LANDMARK_MODELS } from './landmarks/models.js';
 import { resolveOmskBuildingTexture } from '../../scripts/omskSeriesMapper.ts';
 import { resolveSeriesTemplate } from './series/seriesTemplates.js';
+import { classifyKhrushchevkaZones } from '../data/khrushchevkaZone.js';
 
 export const SERIES_MATERIAL_PREFIX = 'series_';
+
+/** Базовый цвет/штукатурка Ленинградской пл., 1 для хрущёвок правого берега. */
+export const KHRUSH_BEIGE_TEXTURE_SET = 'khrush_stucco_beige';
+/** Шаблон центральной хрущёвки (модель Ленинградской пл., 1 с витринами и вывесками). */
+export const CENTRAL_KHRUSH_TEMPLATE_KEY = 'khrush_central_stalin';
 
 export function isLandmarkRecord(record) {
   return Boolean(record && LANDMARK_MODELS[record.id]);
@@ -61,7 +67,59 @@ export function resolveSeriesForRecord(record) {
   if (!record || isLandmarkRecord(record) || record.untextured) return null;
   const props = osmProperties(record);
   if (!isMassHousingRecord(record, props)) return null;
+  const base = resolveBaseSeriesForRecord(record, props);
+  if (!base) return null;
+  return applyKhrushchevkaZoneRule(record, base);
+}
 
+function isKhrushchevkaSeries(record, series) {
+  const floors = Math.round(Number(record?.floors) || 0);
+  if (floors < 4 || floors > 6) return false;
+  const ts = String(series?.textureSetId || '');
+  return ts.startsWith('khrush_') || ts === 'fallback_panel_khrush' || ts === 'fallback_brick_khrush';
+}
+
+/**
+ * Исходный материал — красный кирпич по справочнику текстур
+ * (база khrush_brick в SERIES_TEXTURE_LAYOUT: наборы khrush_brick_* и fallback_brick_khrush).
+ */
+export function isBrickKhrushchevkaTextureSet(textureSetId) {
+  const ts = String(textureSetId || '');
+  return ts === 'fallback_brick_khrush' || ts.startsWith('khrush_brick_');
+}
+
+/**
+ * Правый берег: хрущёвки с исходной штукатуркой/панелью получают цвет
+ * Ленинградской пл., 1, а стоящие у магистральных улиц — ещё и её модель (шаблон).
+ * Здания, у которых по справочнику исходный материал — красный кирпич,
+ * сохраняют кирпичную текстуру (им подменяется только шаблон у магистралей).
+ * Левый берег не затрагивается.
+ */
+function applyKhrushchevkaZoneRule(record, series) {
+  const zone = record?.khrushZone;
+  if (!zone || !isKhrushchevkaSeries(record, series)) return series;
+  const central = zone === 'right-bank-central';
+  if (isBrickKhrushchevkaTextureSet(series.textureSetId)) {
+    if (!central) return series;
+    return {
+      ...series,
+      templateKey: CENTRAL_KHRUSH_TEMPLATE_KEY,
+      zoneRule: 'right-bank-central',
+    };
+  }
+  const baseTemplateKey = series.templateKey
+    || resolveSeriesTemplate(record, series)?.template?.key
+    || null;
+  return {
+    ...series,
+    textureSetId: KHRUSH_BEIGE_TEXTURE_SET,
+    era: 'khrushchev',
+    templateKey: central ? CENTRAL_KHRUSH_TEMPLATE_KEY : (baseTemplateKey || undefined),
+    zoneRule: central ? 'right-bank-central' : 'right-bank',
+  };
+}
+
+function resolveBaseSeriesForRecord(record, props) {
   const override = REFERENCE_OVERRIDES[record.id];
   if (override) return { ...override };
 
@@ -286,7 +344,10 @@ export function resolveBuildingMaterials(record, catalog) {
   return record;
 }
 
-export function resolveAllBuildingMaterials(records, catalog) {
+export function resolveAllBuildingMaterials(records, catalog, context = null) {
+  if (context?.water && context?.projection) {
+    classifyKhrushchevkaZones(records, context);
+  }
   for (const record of records) resolveBuildingMaterials(record, catalog);
   return records;
 }

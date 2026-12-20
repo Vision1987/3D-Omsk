@@ -8,7 +8,9 @@ import { NullEngine, Scene, Texture } from '@babylonjs/core';
 import { MaterialCatalog } from '../src/city/MaterialCatalog.js';
 import {
   resolveBuildingMaterials, resolveAllBuildingMaterials, resolveAutoChannelMaterial,
+  resolveSeriesForRecord, KHRUSH_BEIGE_TEXTURE_SET, CENTRAL_KHRUSH_TEMPLATE_KEY,
 } from '../src/city/materialResolver.js';
+import { classifyKhrushchevkaZones } from '../src/data/khrushchevkaZone.js';
 import { LANDMARK_MODELS } from '../src/city/landmarks/models.js';
 import { createProjection } from '../src/data/projection.js';
 import { buildBuildingRecords, categorize } from '../src/data/buildingModel.js';
@@ -194,9 +196,116 @@ assert.equal(landmark.facadeOverride, null, 'переопределение ле
 assert.equal(landmark.roofOverride, null, 'переопределение кровли лендмарка сброшено');
 console.log('лендмарки: массовые материалы не назначаются');
 
+// Районные правила хрущёвок: правый берег / магистральные улицы (модель Ленинградской пл., 1)
+{
+  // Синтетическая проекция вокруг (0,0): 1° ≈ 111 км; река идёт на север по x=0.
+  const square = {
+    type: 'Feature',
+    geometry: {
+      type: 'Polygon',
+      coordinates: [[[-0.05, -0.05], [0.05, -0.05], [0.05, 0.05], [-0.05, 0.05], [-0.05, -0.05]]],
+    },
+    properties: {},
+  };
+  const zoneProjection = createProjection([square]);
+  const water = {
+    type: 'FeatureCollection',
+    features: [{
+      type: 'Feature',
+      properties: { '@id': 'relation/2098340', waterway: 'river', name: 'Иртыш' },
+      geometry: { type: 'MultiLineString', coordinates: [[[0, -0.05], [0, 0.05]]] },
+    }],
+  };
+  const roads = {
+    type: 'FeatureCollection',
+    features: [{
+      type: 'Feature',
+      properties: { highway: 'primary', name: 'проспект Карла Маркса' },
+      geometry: { type: 'LineString', coordinates: [[0, 0], [0.001, 0]] },
+    }],
+  };
+  const zoneRecords = [
+    { id: 'zone/central', centroid: { x: 50, z: 0 } },     // правый берег, 50 м до магистрали
+    { id: 'zone/far', centroid: { x: 600, z: 0 } },        // правый берег, далеко от магистрали
+    { id: 'zone/left', centroid: { x: -60, z: 0 } },       // левый берег
+  ];
+  const zoneStats = classifyKhrushchevkaZones(zoneRecords, { water, roads, projection: zoneProjection });
+  assert.equal(zoneRecords[0].khrushZone, 'right-bank-central', 'правый берег у магистрали → central');
+  assert.equal(zoneRecords[1].khrushZone, 'right-bank', 'правый берег вдали от магистрали → right-bank');
+  assert.equal(zoneRecords[2].khrushZone, undefined, 'левый берег не получает зону');
+  assert.equal(zoneStats.rightBank, 2);
+  assert.equal(zoneStats.central, 1);
+  // Без water классификация не выполняется и флаги не трогает
+  const untouched = { id: 'zone/untouched', centroid: { x: 50, z: 0 } };
+  assert.equal(classifyKhrushchevkaZones([untouched], { projection: zoneProjection }).rightBank, 0);
+  assert.equal(untouched.khrushZone, undefined, 'без water зоны не назначаются');
+  console.log('зоны хрущёвок: правый берег / магистрали классифицируются');
+
+  function khrushRecord(extra = {}) {
+    const r = record('apartments', { props: { 'building:levels': '5' }, id: extra.id || 'zone/khr/1' });
+    r.floors = extra.floors ?? 5;
+    r.height = extra.height ?? 15;
+    if (extra.zone) r.khrushZone = extra.zone;
+    if (extra.sidecar) r.seriesSidecar = extra.sidecar;
+    if (extra.props) Object.assign(r.feature.properties, extra.props);
+    return r;
+  }
+  const central = resolveSeriesForRecord(khrushRecord({ zone: 'right-bank-central' }));
+  assert.equal(central.textureSetId, KHRUSH_BEIGE_TEXTURE_SET, 'центр правого берега → бежевая штукатурка');
+  assert.equal(central.templateKey, CENTRAL_KHRUSH_TEMPLATE_KEY, 'центр правого берега → модель Л1');
+  const rightOnly = resolveSeriesForRecord(khrushRecord({ zone: 'right-bank' }));
+  assert.equal(rightOnly.textureSetId, KHRUSH_BEIGE_TEXTURE_SET, 'правый берег вне магистралей → бежевый цвет');
+  assert.equal(rightOnly.templateKey, 'panel_khrush', 'вне магистралей сохраняется исходный шаблон');
+  const left = resolveSeriesForRecord(khrushRecord({}));
+  assert.equal(left.textureSetId, 'fallback_panel_khrush', 'левый берег без изменений');
+  assert.ok(!left.templateKey, 'левый берег без подмены шаблона');
+  const brickLeft = resolveSeriesForRecord(khrushRecord({
+    props: { 'building:material': 'brick' },
+  }));
+  assert.equal(brickLeft.textureSetId, 'fallback_brick_khrush', 'кирпичная хрущёвка левого берега без изменений');
+  const brickRight = resolveSeriesForRecord(khrushRecord({
+    zone: 'right-bank',
+    props: { 'building:material': 'brick' },
+  }));
+  assert.equal(brickRight.textureSetId, 'fallback_brick_khrush', 'красный кирпич на правом берегу сохраняется');
+  assert.notEqual(brickRight.textureSetId, KHRUSH_BEIGE_TEXTURE_SET, 'кирпич не заменяется бежевой штукатуркой');
+  assert.ok(!brickRight.templateKey, 'вне магистралей кирпичная хрущёвка без подмены шаблона');
+  const brickCentral = resolveSeriesForRecord(khrushRecord({
+    zone: 'right-bank-central',
+    props: { 'building:material': 'brick' },
+  }));
+  assert.equal(brickCentral.textureSetId, 'fallback_brick_khrush', 'у магистрали кирпич тоже сохраняется');
+  assert.equal(brickCentral.templateKey, CENTRAL_KHRUSH_TEMPLATE_KEY, 'у магистрали кирпичная хрущёвка получает модель Л1');
+  const brickExact = resolveSeriesForRecord(khrushRecord({
+    zone: 'right-bank',
+    sidecar: {
+      seriesRaw: '1-447С-33', family: '1-447С', mapperCanonical: '1-447С',
+      textureSetId: 'khrush_brick_447s',
+    },
+  }));
+  assert.equal(brickExact.textureSetId, 'khrush_brick_447s', 'точная кирпичная серия сохраняет кирпич');
+  const exact = resolveSeriesForRecord(khrushRecord({
+    zone: 'right-bank',
+    sidecar: {
+      seriesRaw: '1-335-А', family: '1-335 / 1-335А', mapperCanonical: '1-335',
+      textureSetId: 'khrush_panel_335',
+    },
+  }));
+  assert.equal(exact.textureSetId, KHRUSH_BEIGE_TEXTURE_SET);
+  assert.equal(exact.templateKey, '1-335', 'точный шаблон серии сохраняется');
+  const brezh = khrushRecord({ zone: 'right-bank-central', floors: 9, height: 27, props: { 'building:levels': '9' } });
+  const brezhSeries = resolveSeriesForRecord(brezh);
+  assert.equal(brezhSeries.textureSetId, 'fallback_panel_brezh', '9-этажка не считается хрущёвкой');
+  assert.ok(!brezhSeries.templateKey);
+  const low = khrushRecord({ zone: 'right-bank-central', floors: 2, height: 6 });
+  const lowSeries = resolveSeriesForRecord(low);
+  assert.ok(lowSeries.textureSetId !== KHRUSH_BEIGE_TEXTURE_SET, '2-этажный fallback не считается хрущёвкой');
+  console.log('резолвер: правый берег/магистрали → Л1, левый берег и не-хрущёвки без изменений');
+}
+
 // Реальная выгрузка: у всех обычных зданий материалы заполнены
 const geojson = JSON.parse(readFileSync(new URL('../public/data/omsk_buildings.geojson', import.meta.url), 'utf8'));
-const projection = createProjection(geojson.features);
+const projection = createProjection(geojson.features, geojson.projection);
 const records = buildBuildingRecords(geojson, projection, curatedNameSet());
 resolveAllBuildingMaterials(records, catalog);
 let regular = 0;

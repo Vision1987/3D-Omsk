@@ -23,6 +23,8 @@ import {
   getDetailMaterial,
   WINDOW_GLOW_ATLAS_COLS,
   WINDOW_GLOW_ATLAS_ROWS,
+  FRAME_ATLAS_COLS,
+  FRAME_ATLAS_ROWS,
 } from './detailMaterials.js';
 import {
   seriesHash01,
@@ -41,6 +43,53 @@ function pickAccent(cfg, featureId, edgeIndex, bayIndex) {
     ? cfg.accentMaterials : ['accentLight'];
   const h = seriesHash01(featureId, edgeIndex, bayIndex, 17);
   return list[Math.min(list.length - 1, Math.floor(h * list.length))];
+}
+
+/**
+ * Призма по отрезку плана (a -> b в координатах t/n фрейма фасада) с толщиной
+ * внутрь, перпендикулярно нормали (nt, nn). Нужна для скошенных боковых экранов
+ * и перегородок сдвоенных балконов 111-90.
+ */
+function addPlanPrism(buffer, classKey, frame, a, b, y0, y1, thickness, nt, nn) {
+  const dtRaw = b.t - a.t;
+  const dnRaw = b.n - a.n;
+  const len = Math.hypot(dtRaw, dnRaw) || 1;
+  const dt = dtRaw / len;
+  const dn = dnRaw / len;
+  const ia = { t: a.t - nt * thickness, n: a.n - nn * thickness };
+  const ib = { t: b.t - nt * thickness, n: b.n - nn * thickness };
+  const P = (pt, y) => framePoint(frame, pt.t, pt.n, y);
+  const worldN = (ct, cn) => ({
+    x: frame.ux * ct + frame.nx * cn,
+    z: frame.uz * ct + frame.nz * cn,
+  });
+  const no = worldN(nt, nn);
+  const ni = worldN(-nt, -nn);
+  const nA = worldN(-dt, -dn);
+  const nB = worldN(dt, dn);
+  buffer.addQuad(classKey, P(a, y0), P(b, y0), P(b, y1), P(a, y1), no.x, 0, no.z);
+  buffer.addQuad(classKey, P(ia, y0), P(ib, y0), P(ib, y1), P(ia, y1), ni.x, 0, ni.z);
+  buffer.addQuad(classKey, P(a, y1), P(b, y1), P(ib, y1), P(ia, y1), 0, 1, 0);
+  buffer.addQuad(classKey, P(a, y0), P(b, y0), P(ib, y0), P(ia, y0), 0, -1, 0);
+  buffer.addQuad(classKey, P(a, y0), P(ia, y0), P(ia, y1), P(a, y1), nA.x, 0, nA.z);
+  buffer.addQuad(classKey, P(b, y0), P(ib, y0), P(ib, y1), P(b, y1), nB.x, 0, nB.z);
+}
+
+/** Плита балкона трапециевидного плана (задняя грань шире передней, прямая передняя грань). */
+function addChamferSlab(buffer, classKey, frame, {
+  tCenter, yBottom, thickness, depth, backHalf, frontHalf,
+}) {
+  const yTop = yBottom + thickness;
+  const nBack = -0.02;
+  const P = (dt, nn, y) => framePoint(frame, tCenter + dt, nn, y);
+  const bl0 = P(-backHalf, nBack, yBottom), br0 = P(backHalf, nBack, yBottom);
+  const fl0 = P(-frontHalf, depth, yBottom), fr0 = P(frontHalf, depth, yBottom);
+  const bl1 = P(-backHalf, nBack, yTop), br1 = P(backHalf, nBack, yTop);
+  const fl1 = P(-frontHalf, depth, yTop), fr1 = P(frontHalf, depth, yTop);
+  buffer.addQuad(classKey, bl1, br1, fr1, fl1, 0, 1, 0);
+  buffer.addQuad(classKey, bl0, br0, fr0, fl0, 0, -1, 0);
+  buffer.addQuad(classKey, fl0, fr0, fr1, fl1, frame.nx, 0, frame.nz);
+  // Боковые скосы плиты закрыты скошенными боковыми экранами.
 }
 
 // --- Фасадные детали v1 (цоколь, карниз, балконы, лоджии, входы) ---
@@ -63,11 +112,39 @@ function addFacadeDetails(buffer, prep, mode, plan) {
 
     if (template.plinth && template.plinth.height > 0) {
       const p = template.plinth;
-      buffer.addBand(p.material || 'concreteDark', frame, edge.length, {
+      const plinthOpts = {
         n0: 0, n1: p.protrude ?? 0.05,
         y0: baseElevation - 0.1, y1: baseElevation + p.height,
         outer: true, top: true, bottom: false,
-      });
+      };
+      // Цоколь прерывается только на ширину входного портала (дверь не перекрывается,
+      // а простенки по бокам подъезда остаются с цоколем).
+      const segments = [];
+      if (edge.isFacade && edgePlan.entranceBays?.size > 0 && edgePlan.bays > 0) {
+        const bayW = edgePlan.bayWidth > 0 ? edgePlan.bayWidth : edge.length / edgePlan.bays;
+        const ecfg = template.entrances || {};
+        const portalW = Math.max(1.2, Math.min(bayW * (ecfg.widthBays ?? 0.7), 2.2));
+        const sideExtra = ecfg.sideWalls ? ((ecfg.sideWallThickness ?? 0.28) + 0.08) : 0;
+        const gapHalf = Math.min(bayW / 2, portalW / 2 + sideExtra + 0.05);
+        let cursor = 0;
+        for (const bay of [...edgePlan.entranceBays].sort((a, b) => a - b)) {
+          const c = (bay + 0.5) * bayW;
+          const t0 = Math.max(0, c - gapHalf);
+          const t1 = Math.min(edge.length, c + gapHalf);
+          if (t0 > cursor + 0.01) segments.push([cursor, t0]);
+          cursor = Math.max(cursor, t1);
+        }
+        if (cursor < edge.length - 0.01) segments.push([cursor, edge.length]);
+      } else {
+        segments.push([0, edge.length]);
+      }
+      for (const [t0, t1] of segments) {
+        const sub = {
+          a: { x: frame.a.x + frame.ux * t0, z: frame.a.z + frame.uz * t0 },
+          ux: frame.ux, uz: frame.uz, nx: frame.nx, nz: frame.nz,
+        };
+        buffer.addBand(p.material || 'concreteDark', sub, t1 - t0, plinthOpts);
+      }
     }
     if (template.cornice && template.cornice.height > 0) {
       const c = template.cornice;
@@ -98,7 +175,164 @@ function addFacadeDetails(buffer, prep, mode, plan) {
     // Балконы / лоджии вертикальными столбцами.
     const bcfg = template.balconies;
     if (bcfg && bcfg.kind !== 'none' && floors > 1) {
-      for (const bay of edgePlan.balconyBays) {
+      const pairSize = Math.max(1, Math.floor(Number(bcfg.pairSize) || 1));
+      const special = pairSize > 1 || bcfg.sideScreens || bcfg.divider || Number(bcfg.angleDeg) > 0;
+      if (special) {
+        const bays = [...edgePlan.balconyBays].sort((a, b) => a - b);
+        const groups = [];
+        for (let i = 0; i < bays.length;) {
+          const g = [bays[i]];
+          while (g.length < pairSize && i + g.length < bays.length
+              && bays[i + g.length] === g[g.length - 1] + 1) {
+            g.push(bays[i + g.length]);
+          }
+          groups.push(g);
+          i += g.length;
+        }
+        const depth = bcfg.depth ?? 1.2;
+        const slabT = bcfg.slabThickness ?? 0.15;
+        const railH = bcfg.railHeight ?? 1.0;
+        const railStyle = bcfg.railStyle || 'bars';
+        const angleRad = Math.max(0, Math.min(35, Number(bcfg.angleDeg) || 0)) * Math.PI / 180;
+        const maxW = bcfg.maxWidth ?? 2.2;
+        for (const group of groups) {
+          const first = group[0];
+          const last = group[group.length - 1];
+          const tCenter = ((first + last + 1) / 2) * edge.bayWidth;
+          const accent = pickAccent(bcfg, feature.id, edge.index, first);
+          let width;
+          if (group.length > 1) {
+            width = Math.min(edge.bayWidth * group.length * (bcfg.widthRatio ?? 0.92), maxW * group.length);
+          } else {
+            width = Math.max(0.85, Math.min(edge.bayWidth * (bcfg.widthRatio ?? 0.68), maxW));
+          }
+          const backHalf = width / 2;
+          const chamfer = group.length > 1 ? Math.min(backHalf * 0.5, depth * Math.tan(angleRad)) : 0;
+          const frontHalf = Math.max(0.4, backHalf - chamfer);
+          const yStart = baseElevation + floorHeight;
+          const yEnd = residentialTop;
+          for (let f = 1; f < floors; f++) {
+            const yF = baseElevation + f * floorHeight;
+            const slabBottom = yF - 0.02;
+            addChamferSlab(buffer, 'concreteLight', frame, {
+              tCenter, yBottom: slabBottom, thickness: slabT, depth, backHalf, frontHalf,
+            });
+            if (railStyle === 'bars') {
+              railBars(buffer, bcfg.railMaterial || 'metalDark', frame, {
+                t: tCenter, n: depth - 0.03, yBottom: slabBottom + slabT,
+                width: frontHalf * 2 * 0.92, height: railH,
+                depth: Math.max(0.2, depth - 0.06),
+                frontBars: bcfg.frontBars ?? 6,
+                sideBars: bcfg.sideBars ?? 2,
+                barSize: bcfg.railThickness ?? 0.05,
+              });
+            } else if (bcfg.sideScreens) {
+              // Облегчённые белые экраны-парапеты и поручни (плоские грани — бюджет города).
+              const panelW = frontHalf * 2 * 0.96;
+              const panelH = Math.max(0.4, railH - 0.08);
+              const panelBottom = slabBottom + slabT + 0.02;
+              flatQuad(buffer, accent, frame,
+                tCenter - panelW / 2, tCenter + panelW / 2,
+                panelBottom, panelBottom + panelH, depth - 0.045, edge.nx, 0, edge.nz);
+              const railN0 = depth - 0.075;
+              const railN1 = depth - 0.01;
+              const railY0 = slabBottom + slabT + railH;
+              const railY1 = railY0 + 0.06;
+              const RP = (tt, nn, yy) => framePoint(frame, tt, nn, yy);
+              buffer.addQuad('metalDark',
+                RP(tCenter - panelW / 2, railN1, railY0), RP(tCenter + panelW / 2, railN1, railY0),
+                RP(tCenter + panelW / 2, railN1, railY1), RP(tCenter - panelW / 2, railN1, railY1),
+                edge.nx, 0, edge.nz);
+              buffer.addQuad('metalDark',
+                RP(tCenter - panelW / 2, railN0, railY1), RP(tCenter + panelW / 2, railN0, railY1),
+                RP(tCenter + panelW / 2, railN1, railY1), RP(tCenter - panelW / 2, railN1, railY1),
+                0, 1, 0);
+            } else {
+              const panelH = Math.max(0.4, railH - 0.08);
+              screenPanel(buffer, accent, frame, {
+                t: tCenter, n: depth - 0.045, yBottom: slabBottom + slabT + 0.02,
+                width: frontHalf * 2 * 0.96, height: panelH, thickness: 0.06,
+              });
+              buffer.addBoxLocal('metalDark', frame, {
+                t: tCenter, n: depth - 0.03, y: slabBottom + slabT + railH,
+              }, { t: frontHalf * 2 * 0.94, n: 0.06, y: 0.06 });
+              for (const side of [-1, 1]) {
+                buffer.addBoxLocal('metalDark', frame, {
+                  t: tCenter + side * frontHalf * 0.94, n: depth - 0.03,
+                  y: slabBottom + slabT + railH / 2,
+                }, { t: 0.055, n: 0.055, y: railH });
+              }
+            }
+          }
+          if (bcfg.sideScreens) {
+            // Скошенные боковые экраны на всю высоту балконного блока.
+            const slots = Math.max(0, Math.min(4, Number(bcfg.sideSlots) || 0));
+            for (const side of [-1, 1]) {
+              const a = { t: tCenter + side * backHalf, n: -0.02 };
+              const b = { t: tCenter + side * frontHalf, n: depth - 0.02 };
+              const dt = b.t - a.t;
+              const dn = b.n - a.n;
+              const len = Math.hypot(dt, dn) || 1;
+              const nt = side > 0 ? dn / len : -dn / len;
+              const nn = side > 0 ? -dt / len : dt / len;
+              const snx = frame.ux * nt + frame.nx * nn;
+              const snz = frame.uz * nt + frame.nz * nn;
+              // Плоский белый экран (материал двусторонний) — экономно по бюджету.
+              buffer.addQuad(accent,
+                framePoint(frame, a.t, a.n, yStart), framePoint(frame, b.t, b.n, yStart),
+                framePoint(frame, b.t, b.n, yEnd), framePoint(frame, a.t, a.n, yEnd),
+                snx, 0, snz);
+              if (slots > 0) {
+                const wnx = snx;
+                const wnz = snz;
+                const Pt = (pt, y) => framePoint(frame, pt.t, pt.n, y);
+                for (let f = 1; f < floors; f++) {
+                  const yC = baseElevation + f * floorHeight + floorHeight * 0.58;
+                  const slotH = Math.min(0.55, floorHeight * 0.22);
+                  const halfLen = 0.045;
+                  for (let s = 0; s < slots; s++) {
+                    const sPos = (s + 1) / (slots + 1);
+                    const c = { t: a.t + dt * sPos, n: a.n + dn * sPos };
+                    const p0 = {
+                      t: c.t - (dt / len) * halfLen + nt * 0.02,
+                      n: c.n - (dn / len) * halfLen + nn * 0.02,
+                    };
+                    const p1 = {
+                      t: c.t + (dt / len) * halfLen + nt * 0.02,
+                      n: c.n + (dn / len) * halfLen + nn * 0.02,
+                    };
+                    buffer.addQuad('concreteDark',
+                      Pt(p0, yC - slotH / 2), Pt(p1, yC - slotH / 2),
+                      Pt(p1, yC + slotH / 2), Pt(p0, yC + slotH / 2),
+                      wnx, 0, wnz);
+                  }
+                }
+              }
+            }
+          }
+          if (bcfg.divider && group.length > 1) {
+            // Клиновидная перегородка между сдвоенными балконами: две скошенные
+            // плоскости сходятся к передней кромке (характерный «уголок» 111-90).
+            const divAngle = Math.max(0, Math.min(60, Number(bcfg.dividerAngleDeg) || 0)) * Math.PI / 180;
+            const baseHalf = Math.min(backHalf * 0.6, Math.tan(divAngle) * Math.max(0.2, depth - 0.1));
+            const apexN = depth - 0.1;
+            const P3 = (tt, nn, yy) => framePoint(frame, tt, nn, yy);
+            const len = Math.hypot(baseHalf, apexN + 0.02) || 1;
+            for (const side of [-1, 1]) {
+              const nt = side > 0 ? (apexN + 0.02) / len : -(apexN + 0.02) / len;
+              const nn = baseHalf / len;
+              const nx = frame.ux * nt + frame.nx * nn;
+              const nz = frame.uz * nt + frame.nz * nn;
+              const tb = tCenter + side * baseHalf;
+              buffer.addQuad(accent,
+                P3(tb, -0.02, yStart), P3(tCenter, apexN, yStart),
+                P3(tCenter, apexN, yEnd), P3(tb, -0.02, yEnd),
+                nx, 0, nz);
+            }
+          }
+        }
+        // Для специального шаблона обработаны все байки группы — далее к входам.
+      } else for (const bay of edgePlan.balconyBays) {
         const t = (bay + 0.5) * edge.bayWidth;
         const width = Math.max(0.85, Math.min(edge.bayWidth * (bcfg.widthRatio ?? 0.68), 2.2));
         const accent = pickAccent(bcfg, feature.id, edge.index, bay);
@@ -191,10 +425,25 @@ function addFacadeDetails(buffer, prep, mode, plan) {
           t, n: (portalD + canD) / 2, y: baseElevation + portalH + canH / 2,
           width: width + 0.5, depth: portalD + canD, thickness: canH,
         });
-        steps(buffer, 'concreteLight', frame, {
-          t, nStart: portalD, yBase: baseElevation, width: width + 0.6,
-          steps: ecfg.steps ?? 3, rise: 0.12, run: 0.32,
-        });
+        if (ecfg.sideWalls) {
+          // Боковые стенки входного портала (как у 111-90/ОКПС-90).
+          const swT = ecfg.sideWallThickness ?? 0.28;
+          const swD = portalD + canD;
+          const swH = portalH - 0.04;
+          for (const side of [-1, 1]) {
+            buffer.addBoxLocal('concreteLight', frame, {
+              t: t + side * (width / 2 + swT / 2 + 0.08),
+              n: swD / 2,
+              y: baseElevation + swH / 2,
+            }, { t: swT, n: swD, y: swH });
+          }
+        }
+        if ((ecfg.steps ?? 3) > 0) {
+          steps(buffer, 'concreteLight', frame, {
+            t, nStart: portalD, yBase: baseElevation, width: width + 0.6,
+            steps: ecfg.steps, rise: 0.12, run: 0.32,
+          });
+        }
       }
     }
   }
@@ -212,11 +461,24 @@ function addFrameRect(buffer, frame, edge, t0, t1, y0, y1, ft, n, material) {
   bar(t0 + ft, t1 - ft, y1 - ft, y1);
 }
 
-function frameCellFor(type, wcfg) {
+export function frameCellFor(type, wcfg) {
   if (type === 'balconyDoor') return 3;
   if (type === 'shopWindow') return 1;
+  if (type === 'stairWindow') {
+    const sc = wcfg.stairWindow || {};
+    const cols = Math.max(1, Number(sc.cols) || 1);
+    const rows = Math.max(1, Number(sc.rows) || 2);
+    if (cols === 1 && rows === 1) return 6;
+    if (cols === 1 && rows === 2) return 5;
+    if (cols === 2 && rows === 1) return 5;
+    if (cols === 2 && rows === 2) return 0;
+    if (cols === 3 && rows === 1) return 1;
+    if (cols === 3 && rows === 2) return 2;
+    return 5;
+  }
   const cols = Math.max(1, Number(wcfg.cols) || 2);
   const rows = Math.max(1, Number(wcfg.rows) || 2);
+  if (cols === 2 && rows === 1) return 4;
   if (cols === 3 && rows === 1) return 1;
   if (cols === 3 && rows === 2) return 2;
   if (cols === 2 && rows === 2) return 0;
@@ -225,10 +487,12 @@ function frameCellFor(type, wcfg) {
 
 function frameCellUV(cell) {
   const pad = 0.003;
-  const u0 = (cell % 2) * 0.5 + pad;
-  const v0 = Math.floor(cell / 2) * 0.5 + pad;
-  const u1 = (cell % 2) * 0.5 + 0.5 - pad;
-  const v1 = Math.floor(cell / 2) * 0.5 + 0.5 - pad;
+  const col = cell % FRAME_ATLAS_COLS;
+  const row = Math.floor(cell / FRAME_ATLAS_COLS);
+  const u0 = col / FRAME_ATLAS_COLS + pad;
+  const v0 = row / FRAME_ATLAS_ROWS + pad;
+  const u1 = (col + 1) / FRAME_ATLAS_COLS - pad;
+  const v1 = (row + 1) / FRAME_ATLAS_ROWS - pad;
   return [[u0, v0], [u1, v0], [u1, v1], [u0, v1]];
 }
 
@@ -882,13 +1146,35 @@ function addRoofDetails(buffer, prep, mode) {
   const W = Math.max(2, fr.W), D = Math.max(2, fr.D);
 
   if (rcfg.vents && Number(rcfg.ventsCount) > 0) {
-    const count = Math.min(4, Number(rcfg.ventsCount));
-    const nOff = Math.min(D * 0.25, D / 2 - 1.0);
-    for (let i = 0; i < count; i++) {
-      const t = count === 1 ? 0 : (-0.35 + 0.7 * (i / (count - 1))) * W;
-      buffer.addBoxLocal('roofEquip', roofFrame, {
-        t, n: nOff, y: eaveY + 0.55,
-      }, { t: 0.8, n: 0.8, y: 1.1 });
+    const rows = Math.max(1, Math.min(2, Number(rcfg.ventsRows) || 1));
+    const vs = rcfg.ventSize || null;
+    const count = Math.min(Number(rcfg.ventsMax) > 0 ? Number(rcfg.ventsMax) : 4, Number(rcfg.ventsCount));
+    const vt = Number(vs?.t) > 0 ? Number(vs.t) : 0.8;
+    const vn = Number(vs?.n) > 0 ? Number(vs.n) : 0.8;
+    const vh = Number(vs?.y) > 0 ? Number(vs.y) : 1.1;
+    const perRow = Math.max(1, Math.ceil(count / rows));
+    for (let r = 0; r < rows; r++) {
+      const nOff = rows === 1
+        ? Math.min(D * 0.25, D / 2 - 1.0)
+        : (r === 0 ? -1 : 1) * Math.min(D * 0.24, D / 2 - 0.9);
+      for (let i = 0; i < perRow; i++) {
+        const idx = r * perRow + i;
+        if (idx >= count) break;
+        const t = rows === 1 && !vs
+          ? (count === 1 ? 0 : (-0.35 + 0.7 * (i / (count - 1))) * W)
+          : (perRow === 1 ? 0 : (-0.4 + 0.8 * (i / (perRow - 1))) * W);
+        const baseY = eaveY + (rows === 1 && !vs ? 0.55 : vh / 2 + 0.02);
+        buffer.addBoxLocal('roofEquip', roofFrame, {
+          t, n: nOff, y: baseY,
+        }, { t: vt, n: vn, y: vh });
+        if (rcfg.ventLid) {
+          // Крышка с небольшим выносом (люки 111-90).
+          const top = rows === 1 && !vs ? eaveY + 0.55 + vh / 2 : eaveY + vh + 0.02;
+          buffer.addBoxLocal('roofEquip', roofFrame, {
+            t, n: nOff, y: top + 0.045,
+          }, { t: vt + 0.16, n: vn + 0.16, y: 0.09 });
+        }
+      }
     }
   }
   if (rcfg.chimneys && Number(rcfg.chimneysCount) > 0) {

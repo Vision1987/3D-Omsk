@@ -191,9 +191,17 @@ export function balconyBayIndices(edge, balconyCfg) {
   const skipEnd = Math.max(0, Number(balconyCfg.skipEndBays) || 0);
   const start = Math.max(0, Number(balconyCfg.startBay) || 0);
   const spacing = Math.max(1, Number(balconyCfg.spacingBays) || 1);
+  const pairSize = Math.max(1, Math.floor(Number(balconyCfg.pairSize) || 1));
   const out = [];
-  for (let i = start; i < edge.bays - skipEnd; i++) {
-    if ((i - start) % spacing === 0) out.push(i);
+  if (pairSize > 1) {
+    // Сдвоенные балконы: группы по pairSize соседних байков с шагом spacingBays.
+    for (let i = start; i + pairSize <= edge.bays - skipEnd; i += spacing) {
+      for (let k = 0; k < pairSize; k++) out.push(i + k);
+    }
+  } else {
+    for (let i = start; i < edge.bays - skipEnd; i++) {
+      if ((i - start) % spacing === 0) out.push(i);
+    }
   }
   if (out.length === 0 && edge.bays > 2 * skipEnd) out.push(Math.floor(edge.bays / 2));
   return out;

@@ -333,7 +333,7 @@ export function matchMingkhToOsm(mingkhRows, osmBuildings) {
   return { buildings: sortedBuildings, stats };
 }
 
-function loadOsmCandidates() {
+export function loadOsmCandidates() {
   const geo = JSON.parse(readFileSync(BUILDINGS_GEOJSON, 'utf8'));
   const out = [];
   for (const f of geo.features || []) {
@@ -376,9 +376,9 @@ function loadOsmCandidates() {
   return out;
 }
 
-function loadMingkhRows() {
-  if (!existsSync(MINGKH_CSV)) throw new Error(`Не найден ${MINGKH_CSV}`);
-  const lines = readFileSync(MINGKH_CSV, 'utf8').replace(/^\uFEFF/, '').split(/\r?\n/).filter((l) => l.trim());
+export function loadMingkhRows(csvPath = MINGKH_CSV) {
+  if (!existsSync(csvPath)) throw new Error(`Не найден ${csvPath}`);
+  const lines = readFileSync(csvPath, 'utf8').replace(/^\uFEFF/, '').split(/\r?\n/).filter((l) => l.trim());
   const header = parseCsvLine(lines[0]);
   const rows = [];
   for (let i = 1; i < lines.length; i++) {
@@ -396,7 +396,7 @@ function main() {
   const { buildings, stats } = matchMingkhToOsm(mingkhRows, osmBuildings);
   const sidecar = {
     version: 1,
-    source: 'dom.mingkh.ru street tables (Wayback), docs/omsk_mingkh_houses.csv',
+    source: 'dom.mingkh.ru street tables (Wayback) + ГИС ЖКХ (docs/data_gisgkh_157_Омская область.xlsx), docs/omsk_mingkh_houses.csv',
     stats,
     buildings,
   };

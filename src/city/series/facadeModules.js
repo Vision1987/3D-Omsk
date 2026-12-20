@@ -73,6 +73,13 @@ function moduleSize(type, bayWidth, floorHeight, wcfg, shopCfg = null) {
     const height = Math.max(1.6, Math.min(floorHeight * (wcfg.balconyDoorHeightRatio ?? 0.84), floorHeight - 0.12));
     return { width, height, sill: 0.03 };
   }
+  if (type === 'stairWindow') {
+    const sc = wcfg.stairWindow || {};
+    const width = Math.min(Math.max(0.5, bayWidth * (sc.widthRatio ?? 0.6)), maxW);
+    const sill = floorHeight * (sc.sillRatio ?? 0.5);
+    const height = Math.min(Math.max(0.45, floorHeight * (sc.heightRatio ?? 0.25)), floorHeight - sill - 0.12);
+    return { width, height, sill };
+  }
   let width = Math.min(Math.max(0.5, bayWidth * (wcfg.widthRatio ?? 0.58)), maxW);
   let sill = floorHeight * (wcfg.sillRatio ?? 0.27);
   let height = Math.min(Math.max(0.7, floorHeight * (wcfg.heightRatio ?? 0.5)), floorHeight - 0.12);
@@ -121,11 +128,23 @@ export function buildFacadePlan(prep) {
     }
     const bayWidth = edge.bayWidth > 0 ? edge.bayWidth : edge.length / edge.bays;
     const balconyBays = new Set();
-    if ((simple || allowComplex) && edge.isFacade && bcfg && bcfg.kind !== 'none' && floors > 1) {
-      const bays = capEvenly(
-        balconyBayIndices(edge, bcfg),
-        Number(bcfg.maxColumnsPerFacade) || 3
-      );
+    const balconySides = bcfg?.sides || 'all';
+    const balconyEdgeOk = balconySides === 'all'
+      || (balconySides === 'primary' && edge.index === primaryFacadeIndex)
+      || (balconySides === 'non-primary' && edge.index !== primaryFacadeIndex);
+    if ((simple || allowComplex) && edge.isFacade && balconyEdgeOk
+        && bcfg && bcfg.kind !== 'none' && floors > 1) {
+      const pairSize = Math.max(1, Math.floor(Number(bcfg.pairSize) || 1));
+      const rawBays = balconyBayIndices(edge, bcfg);
+      let bays;
+      if (pairSize > 1) {
+        const groups = [];
+        for (let i = 0; i < rawBays.length; i += pairSize) groups.push(rawBays.slice(i, i + pairSize));
+        const maxGroups = Math.max(1, Math.floor((Number(bcfg.maxColumnsPerFacade) || 3) / pairSize));
+        bays = capEvenly(groups, maxGroups).flat();
+      } else {
+        bays = capEvenly(rawBays, Number(bcfg.maxColumnsPerFacade) || 3);
+      }
       for (const b of bays) balconyBays.add(b);
     }
     const entranceBays = new Set();
@@ -149,10 +168,54 @@ export function buildFacadePlan(prep) {
         if (f === 0 && entranceBays.has(bay)) type = 'entranceDoor';
         else if (f === 0 && shopCfg && edge.index === primaryFacadeIndex) type = 'shopWindow';
         else if (f >= 1 && balconyBays.has(bay)) type = 'balconyDoor';
+        else if (f >= 1 && entranceBays.has(bay) && wcfg.stairWindow) type = 'stairWindow';
+        const st = wcfg.stairWindow;
+        if (type === 'stairWindow' && st && st.pair !== false) {
+          // Пара коротких лестничных окон рядом (с простенком между ними).
+          const maxPairW = Math.max(0.45, bayWidth - 0.34);
+          const pairW = Math.min(Math.max(0.6, bayWidth * (st.widthRatio ?? 0.68)), maxPairW);
+          const gap = bayWidth * Math.max(0.05, Number(st.pairGapRatio) || 0.16);
+          const width = Math.max(0.26, (pairW - gap) / 2);
+          const sill = floorHeight * (st.sillRatio ?? 0.42);
+          const height = Math.min(
+            Math.max(0.32, floorHeight * (st.heightRatio ?? 0.14)),
+            floorHeight - sill - 0.12
+          );
+          const y0 = floorY + sill;
+          const y1 = Math.min(floorTop - 0.04, y0 + height);
+          const baseT = (bay + 0.5) * bayWidth;
+          const shift = (width + gap) / 2;
+          for (const dir of [-1, 1]) {
+            const tCenter = baseT + dir * shift;
+            const mod = {
+              edgeIndex: edge.index,
+              bay, floor: f, type,
+              tL: bay * bayWidth, tR: (bay + 1) * bayWidth, tCenter,
+              width, height: Math.max(0.32, y1 - y0), sill,
+              openingT0: tCenter - width / 2,
+              openingT1: tCenter + width / 2,
+              y0, y1: Math.max(y0 + 0.32, y1),
+              floorY, floorTop,
+            };
+            edgeMods.push(mod);
+            modules.push(mod);
+            counts[type]++;
+          }
+          continue;
+        }
         const { width, height, sill } = moduleSize(type, bayWidth, floorHeight, wcfg, shopCfg);
         const tL = bay * bayWidth;
         const tR = (bay + 1) * bayWidth;
-        const tCenter = (bay + 0.5) * bayWidth;
+        let tCenter = (bay + 0.5) * bayWidth;
+        // В сдвоенной паре двери/окна балконов смещаются к внешним краям лоджий,
+        // освобождая центр под клиновидную перегородку.
+        if (type === 'balconyDoor' && bcfg?.pairShiftRatio && balconyBays.has(bay)) {
+          const hasLeft = balconyBays.has(bay - 1);
+          const hasRight = balconyBays.has(bay + 1);
+          if (hasLeft !== hasRight) {
+            tCenter += (hasLeft ? 1 : -1) * bayWidth * Number(bcfg.pairShiftRatio);
+          }
+        }
         const y0 = floorY + sill;
         const y1 = Math.min(floorTop - 0.04, y0 + height);
         const mod = {

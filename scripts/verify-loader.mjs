@@ -9,7 +9,7 @@ import { loadCityData } from '../src/data/OsmLoader.js';
 const base = process.argv[2] || 'http://localhost:5173';
 
 const data = await loadCityData(`${base}/data/omsk_buildings.geojson`);
-assert.equal(data.records.length, 25540);
+assert.equal(data.records.length, 45464);
 console.log('загрузка OK:', data.records.length, 'зданий');
 
 await assert.rejects(

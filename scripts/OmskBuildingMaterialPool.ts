@@ -53,6 +53,7 @@ export const SERIES_UV_SCALES: Record<string, TextureScaleConfig> = {
   khrush_brick_ii29: { tileWidthMeters: 3.0, tileHeightMeters: 2.75 },
 
   // Хрущёвки панельные
+  khrush_stucco_beige: { tileWidthMeters: 3.6, tileHeightMeters: 3.1 },
   khrush_panel_335_om: { tileWidthMeters: 2.8, tileHeightMeters: 2.7 },
   khrush_panel_335_pk: { tileWidthMeters: 2.8, tileHeightMeters: 2.7 },
   khrush_panel_335: { tileWidthMeters: 2.8, tileHeightMeters: 2.7 },
@@ -117,6 +118,7 @@ export const SERIES_TEXTURE_LAYOUT: Record<string, SeriesTextureLayout> = {
   khrush_block_510: { base: 'khrush_block', label: 'Хрущёвка 1-510 (блок)', tint: '#d5d1c6' },
   khrush_brick_ii29: { base: 'khrush_brick', label: 'Хрущёвка II-29 (кирпич)', tint: '#bb9d85' },
 
+  khrush_stucco_beige: { base: 'stalin_stucco', label: 'Хрущёвка — бежевая штукатурка (правый берег)', tint: '#ffc287' },
   khrush_panel_335_om: { base: 'khrush_panel', label: 'Хрущёвка 1-335-ОМ (панель)', tint: '#d0d2ce' },
   khrush_panel_335_pk: { base: 'khrush_panel', label: 'Хрущёвка 1-335ПК (панель)', tint: '#c5cacc' },
   khrush_panel_335: { base: 'khrush_panel', label: 'Хрущёвка 1-335 (панель)', tint: '#d6d7d1' },

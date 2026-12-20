@@ -149,6 +149,10 @@ async function bootstrap() {
     const searchFilter = new SearchFilter(city.allObjects, (filtered) => {
       picker.setSelectableObjects(filtered);
       markers.setVisible(filtered);
+    }, (record) => {
+      if (manager.mode === 'edit') manager.selectRecord(record);
+      else sidePanel.show(record);
+      cameraController.flyTo(record);
     });
 
     document.querySelectorAll('#camera-presets button').forEach((btn) => {
