@@ -85,7 +85,9 @@ export class DayNightCycle {
   }
 
   setQuality(quality) {
-    return this.lighting?.setQuality(quality) || false;
+    const ok = this.lighting?.setQuality(quality) || false;
+    this._syncRefs();
+    return ok;
   }
 
   _setLamps(k) {

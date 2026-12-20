@@ -46,6 +46,8 @@ export class CityBuilder {
     this.seriesDetails = data.seriesDetails || 'full';
     this.terrainData = data.terrain || null;
     this.terrain = null;
+    this.groundMesh = null;
+    this.groundMaterial = null;
     this.layers = {
       roads: new TransformNode('layer_roads', scene),
       buildings: new TransformNode('layer_buildings', scene),
@@ -217,6 +219,8 @@ export class CityBuilder {
       streetLights: this.streetLights || null,
       nightGlow: this.nightGlow,
       terrain: this.terrain,
+      groundMesh: this.groundMesh || null,
+      groundMaterial: this.groundMaterial || null,
       terrainData: this.terrainData,
       center: new Vector3(
         projection.center.x,
@@ -543,6 +547,8 @@ export class CityBuilder {
     ground.receiveShadows = true;
     ground.isPickable = false;
     ground.freezeWorldMatrix();
+    this.groundMesh = ground;
+    this.groundMaterial = mat;
   }
 
   /**

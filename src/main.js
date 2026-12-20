@@ -17,6 +17,7 @@ import { registerSeriesMaterials } from './city/seriesMaterials.js';
 import { getSeriesDetailsMode } from './city/series/seriesSettings.js';
 import { OmskBuildingMaterialPool } from '../scripts/OmskBuildingMaterialPool.ts';
 import { DayNightCycle } from './environment/DayNightCycle.js';
+import { SeasonController } from './environment/SeasonController.js';
 import { CameraController } from './interaction/CameraController.js';
 import { Picker } from './interaction/Picker.js';
 import { LayerManager } from './interaction/LayerManager.js';
@@ -90,13 +91,13 @@ async function bootstrap() {
 
     // 7a. Освещение: небо/IBL/солнце/CSM/туман/пост-обработка после создания камеры
     // и до заморозки материалов на шаге 10.
-    // ВРЕМЕННО: облегчённое освещение (без CSM-теней, ReflectionProbe/IBL, SkyMaterial,
-    // пост-обработки и тумана) для восстановления FPS после утяжеления геометрии.
-    // Для возврата фотореалистичного света заменить quality на 'balanced' или 'high'.
+    // Качество освещения: 'high' — максимум (CSM 2048/3 каскада, SSAO2, bloom, MSAA 4,
+    // ReflectionProbe 256, SkyMaterial, PBR-туман); 'balanced'/'low'/'performance' — легче.
+    // Пресеты заданы в QUALITY_PRESETS (src/environment/LightingManager.js).
     const dayNight = new DayNightCycle(scene, city, {
       camera: cameraController.camera,
       preset: 'brightSunnyDay',
-      quality: 'performance',
+      quality: 'high',
     });
     dayNight.init();
     sceneManager.pipeline = dayNight.lighting?.pipeline || null;
@@ -172,6 +173,27 @@ async function bootstrap() {
       });
     });
 
+    const qualityButtons = document.querySelectorAll('#quality-presets button[data-quality]');
+    const currentQuality = dayNight.lighting?.quality || 'high';
+    qualityButtons.forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.quality === currentQuality);
+      btn.addEventListener('click', () => {
+        if (!dayNight.setQuality(btn.dataset.quality)) return;
+        sceneManager.pipeline = dayNight.lighting?.pipeline || null;
+        qualityButtons.forEach((b) => b.classList.toggle('active', b === btn));
+      });
+    });
+
+    const seasonController = new SeasonController(city);
+    const seasonButtons = document.querySelectorAll('#season-presets button[data-season]');
+    seasonButtons.forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.season === seasonController.getSeason());
+      btn.addEventListener('click', () => {
+        if (!seasonController.setSeason(btn.dataset.season)) return;
+        seasonButtons.forEach((b) => b.classList.toggle('active', b === btn));
+      });
+    });
+
     // 10. Логарифмический depth на всех материалах: городской масштаб (~10 км)
     // с обычным буфером даёт z-fighting между землёй, водой и дорогами.
     // Небо и фонари меняют цвет при смене дня/ночи — их оставляем размороженными,
@@ -179,6 +201,8 @@ async function bootstrap() {
     const dynamicMaterials = new Set([
       dayNight.lighting?.skyMaterial,
       scene.getMaterialByName('mat_lamp'),
+      city.terrain?.material,
+      city.groundMaterial,
       city.waterLayer?.waterMat,
       ...(city.nightGlow ? city.nightGlow.materials : []),
     ].filter(Boolean));

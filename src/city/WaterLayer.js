@@ -153,6 +153,66 @@ export class WaterLayer {
     this.mirrorTexture = null;
     this.reflectionProxy = null;
     this._animateObserver = null;
+    this.frozen = false;
+    this._baseWaterState = {
+      diffuseColor: this.waterMat.diffuseColor.clone(),
+      specularColor: this.waterMat.specularColor.clone(),
+      specularPower: this.waterMat.specularPower,
+      roughness: this.waterMat.roughness,
+      alpha: this.waterMat.alpha,
+      reflectionFresnelParameters: this.waterMat.reflectionFresnelParameters,
+      reflectionTexture: this.waterMat.reflectionTexture || null,
+    };
+  }
+
+  /**
+   * Зимний лёд вместо воды: только свойства материала, без изменения меша,
+   * полигонов и уровня воды. На зиме отключаются летний Fresnel и зеркало города.
+   */
+  setFrozen(enabled) {
+    const mat = this.waterMat;
+    if (!mat) return false;
+    const frozen = Boolean(enabled);
+    if (mat.isFrozen && typeof mat.unfreeze === 'function') mat.unfreeze();
+    if (frozen) {
+      mat.diffuseColor.r = 0.72;
+      mat.diffuseColor.g = 0.83;
+      mat.diffuseColor.b = 0.91;
+      mat.specularColor.r = 0.45;
+      mat.specularColor.g = 0.55;
+      mat.specularColor.b = 0.62;
+      mat.specularPower = 32;
+      mat.roughness = 0.34;
+      mat.alpha = 1;
+      if (mat.reflectionFresnelParameters) mat.reflectionFresnelParameters.isEnabled = false;
+      mat.reflectionTexture = null;
+    } else {
+      const base = this._baseWaterState;
+      if (base) {
+        mat.diffuseColor.r = base.diffuseColor.r;
+        mat.diffuseColor.g = base.diffuseColor.g;
+        mat.diffuseColor.b = base.diffuseColor.b;
+        mat.specularColor.r = base.specularColor.r;
+        mat.specularColor.g = base.specularColor.g;
+        mat.specularColor.b = base.specularColor.b;
+        mat.specularPower = base.specularPower;
+        mat.roughness = base.roughness;
+        mat.alpha = base.alpha;
+        if (mat.reflectionFresnelParameters && base.reflectionFresnelParameters) {
+          mat.reflectionFresnelParameters = base.reflectionFresnelParameters;
+        }
+        if (mat.reflectionFresnelParameters) mat.reflectionFresnelParameters.isEnabled = true;
+        mat.reflectionTexture = this.mirrorTexture || base.reflectionTexture || null;
+      }
+    }
+    this.frozen = frozen;
+    return true;
+  }
+
+  setSeason(season) {
+    if (season === 'winter') return this.setFrozen(true);
+    if (season === 'summer') return this.setFrozen(false);
+    return false;
   }
 
   build(geojson, projection, win, terrainData = null, options = {}) {
@@ -255,7 +315,8 @@ export class WaterLayer {
       mirror.level = 0.88;
       this.mirrorTexture = mirror;
       this.reflectionTexture = mirror;
-      this.waterMat.reflectionTexture = mirror;
+      if (this._baseWaterState) this._baseWaterState.reflectionTexture = mirror;
+      if (!this.frozen) this.waterMat.reflectionTexture = mirror;
     } catch (err) {
       console.warn('WaterLayer: отражение города недоступно', err);
     }
@@ -270,6 +331,7 @@ export class WaterLayer {
 
   /** Синхронизирует фон отражения с горизонтом (день/ночь); вынесено для тестов. */
   advance(_dtSeconds, clearColor = null) {
+    if (this.frozen) return;
     if (this.mirrorTexture && clearColor) {
       const lum = 0.2126 * (clearColor.r ?? 0) + 0.7152 * (clearColor.g ?? 0) + 0.0722 * (clearColor.b ?? 0);
       const cc = this.mirrorTexture.clearColor;

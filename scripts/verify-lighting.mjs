@@ -3,6 +3,7 @@
  * Запуск: node scripts/verify-lighting.mjs
  */
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import {
   NullEngine, Scene, FreeCamera, Vector3, Color3, MeshBuilder, StandardMaterial,
   Light, ShadowGenerator, ImageProcessingConfiguration,
@@ -168,6 +169,9 @@ dn.setTimeOfDay(0.1);
 dn.setTimeOfDay(0.65);
 assert.ok(dn.sunLight && dn.shadowGenerator, 'DayNightCycle сохраняет sunLight/shadowGenerator');
 assert.equal(dn.timeOfDay, 0.65, 'DayNightCycle timeOfDay сохраняется');
+assert.ok(dn.setQuality('high'), 'DayNightCycle.setQuality(high)');
+assert.equal(dn.lighting.quality, 'high', 'DayNightCycle переключает качество');
+assert.ok(dn.shadowGenerator, 'DayNightCycle после high сохраняет актуальный shadowGenerator');
 dn.dispose();
 
 // --- 5. Облегчённый пресет performance (тяжёлое освещение временно выключено) ---
@@ -235,6 +239,30 @@ for (const dayPreset of ['noon', 'goldenHour', 'brightSunnyDay', 'brightSunnyDay
   assert.ok(back.intensity > 0.3, `${dayPreset}: интенсивность солнца > 0 после ночи`);
   assert.ok(perf.skyMaterial.emissiveColor.r > 0.3, `${dayPreset}: небо снова дневное после ночи`);
 }
+
+// --- 5b. Переключение качества освещения на лету (UI-переключатель) ---
+assert.ok(perf.setQuality('high'), 'setQuality(performance -> high)');
+assert.equal(perf.quality, 'high');
+assert.ok(perf.shadowGenerator, 'high после performance: генератор теней пересоздан');
+assert.equal(perf.isCascadedShadows, false);
+assert.equal(perf.shadowConfig.numCascades, 3, 'high: 3 каскада');
+assert.ok(perf.pipeline, 'high после performance: пост-обработка пересоздана');
+assert.ok(perf.environmentProbe || perf.environmentTexture, 'high после performance: IBL пересоздан');
+assert.equal(perf.skyFallback, false, 'high после performance: SkyMaterial восстановлен');
+assert.equal(perf.config.ssao, true, 'high: SSAO2 включён в конфиге');
+assert.equal(perf.pipeline.bloomEnabled, true, 'high: bloom включён');
+assert.ok(perf.setQuality('performance'), 'setQuality(high -> performance)');
+assert.equal(perf.shadowGenerator, null, 'performance после high: тени убраны');
+assert.equal(perf.pipeline, null, 'performance после high: пост-обработка убрана');
+assert.equal(perf.environmentProbe, null, 'performance после high: IBL убран');
+assert.equal(perf.skyFallback, true, 'performance после high: fallback неба');
+perf.applyPreset('noon');
+assert.equal(scenePerf.fogEnabled, false, 'performance: туман не включается');
+assert.ok(perf.setQuality('high'), 'setQuality(performance -> high) повторно');
+perf.applyPreset('noon');
+assert.equal(perf.quality, 'high');
+assert.ok(perf.shadowGenerator && perf.pipeline, 'high: тени и пост-обработка восстановлены');
+assert.equal(scenePerf.fogEnabled, true, 'high: атмосферный туман включён');
 perf.dispose();
 
 const scenePerf2 = new Scene(engine);
@@ -305,6 +333,16 @@ assert.equal(
 );
 glowManager.dispose();
 nightGlow.dispose();
+
+// --- 7. UI-переключатель качества освещения ---
+const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+assert.ok(html.includes('id="quality-presets"'), 'в UI есть панель качества освещения');
+for (const q of ['high', 'balanced', 'low', 'performance']) {
+  assert.ok(html.includes(`data-quality="${q}"`), `в UI есть кнопка качества ${q}`);
+}
+assert.ok(html.includes('data-quality="high" class="active"'), 'по умолчанию активен максимум');
+const mainSource = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+assert.ok(mainSource.includes("dayNight.setQuality(btn.dataset.quality)"), 'кнопки качества подключены к dayNight.setQuality');
 
 manager.dispose();
 engine.dispose();

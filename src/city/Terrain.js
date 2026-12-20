@@ -19,7 +19,72 @@ export class Terrain {
     this.data = terrainData;
     this.mesh = null;
     this.material = null;
+    this._winter = false;
+    this._baseMaterialState = null;
     this.mesh = this._buildMesh(options);
+    this._captureBaseMaterialState();
+  }
+
+  _captureBaseMaterialState() {
+    const mat = this.material;
+    if (!mat) {
+      this._baseMaterialState = null;
+      return;
+    }
+    this._baseMaterialState = {
+      diffuseColor: mat.diffuseColor?.clone?.() || null,
+      specularColor: mat.specularColor?.clone?.() || null,
+      specularPower: mat.specularPower,
+      diffuseTexture: mat.diffuseTexture || null,
+    };
+  }
+
+  /**
+   * Зимний снежный вид рельефа: меняет только свойства материала (цвет/блик/подложку),
+   * не пересоздавая меш и не меняя высоты. Возврат к лету восстанавливает снимок.
+   */
+  setWinter(enabled) {
+    const mat = this.material;
+    if (!mat) return false;
+    const winter = Boolean(enabled);
+    if (!this._baseMaterialState) this._captureBaseMaterialState();
+    if (mat.isFrozen && typeof mat.unfreeze === 'function') mat.unfreeze();
+    const base = this._baseMaterialState;
+    if (winter) {
+      if (mat.diffuseColor) {
+        mat.diffuseColor.r = 0.88;
+        mat.diffuseColor.g = 0.92;
+        mat.diffuseColor.b = 0.96;
+      }
+      if (mat.specularColor) {
+        mat.specularColor.r = 0.05;
+        mat.specularColor.g = 0.06;
+        mat.specularColor.b = 0.07;
+      }
+      mat.specularPower = 8;
+      if (mat.diffuseTexture) mat.diffuseTexture = null;
+    } else if (base) {
+      if (mat.diffuseColor && base.diffuseColor) {
+        mat.diffuseColor.r = base.diffuseColor.r;
+        mat.diffuseColor.g = base.diffuseColor.g;
+        mat.diffuseColor.b = base.diffuseColor.b;
+      }
+      if (mat.specularColor && base.specularColor) {
+        mat.specularColor.r = base.specularColor.r;
+        mat.specularColor.g = base.specularColor.g;
+        mat.specularColor.b = base.specularColor.b;
+      }
+      mat.specularPower = base.specularPower;
+      mat.diffuseTexture = base.diffuseTexture;
+    }
+    this._winter = winter;
+    return true;
+  }
+
+  setSeason(season) {
+    if (season === 'winter') return this.setWinter(true);
+    if (season === 'summer') return this.setWinter(false);
+    return false;
   }
 
   _buildMesh(options) {

@@ -72,24 +72,28 @@
     }
     .filter-chip.active { background: #2a6cb8; color: #fff; border-color: #2a6cb8; }
 
-    /* Переключатель пресетов освещения */
-    #lighting-presets {
+    /* Переключатели пресетов освещения и качества */
+    #bottom-left-controls {
       position: absolute; bottom: 24px; left: 16px;
+      display: flex; flex-direction: column; gap: 8px; align-items: flex-start;
+      max-width: calc(100vw - 32px);
+    }
+    #lighting-presets, #quality-presets, #season-presets {
       display: flex; gap: 4px; align-items: center;
       background: rgba(18,24,32,0.9); border-radius: 12px; padding: 6px;
       border: 1px solid rgba(255,255,255,0.08); flex-wrap: wrap; max-width: calc(100vw - 32px);
     }
-    #lighting-presets .label {
+    #lighting-presets .label, #quality-presets .label, #season-presets .label {
       font-size: 0.7rem; color: #7a8a9a; padding: 0 6px;
       text-transform: uppercase; letter-spacing: 0.4px;
     }
-    #lighting-presets button {
+    #lighting-presets button, #quality-presets button, #season-presets button {
       padding: 8px 12px; border-radius: 8px; border: none;
       background: transparent; color: #a0b0c0; font-size: 0.8rem; cursor: pointer;
       transition: background 0.2s;
     }
-    #lighting-presets button:hover { background: rgba(255,255,255,0.1); color: #fff; }
-    #lighting-presets button.active { background: #2a6cb8; color: #fff; }
+    #lighting-presets button:hover, #quality-presets button:hover, #season-presets button:hover { background: rgba(255,255,255,0.1); color: #fff; }
+    #lighting-presets button.active, #quality-presets button.active, #season-presets button.active { background: #2a6cb8; color: #fff; }
 
     /* Панель пресетов камеры */
     #camera-presets {
@@ -191,7 +195,7 @@
     @keyframes spin { to { transform: rotate(360deg); } }
     #loader .error { color: #ff6b6b; margin-top: 12px; font-size: 0.85rem; max-width: 400px; text-align: center; }
   </style>
-  <script type="module" crossorigin src="/assets/index-Dwn9lqi7.js"></script>
+  <script type="module" crossorigin src="/assets/index-vwnR30sk.js"></script>
 </head>
 <body>
   <canvas id="renderCanvas"></canvas>
@@ -260,12 +264,26 @@
       <div class="desc">Кликайте по земле, чтобы ставить вершины. Двойной клик или кнопка — завершить контур (минимум 3 вершины).</div>
     </div>
 
-    <div id="lighting-presets" aria-label="Пресеты освещения">
-      <span class="label">Свет</span>
-      <button data-lighting-preset="brightSunnyDay" class="active" type="button">Ясный день</button>
-      <button data-lighting-preset="noon" type="button">Полдень</button>
-      <button data-lighting-preset="goldenHour" type="button">Золотой час</button>
-      <button data-lighting-preset="night" type="button">Ночь</button>
+    <div id="bottom-left-controls">
+      <div id="quality-presets" aria-label="Качество освещения">
+        <span class="label">Качество</span>
+        <button data-quality="high" class="active" type="button" title="CSM 2048 / 3 каскада, SSAO2, bloom, MSAA 4, ReflectionProbe 256">Максимум</button>
+        <button data-quality="balanced" type="button" title="CSM 1024 / 2 каскада, без SSAO2/bloom/MSAA">Среднее</button>
+        <button data-quality="low" type="button" title="CSM 512 / 2 каскада, облегчённые эффекты">Низкое</button>
+        <button data-quality="performance" type="button" title="Без теней, IBL, SkyMaterial, пост-обработки и тумана">Производительность</button>
+      </div>
+      <div id="lighting-presets" aria-label="Пресеты освещения">
+        <span class="label">Свет</span>
+        <button data-lighting-preset="brightSunnyDay" class="active" type="button">Ясный день</button>
+        <button data-lighting-preset="noon" type="button">Полдень</button>
+        <button data-lighting-preset="goldenHour" type="button">Золотой час</button>
+        <button data-lighting-preset="night" type="button">Ночь</button>
+      </div>
+      <div id="season-presets" aria-label="Сезон">
+        <span class="label">Сезон</span>
+        <button data-season="summer" class="active" type="button" title="Летний вид: зелёный ландшафт, вода с отражением">Лето</button>
+        <button data-season="winter" type="button" title="Зимний вид: снег вместо зелёной заливки, лёд вместо воды">Зима</button>
+      </div>
     </div>
 
     <div id="camera-presets">

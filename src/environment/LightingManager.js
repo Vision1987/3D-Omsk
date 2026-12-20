@@ -562,46 +562,76 @@ export class LightingManager {
     throw new Error(`Неизвестный пресет освещения: ${preset}`);
   }
 
-  /** Изменить пресет качества на лету (без пересоздания геометрии). */
+  _disposeQualityEffects() {
+    if (this._cameraObserver) {
+      this.camera?.onViewMatrixChangedObservable?.remove(this._cameraObserver);
+      this._cameraObserver = null;
+    }
+    this.ssaoPipeline?.dispose?.();
+    this.ssaoPipeline = null;
+    this.pipeline?.dispose?.();
+    this.pipeline = null;
+    if (this.scene.environmentTexture === this.environmentTexture) {
+      this.scene.environmentTexture = null;
+    }
+    this.environmentProbe?.dispose?.();
+    this.environmentProbe = null;
+    this.environmentTexture = null;
+    this.scene.environmentIntensity = 0;
+    this.shadowGenerator?.dispose?.();
+    this.shadowGenerator = null;
+    this.isCascadedShadows = false;
+    if (this.skyMesh) {
+      this.skyMesh.dispose();
+      this.skyMesh = null;
+    }
+    if (this.skyMaterial) {
+      this.skyMaterial.dispose?.();
+      this.skyMaterial = null;
+    }
+    this.skybox = null;
+    this.skyFallback = false;
+  }
+
+  /**
+   * Изменить пресет качества на лету: пересоздаёт только эффекты освещения
+   * (небо, IBL, CSM, пост-обработку, туман), геометрия города не трогается.
+   * Работает в обе стороны, включая performance → high.
+   */
   setQuality(quality) {
     if (!QUALITY_PRESETS[quality]) return false;
-    const prev = this.config;
     this.quality = quality;
     this.config = { ...QUALITY_PRESETS[quality] };
-    if (this.config.shadows === false && this.shadowGenerator) {
-      this.shadowGenerator.dispose?.();
-      this.shadowGenerator = null;
-      this.isCascadedShadows = false;
-      this.shadowConfig = {
-        numCascades: 0, lambda: 0, shadowMaxZ: 0,
-        stabilizeCascades: false, filter: 'none', mapSize: 0, disabled: true,
-      };
-    } else if (this.shadowGenerator && prev.shadows !== false && this.config.shadows !== false) {
-      try { this.shadowGenerator.numCascades = this.config.numCascades; } catch { /* ignore */ }
+    if (!this.sunLight) return true;
+
+    // Замороженные материалы не пересобирают шейдеры при смене числа каскадов
+    // или набора эффектов — размораживаем и замораживаем обратно после кадра.
+    const refreeze = [];
+    for (const mat of this.scene.materials || []) {
+      if (mat && mat.isFrozen && typeof mat.unfreeze === 'function') {
+        mat.unfreeze();
+        refreeze.push(mat);
+      }
     }
-    if (this.config.ibl === false) {
-      this.environmentProbe?.dispose?.();
-      this.environmentProbe = null;
-      if (this.scene.environmentTexture === this.environmentTexture) this.scene.environmentTexture = null;
-      this.environmentTexture = null;
-      this.scene.environmentIntensity = 0;
-    }
-    if (!this.config.ssao && this.ssaoPipeline) {
-      this.ssaoPipeline.dispose?.();
-      this.ssaoPipeline = null;
-    }
-    if (this.config.postProcessing === false && this.pipeline) {
-      this.pipeline.dispose?.();
-      this.pipeline = null;
-    }
-    if (this.pipeline) {
-      this.pipeline.bloomEnabled = this.config.bloom;
-      if (this.config.msaa <= 1) this.pipeline.samples = 1;
-    }
-    if (this.config.fog === false) {
-      this.scene.fogEnabled = false;
-      this.scene.fogMode = Scene.FOGMODE_NONE;
-      this.scene.fogDensity = 0;
+
+    this._disposeQualityEffects();
+    this._initSky();
+    this._initEnvironmentProbe();
+    this._initShadowGenerator();
+    this._initFog();
+    this._initPostProcessing();
+
+    if (this.preset) this.applyPreset(this.preset);
+    else this.updateSunPosition(this.date, this.lat, this.lon);
+
+    if (refreeze.length && this.scene.onAfterRenderObservable) {
+      this.scene.onAfterRenderObservable.addOnce(() => {
+        for (const mat of refreeze) {
+          if (mat && !mat.isDisposed?.()) {
+            try { mat.freeze(); } catch { /* ignore */ }
+          }
+        }
+      });
     }
     return true;
   }
