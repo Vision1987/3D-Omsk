@@ -43,6 +43,20 @@ const exactII1812 = resolveOmskBuildingTexture({ 'design:ref': 'II-18/12' });
 assert.equal(exactII1812.canonicalSeries, 'II-18/12');
 assert.equal(exactII1812.textureSetId, 'brezh_block_ii18');
 
+const exact111 = resolveOmskBuildingTexture({ 'design:ref': '111-90-05' });
+assert.equal(exact111.canonicalSeries, '111-90 (ОКПС-90)');
+assert.equal(exact111.textureSetId, 'fallback_panel_brezh', '111-90 использует текстуру «Брежневка панель» (brezh_panel)');
+const exact90 = resolveOmskBuildingTexture({ 'design:ref': 'ОКПС-90' });
+assert.equal(exact90.textureSetId, 'fallback_panel_brezh', 'ОКПС-90 — та же текстура Брежневки панельной');
+const exact97 = resolveOmskBuildingTexture({ 'design:ref': '111-97-05' });
+assert.equal(exact97.canonicalSeries, '111-97 (ОКПС-97)');
+assert.equal(exact97.textureSetId, 'fallback_panel_brezh', '111-97 использует текстуру «Брежневка панель»');
+const exactOkps97 = resolveOmskBuildingTexture({ 'design:ref': 'ОКПС-97' });
+assert.equal(exactOkps97.textureSetId, 'fallback_panel_brezh', 'ОКПС-97 — та же текстура Брежневки панельной');
+const exact464d = resolveOmskBuildingTexture({ 'design:ref': '1-464Д-80' });
+assert.equal(exact464d.canonicalSeries, '1-464Д');
+assert.equal(exact464d.textureSetId, 'fallback_panel_brezh', '1-464Д использует текстуру «Брежневка панель»');
+
 const fallbackPanel5 = resolveOmskBuildingTexture({ 'building:levels': '5' });
 assert.equal(fallbackPanel5.textureSetId, 'fallback_panel_khrush');
 assert.equal(fallbackPanel5.isFallback, true);

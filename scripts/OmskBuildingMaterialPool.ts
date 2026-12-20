@@ -81,6 +81,10 @@ export const SERIES_UV_SCALES: Record<string, TextureScaleConfig> = {
   fallback_brick_highrise: { tileWidthMeters: 3.4, tileHeightMeters: 3.0 },
   fallback_panel_highrise: { tileWidthMeters: 3.6, tileHeightMeters: 3.0 },
 
+  // Высотки Красный Путь 101–105 (белый/жёлтый кирпич + красный кирпич 2 нижних этажа)
+  kp_white_yellow_brick: { tileWidthMeters: 3.6, tileHeightMeters: 3.0 },
+  kp_red_brick: { tileWidthMeters: 3.6, tileHeightMeters: 3.0 },
+
   default: { tileWidthMeters: 3.0, tileHeightMeters: 2.8 },
 };
 
@@ -145,6 +149,10 @@ export const SERIES_TEXTURE_LAYOUT: Record<string, SeriesTextureLayout> = {
   // индивидуальные проекты — без «брежневской» плитки brezh_panel.
   fallback_panel_highrise: { base: 'late_panel', label: 'Высотный дом, панель (fallback)', tint: '#d7dde2' },
   fallback_brick_highrise: { base: 'brezh_brick', label: 'Высотный дом, кирпич/монолит (fallback)', tint: '#d6c8b7' },
+
+  // Группа высоток Красный Путь 101–105 (референс: белый/жёлтый кирпич, 2 нижних этажа красный)
+  kp_white_yellow_brick: { base: 'kp_white_yellow_brick', label: 'Красный Путь 101–105: белый/жёлтый кирпич' },
+  kp_red_brick: { base: 'kp_red_brick', label: 'Красный Путь 101–105: красный кирпич (2 нижних этажа)' },
 };
 
 export class OmskBuildingMaterialPool {

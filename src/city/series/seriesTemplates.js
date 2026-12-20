@@ -315,6 +315,31 @@ export const SERIES_FACADE_TEMPLATES = {
       liftRooms: true, liftRoomsCount: 2,
     },
   }),
+  // Группа высоток Красный Путь 101–105: кирпичный фасад, красный кирпич 2 нижних этажа.
+  kp101_brick: makeTemplate({
+    key: 'kp101_brick',
+    label: 'Высотки Красный Путь 101–105 (белый/жёлтый + красный кирпич)',
+    archetype: 'brick',
+    bayWidthMeters: 3.6,
+    floorHeightMeters: 3.0,
+    plinth: { height: 0.35, protrude: 0.04, material: 'concreteDark' },
+    cornice: { height: 0.3, protrude: 0.12, material: 'concreteLight' },
+    balconies: {
+      kind: 'loggia', spacingBays: 4, startBay: 1, skipEndBays: 1,
+      widthRatio: 0.78, depth: 0.65, slabThickness: 0.16,
+      railHeight: 1.1, railStyle: 'frame',
+      accentMaterials: ACCENTS_LIGHT,
+    },
+    entrances: { sides: 'one', spacingBays: 4, startBay: 1, skipEndBays: 1, steps: 3 },
+    windows: { widthRatio: 0.68, heightRatio: 0.55, sillRatio: 0.24, cols: 3, rows: 2 },
+    interiors: { corridorWidth: 1.9, sectionBays: 2, liftShaft: true },
+    roof: {
+      form: 'flat',
+      parapet: true, parapetHeight: 0.95, railing: true,
+      vents: true, ventsCount: 4, chimneys: false, chimneysCount: 0,
+      liftRooms: true, liftRoomsCount: 2,
+    },
+  }),
 };
 
 /** 4 fallback-архетипа для остальных серий и нераспознанных семейств. */

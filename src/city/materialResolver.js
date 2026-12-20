@@ -63,6 +63,28 @@ const REFERENCE_OVERRIDES = {
   },
 };
 
+// Группа высоток в границах участка Красный Путь, 101 к4 — 101 к1 — 105Б — 105 к4:
+// фасад из белого/жёлтого кирпича, 2 нижних этажа — красный кирпич (референс).
+const KP101_BRICK_IDS = [
+  'way/377451734', 'way/377451731', 'way/523223110', 'way/523223104',
+  'way/377451725', 'way/523223112', 'way/523223106',
+  'way/377451726', 'way/377451729', 'way/377451732', 'way/377451728',
+  'way/523223108', 'way/478014882', 'way/159965172',
+];
+const KP101_BRICK_OVERRIDE = {
+  canonicalSeries: 'KP101_BRICK_HIGHRISE',
+  textureSetId: 'kp_white_yellow_brick',
+  lowerTextureSetId: 'kp_red_brick',
+  lowerFloors: 2,
+  era: 'post_soviet',
+  isFallback: false,
+  family: null,
+  templateKey: 'kp101_brick',
+  source: 'reference',
+  seriesRaw: '',
+};
+for (const id of KP101_BRICK_IDS) REFERENCE_OVERRIDES[id] = { ...KP101_BRICK_OVERRIDE };
+
 export function resolveSeriesForRecord(record) {
   if (!record || isLandmarkRecord(record) || record.untextured) return null;
   const props = osmProperties(record);

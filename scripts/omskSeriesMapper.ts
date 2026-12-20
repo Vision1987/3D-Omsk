@@ -78,15 +78,19 @@ export const OMSK_SERIES_DICTIONARY: SeriesDictionaryEntry[] = [
   { canonical: '1-335ПК', textureSetId: 'khrush_panel_335_pk', era: 'khrushchev', patterns: [/^1-335-?ПК/] },
   { canonical: '1-335', textureSetId: 'khrush_panel_335', era: 'khrushchev', patterns: [/^1-335/] },
   { canonical: '1-464А', textureSetId: 'khrush_panel_464a', era: 'khrushchev', patterns: [/^1-464-?А/] },
-  { canonical: '1-464Д', textureSetId: 'brezh_panel_464d', era: 'brezhnev', patterns: [/^1-464-?Д/] },
+  // 1-464Д: текстура заменена на «Брежневку панельную» (fallback_panel_brezh),
+  // шаблон и геометрия 1-464Д сохраняются.
+  { canonical: '1-464Д', textureSetId: 'fallback_panel_brezh', era: 'brezhnev', patterns: [/^1-464-?Д/] },
   { canonical: '1-464', textureSetId: 'khrush_panel_464', era: 'khrushchev', patterns: [/^1-464/] },
   { canonical: '1-467', textureSetId: 'khrush_panel_467', era: 'khrushchev', patterns: [/^1-467/] },
   { canonical: '1-468', textureSetId: 'khrush_panel_468', era: 'khrushchev', patterns: [/^1-468/] },
   { canonical: '1-515', textureSetId: 'khrush_panel_515', era: 'khrushchev', patterns: [/^1-515/] },
 
   // --- Брежневки и позднесоветские серии (9–12+ этажей, омский ДСК) ---
-  { canonical: '111-90 (ОКПС-90)', textureSetId: 'late_panel_90_omsk', era: 'late_soviet', patterns: [/^(111-)?90/, /^ОКПС-?90/] },
-  { canonical: '111-97 (ОКПС-97)', textureSetId: 'late_panel_97_omsk', era: 'late_soviet', patterns: [/^(111-)?97/, /^ОКПС-?97/] },
+  // 111-90 / ОКПС-90 и 111-97 / ОКПС-97: текстура заменена на «Брежневку панельную»
+  // (база brezh_panel), геометрия и шаблоны серий при этом сохраняются.
+  { canonical: '111-90 (ОКПС-90)', textureSetId: 'fallback_panel_brezh', era: 'brezhnev', patterns: [/^(111-)?90/, /^ОКПС-?90/] },
+  { canonical: '111-97 (ОКПС-97)', textureSetId: 'fallback_panel_brezh', era: 'brezhnev', patterns: [/^(111-)?97/, /^ОКПС-?97/] },
   { canonical: '111-121', textureSetId: 'late_panel_121', era: 'late_soviet', patterns: [/^(111-)?121/] },
   { canonical: '111-83', textureSetId: 'late_panel_83', era: 'late_soviet', patterns: [/^(111-)?83/] },
   { canonical: '114-85', textureSetId: 'brezh_brick_85', era: 'brezhnev', patterns: [/^(114-)?85/] },

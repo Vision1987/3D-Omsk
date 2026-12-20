@@ -42,6 +42,17 @@
 | late_panel | Concrete002.png | late | да | facade_concrete/normal.jpg |
 | brezh_brick | Wall05.jpg | khrush | нет | facade_brick/normal.jpg |
 | brezh_block | Concrete002.png | block | да | facade_concrete/normal.jpg |
+| kp_white_yellow_brick | ambientCG Bricks093 (жёлтый) + Bricks060 (белый) | late | нет | ambientCG Bricks093/Bricks060 NormalGL |
+| kp_red_brick | ambientCG Bricks059 | late | нет | ambientCG Bricks059 NormalGL |
 
-Пересобрать: `python scripts/prepare_series_textures.py --force`.
+### Группа высоток Красный Путь 101–105
+
+`kp_white_yellow_brick` и `kp_red_brick` собраны скриптом `scripts/prepare_kp101_textures.py`
+из бесшовных PBR-наборов [ambientCG](https://ambientcg.com/) (CC0 1.0):
+`Bricks060` — белый кирпич, `Bricks093` — жёлтый кирпич, `Bricks059` — красный кирпич.
+Текстура фасада собирается на один байк 3.6×3.0 м: жёлтая кладка в центре и белые
+кирпичные простенки по краям (0.65 м), красный кирпич — отдельная нижняя полоса 2 этажей.
+
+Пересобрать: `python scripts/prepare_series_textures.py --force` и
+`python scripts/prepare_kp101_textures.py`.
 Одну базу: `python scripts/prepare_series_textures.py --only brezh_panel`.

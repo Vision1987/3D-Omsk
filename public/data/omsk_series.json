@@ -25,7 +25,7 @@
       "seriesRaw": "III-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1983,
       "floors": 9,
       "match": {
@@ -37,7 +37,7 @@
       "seriesRaw": "III-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1982,
       "floors": 9,
       "match": {
@@ -61,7 +61,7 @@
       "seriesRaw": "III-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1986,
       "floors": 9,
       "match": {
@@ -73,7 +73,7 @@
       "seriesRaw": "111-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1984,
       "floors": 9,
       "match": {
@@ -85,7 +85,7 @@
       "seriesRaw": "90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1979,
       "floors": 9,
       "match": {
@@ -157,7 +157,7 @@
       "seriesRaw": "серия 90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1990,
       "floors": 9,
       "match": {
@@ -193,7 +193,7 @@
       "seriesRaw": "111-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1985,
       "floors": 9,
       "match": {
@@ -205,7 +205,7 @@
       "seriesRaw": "III-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1984,
       "floors": 10,
       "match": {
@@ -217,7 +217,7 @@
       "seriesRaw": "I-464 Д",
       "family": "1-464Д",
       "mapperCanonical": "1-464Д",
-      "textureSetId": "brezh_panel_464d",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1984,
       "floors": 14,
       "match": {
@@ -253,7 +253,7 @@
       "seriesRaw": "97",
       "family": "97 / 111-97",
       "mapperCanonical": "111-97 (ОКПС-97)",
-      "textureSetId": "late_panel_97_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 2007,
       "floors": 10,
       "match": {
@@ -265,7 +265,7 @@
       "seriesRaw": "090",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1980,
       "floors": 9,
       "match": {
@@ -385,7 +385,7 @@
       "seriesRaw": "097",
       "family": "97 / 111-97",
       "mapperCanonical": "111-97 (ОКПС-97)",
-      "textureSetId": "late_panel_97_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 2011,
       "floors": 10,
       "match": {
@@ -421,7 +421,7 @@
       "seriesRaw": "111-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1988,
       "floors": 9,
       "match": {
@@ -457,7 +457,7 @@
       "seriesRaw": "1-464-Д-80",
       "family": "1-464Д",
       "mapperCanonical": "1-464Д",
-      "textureSetId": "brezh_panel_464d",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1989,
       "floors": 9,
       "match": {
@@ -517,7 +517,7 @@
       "seriesRaw": "97серия",
       "family": "97 / 111-97",
       "mapperCanonical": "111-97 (ОКПС-97)",
-      "textureSetId": "late_panel_97_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 2011,
       "floors": 10,
       "match": {
@@ -529,7 +529,7 @@
       "seriesRaw": "097",
       "family": "97 / 111-97",
       "mapperCanonical": "111-97 (ОКПС-97)",
-      "textureSetId": "late_panel_97_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 2011,
       "floors": 10,
       "match": {
@@ -541,7 +541,7 @@
       "seriesRaw": "97 серия",
       "family": "97 / 111-97",
       "mapperCanonical": "111-97 (ОКПС-97)",
-      "textureSetId": "late_panel_97_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 2007,
       "floors": 7,
       "match": {
@@ -625,7 +625,7 @@
       "seriesRaw": "97",
       "family": "97 / 111-97",
       "mapperCanonical": "111-97 (ОКПС-97)",
-      "textureSetId": "late_panel_97_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 2006,
       "floors": 5,
       "match": {
@@ -649,7 +649,7 @@
       "seriesRaw": "90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1985,
       "floors": 9,
       "match": {
@@ -661,7 +661,7 @@
       "seriesRaw": "097",
       "family": "97 / 111-97",
       "mapperCanonical": "111-97 (ОКПС-97)",
-      "textureSetId": "late_panel_97_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 2007,
       "floors": 10,
       "match": {
@@ -673,7 +673,7 @@
       "seriesRaw": "90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 2004,
       "floors": null,
       "match": {
@@ -805,7 +805,7 @@
       "seriesRaw": "1-464-Д-86",
       "family": "1-464Д",
       "mapperCanonical": "1-464Д",
-      "textureSetId": "brezh_panel_464d",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1976,
       "floors": 9,
       "match": {
@@ -889,7 +889,7 @@
       "seriesRaw": "90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1987,
       "floors": 9,
       "match": {
@@ -901,7 +901,7 @@
       "seriesRaw": "90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1987,
       "floors": 9,
       "match": {
@@ -913,7 +913,7 @@
       "seriesRaw": "90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1987,
       "floors": 9,
       "match": {
@@ -925,7 +925,7 @@
       "seriesRaw": "90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1987,
       "floors": 9,
       "match": {
@@ -961,7 +961,7 @@
       "seriesRaw": "97серия",
       "family": "97 / 111-97",
       "mapperCanonical": "111-97 (ОКПС-97)",
-      "textureSetId": "late_panel_97_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 2012,
       "floors": 10,
       "match": {
@@ -973,7 +973,7 @@
       "seriesRaw": "серия 97",
       "family": "97 / 111-97",
       "mapperCanonical": "111-97 (ОКПС-97)",
-      "textureSetId": "late_panel_97_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 2006,
       "floors": 10,
       "match": {
@@ -1045,7 +1045,7 @@
       "seriesRaw": "97",
       "family": "97 / 111-97",
       "mapperCanonical": "111-97 (ОКПС-97)",
-      "textureSetId": "late_panel_97_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 2013,
       "floors": 10,
       "match": {
@@ -1153,7 +1153,7 @@
       "seriesRaw": "097",
       "family": "97 / 111-97",
       "mapperCanonical": "111-97 (ОКПС-97)",
-      "textureSetId": "late_panel_97_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 2014,
       "floors": 10,
       "match": {
@@ -1201,7 +1201,7 @@
       "seriesRaw": "097",
       "family": "97 / 111-97",
       "mapperCanonical": "111-97 (ОКПС-97)",
-      "textureSetId": "late_panel_97_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 2016,
       "floors": null,
       "match": {
@@ -1525,7 +1525,7 @@
       "seriesRaw": "90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 2001,
       "floors": null,
       "match": {
@@ -1645,7 +1645,7 @@
       "seriesRaw": "III-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1982,
       "floors": 9,
       "match": {
@@ -1657,7 +1657,7 @@
       "seriesRaw": "III-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1983,
       "floors": 9,
       "match": {
@@ -1669,7 +1669,7 @@
       "seriesRaw": "III-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1985,
       "floors": 9,
       "match": {
@@ -1681,7 +1681,7 @@
       "seriesRaw": "III-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1983,
       "floors": 9,
       "match": {
@@ -1693,7 +1693,7 @@
       "seriesRaw": "III-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1985,
       "floors": 9,
       "match": {
@@ -1705,7 +1705,7 @@
       "seriesRaw": "III-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1986,
       "floors": 9,
       "match": {
@@ -1717,7 +1717,7 @@
       "seriesRaw": "III-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1986,
       "floors": 9,
       "match": {
@@ -1729,7 +1729,7 @@
       "seriesRaw": "III-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1984,
       "floors": 9,
       "match": {
@@ -1741,7 +1741,7 @@
       "seriesRaw": "III-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1982,
       "floors": 9,
       "match": {
@@ -1753,7 +1753,7 @@
       "seriesRaw": "III-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1986,
       "floors": 9,
       "match": {
@@ -1765,7 +1765,7 @@
       "seriesRaw": "III-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1984,
       "floors": 9,
       "match": {
@@ -1777,7 +1777,7 @@
       "seriesRaw": "III-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1983,
       "floors": 9,
       "match": {
@@ -1789,7 +1789,7 @@
       "seriesRaw": "III-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1982,
       "floors": 9,
       "match": {
@@ -1801,7 +1801,7 @@
       "seriesRaw": "I-464Д",
       "family": "1-464Д",
       "mapperCanonical": "1-464Д",
-      "textureSetId": "brezh_panel_464d",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1984,
       "floors": 14,
       "match": {
@@ -1813,7 +1813,7 @@
       "seriesRaw": "III-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1981,
       "floors": 9,
       "match": {
@@ -1825,7 +1825,7 @@
       "seriesRaw": "III-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1981,
       "floors": 9,
       "match": {
@@ -1837,7 +1837,7 @@
       "seriesRaw": "1-464-Д-80",
       "family": "1-464Д",
       "mapperCanonical": "1-464Д",
-      "textureSetId": "brezh_panel_464d",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1984,
       "floors": 9,
       "match": {
@@ -1849,7 +1849,7 @@
       "seriesRaw": "1-464-Д-80",
       "family": "1-464Д",
       "mapperCanonical": "1-464Д",
-      "textureSetId": "brezh_panel_464d",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1981,
       "floors": 9,
       "match": {
@@ -1861,7 +1861,7 @@
       "seriesRaw": "III-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1981,
       "floors": 9,
       "match": {
@@ -1873,7 +1873,7 @@
       "seriesRaw": "111-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1982,
       "floors": 9,
       "match": {
@@ -1885,7 +1885,7 @@
       "seriesRaw": "111-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1975,
       "floors": 9,
       "match": {
@@ -1909,7 +1909,7 @@
       "seriesRaw": "111-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1976,
       "floors": 9,
       "match": {
@@ -1921,7 +1921,7 @@
       "seriesRaw": "III-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1976,
       "floors": 9,
       "match": {
@@ -1969,7 +1969,7 @@
       "seriesRaw": "111-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1990,
       "floors": null,
       "match": {
@@ -1981,7 +1981,7 @@
       "seriesRaw": "111-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1993,
       "floors": 10,
       "match": {
@@ -2017,7 +2017,7 @@
       "seriesRaw": "90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1978,
       "floors": 9,
       "match": {
@@ -2029,7 +2029,7 @@
       "seriesRaw": "111-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1978,
       "floors": null,
       "match": {
@@ -2041,7 +2041,7 @@
       "seriesRaw": "1-464-Д-80",
       "family": "1-464Д",
       "mapperCanonical": "1-464Д",
-      "textureSetId": "brezh_panel_464d",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1980,
       "floors": null,
       "match": {
@@ -2053,7 +2053,7 @@
       "seriesRaw": "1-464-Д-80",
       "family": "1-464Д",
       "mapperCanonical": "1-464Д",
-      "textureSetId": "brezh_panel_464d",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1980,
       "floors": 9,
       "match": {
@@ -2065,7 +2065,7 @@
       "seriesRaw": "111-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1978,
       "floors": 9,
       "match": {
@@ -2077,7 +2077,7 @@
       "seriesRaw": "111-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1978,
       "floors": null,
       "match": {
@@ -2089,7 +2089,7 @@
       "seriesRaw": "111-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1978,
       "floors": 9,
       "match": {
@@ -2137,7 +2137,7 @@
       "seriesRaw": "ОКПС-97",
       "family": "97 / 111-97",
       "mapperCanonical": "111-97 (ОКПС-97)",
-      "textureSetId": "late_panel_97_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1987,
       "floors": 12,
       "match": {
@@ -2185,7 +2185,7 @@
       "seriesRaw": "III-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1977,
       "floors": 9,
       "match": {
@@ -2341,7 +2341,7 @@
       "seriesRaw": "111-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1980,
       "floors": 9,
       "match": {
@@ -2413,7 +2413,7 @@
       "seriesRaw": "III-97",
       "family": "97 / 111-97",
       "mapperCanonical": "111-97 (ОКПС-97)",
-      "textureSetId": "late_panel_97_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1977,
       "floors": 9,
       "match": {
@@ -2473,7 +2473,7 @@
       "seriesRaw": "111-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1988,
       "floors": 9,
       "match": {
@@ -2485,7 +2485,7 @@
       "seriesRaw": "90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1982,
       "floors": 9,
       "match": {
@@ -2497,7 +2497,7 @@
       "seriesRaw": "III-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1985,
       "floors": 9,
       "match": {
@@ -2509,7 +2509,7 @@
       "seriesRaw": "90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1978,
       "floors": 9,
       "match": {
@@ -2521,7 +2521,7 @@
       "seriesRaw": "I-464 Д",
       "family": "1-464Д",
       "mapperCanonical": "1-464Д",
-      "textureSetId": "brezh_panel_464d",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1988,
       "floors": 16,
       "match": {
@@ -2533,7 +2533,7 @@
       "seriesRaw": "ОКПС-97",
       "family": "97 / 111-97",
       "mapperCanonical": "111-97 (ОКПС-97)",
-      "textureSetId": "late_panel_97_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1989,
       "floors": 12,
       "match": {
@@ -2545,7 +2545,7 @@
       "seriesRaw": "111-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1976,
       "floors": 9,
       "match": {
@@ -2785,7 +2785,7 @@
       "seriesRaw": "III-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1976,
       "floors": 9,
       "match": {
@@ -2797,7 +2797,7 @@
       "seriesRaw": "111-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1976,
       "floors": 9,
       "match": {
@@ -2809,7 +2809,7 @@
       "seriesRaw": "111-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1977,
       "floors": 9,
       "match": {
@@ -2821,7 +2821,7 @@
       "seriesRaw": "1-464 Д",
       "family": "1-464Д",
       "mapperCanonical": "1-464Д",
-      "textureSetId": "brezh_panel_464d",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1977,
       "floors": 12,
       "match": {
@@ -2845,7 +2845,7 @@
       "seriesRaw": "I-464 Д",
       "family": "1-464Д",
       "mapperCanonical": "1-464Д",
-      "textureSetId": "brezh_panel_464d",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1977,
       "floors": 12,
       "match": {
@@ -2857,7 +2857,7 @@
       "seriesRaw": "III-97",
       "family": "97 / 111-97",
       "mapperCanonical": "111-97 (ОКПС-97)",
-      "textureSetId": "late_panel_97_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1977,
       "floors": 9,
       "match": {
@@ -2881,7 +2881,7 @@
       "seriesRaw": "III-97",
       "family": "97 / 111-97",
       "mapperCanonical": "111-97 (ОКПС-97)",
-      "textureSetId": "late_panel_97_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1976,
       "floors": 9,
       "match": {
@@ -2893,7 +2893,7 @@
       "seriesRaw": "1-464-Д-86",
       "family": "1-464Д",
       "mapperCanonical": "1-464Д",
-      "textureSetId": "brezh_panel_464d",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1976,
       "floors": 9,
       "match": {
@@ -2941,7 +2941,7 @@
       "seriesRaw": "III-97",
       "family": "97 / 111-97",
       "mapperCanonical": "111-97 (ОКПС-97)",
-      "textureSetId": "late_panel_97_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1976,
       "floors": 9,
       "match": {
@@ -2965,7 +2965,7 @@
       "seriesRaw": "090",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1984,
       "floors": 9,
       "match": {
@@ -2977,7 +2977,7 @@
       "seriesRaw": "090",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1985,
       "floors": 9,
       "match": {
@@ -2989,7 +2989,7 @@
       "seriesRaw": "090",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1984,
       "floors": 9,
       "match": {
@@ -3025,7 +3025,7 @@
       "seriesRaw": "1-464д-84",
       "family": "1-464Д",
       "mapperCanonical": "1-464Д",
-      "textureSetId": "brezh_panel_464d",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1985,
       "floors": 9,
       "match": {
@@ -3061,7 +3061,7 @@
       "seriesRaw": "ОКПС-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 2009,
       "floors": 10,
       "match": {
@@ -3121,7 +3121,7 @@
       "seriesRaw": "90, проект III-90-4н",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1978,
       "floors": 9,
       "match": {
@@ -3133,7 +3133,7 @@
       "seriesRaw": "090",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1981,
       "floors": 9,
       "match": {
@@ -3157,7 +3157,7 @@
       "seriesRaw": "090",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1981,
       "floors": 9,
       "match": {
@@ -3169,7 +3169,7 @@
       "seriesRaw": "090",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1982,
       "floors": 9,
       "match": {
@@ -3241,7 +3241,7 @@
       "seriesRaw": "090",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1988,
       "floors": 9,
       "match": {
@@ -3289,7 +3289,7 @@
       "seriesRaw": "90-045/1",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": null,
       "floors": null,
       "match": {
@@ -3313,7 +3313,7 @@
       "seriesRaw": "090",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1989,
       "floors": 10,
       "match": {
@@ -3325,7 +3325,7 @@
       "seriesRaw": "090",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": null,
       "floors": null,
       "match": {
@@ -3337,7 +3337,7 @@
       "seriesRaw": "серия 97",
       "family": "97 / 111-97",
       "mapperCanonical": "111-97 (ОКПС-97)",
-      "textureSetId": "late_panel_97_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1996,
       "floors": 12,
       "match": {
@@ -3385,7 +3385,7 @@
       "seriesRaw": "Серия 97",
       "family": "97 / 111-97",
       "mapperCanonical": "111-97 (ОКПС-97)",
-      "textureSetId": "late_panel_97_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 2003,
       "floors": null,
       "match": {
@@ -3397,7 +3397,7 @@
       "seriesRaw": "Серия 97",
       "family": "97 / 111-97",
       "mapperCanonical": "111-97 (ОКПС-97)",
-      "textureSetId": "late_panel_97_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 2003,
       "floors": null,
       "match": {
@@ -3445,7 +3445,7 @@
       "seriesRaw": "97",
       "family": "97 / 111-97",
       "mapperCanonical": "111-97 (ОКПС-97)",
-      "textureSetId": "late_panel_97_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 2006,
       "floors": null,
       "match": {
@@ -3457,7 +3457,7 @@
       "seriesRaw": "97",
       "family": "97 / 111-97",
       "mapperCanonical": "111-97 (ОКПС-97)",
-      "textureSetId": "late_panel_97_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 2005,
       "floors": null,
       "match": {
@@ -3469,7 +3469,7 @@
       "seriesRaw": "90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1989,
       "floors": 10,
       "match": {
@@ -3493,7 +3493,7 @@
       "seriesRaw": "97",
       "family": "97 / 111-97",
       "mapperCanonical": "111-97 (ОКПС-97)",
-      "textureSetId": "late_panel_97_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 2008,
       "floors": 10,
       "match": {
@@ -3637,7 +3637,7 @@
       "seriesRaw": "097",
       "family": "97 / 111-97",
       "mapperCanonical": "111-97 (ОКПС-97)",
-      "textureSetId": "late_panel_97_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1991,
       "floors": 10,
       "match": {
@@ -3661,7 +3661,7 @@
       "seriesRaw": "097",
       "family": "97 / 111-97",
       "mapperCanonical": "111-97 (ОКПС-97)",
-      "textureSetId": "late_panel_97_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1991,
       "floors": 12,
       "match": {
@@ -3841,7 +3841,7 @@
       "seriesRaw": "1-464Д-84",
       "family": "1-464Д",
       "mapperCanonical": "1-464Д",
-      "textureSetId": "brezh_panel_464d",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1986,
       "floors": 9,
       "match": {
@@ -3877,7 +3877,7 @@
       "seriesRaw": "97",
       "family": "97 / 111-97",
       "mapperCanonical": "111-97 (ОКПС-97)",
-      "textureSetId": "late_panel_97_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 2010,
       "floors": 10,
       "match": {
@@ -3889,7 +3889,7 @@
       "seriesRaw": "090",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1989,
       "floors": 9,
       "match": {
@@ -3901,7 +3901,7 @@
       "seriesRaw": "097",
       "family": "97 / 111-97",
       "mapperCanonical": "111-97 (ОКПС-97)",
-      "textureSetId": "late_panel_97_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 2016,
       "floors": 10,
       "match": {
@@ -3925,7 +3925,7 @@
       "seriesRaw": "111-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1989,
       "floors": 9,
       "match": {
@@ -3937,7 +3937,7 @@
       "seriesRaw": "111-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1988,
       "floors": 9,
       "match": {
@@ -3949,7 +3949,7 @@
       "seriesRaw": "97",
       "family": "97 / 111-97",
       "mapperCanonical": "111-97 (ОКПС-97)",
-      "textureSetId": "late_panel_97_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1989,
       "floors": 16,
       "match": {
@@ -3961,7 +3961,7 @@
       "seriesRaw": "ОКПС-97",
       "family": "97 / 111-97",
       "mapperCanonical": "111-97 (ОКПС-97)",
-      "textureSetId": "late_panel_97_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1991,
       "floors": 12,
       "match": {
@@ -3985,7 +3985,7 @@
       "seriesRaw": "111-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1990,
       "floors": 9,
       "match": {
@@ -3997,7 +3997,7 @@
       "seriesRaw": "111-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1988,
       "floors": 9,
       "match": {
@@ -4009,7 +4009,7 @@
       "seriesRaw": "111-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1988,
       "floors": 9,
       "match": {
@@ -4045,7 +4045,7 @@
       "seriesRaw": "111-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1988,
       "floors": 9,
       "match": {
@@ -4057,7 +4057,7 @@
       "seriesRaw": "111-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1988,
       "floors": 9,
       "match": {
@@ -4069,7 +4069,7 @@
       "seriesRaw": "111-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1988,
       "floors": 9,
       "match": {
@@ -4081,7 +4081,7 @@
       "seriesRaw": "111-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1988,
       "floors": 9,
       "match": {
@@ -4093,7 +4093,7 @@
       "seriesRaw": "111-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1988,
       "floors": 9,
       "match": {
@@ -4105,7 +4105,7 @@
       "seriesRaw": "111-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1988,
       "floors": 9,
       "match": {
@@ -4129,7 +4129,7 @@
       "seriesRaw": "111-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1988,
       "floors": 9,
       "match": {
@@ -4165,7 +4165,7 @@
       "seriesRaw": "111-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1990,
       "floors": 9,
       "match": {
@@ -4177,7 +4177,7 @@
       "seriesRaw": "111-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1992,
       "floors": 9,
       "match": {
@@ -4189,7 +4189,7 @@
       "seriesRaw": "ОКПС-97",
       "family": "97 / 111-97",
       "mapperCanonical": "111-97 (ОКПС-97)",
-      "textureSetId": "late_panel_97_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1992,
       "floors": 12,
       "match": {
@@ -4201,7 +4201,7 @@
       "seriesRaw": "111-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1988,
       "floors": 9,
       "match": {
@@ -4213,7 +4213,7 @@
       "seriesRaw": "111-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1989,
       "floors": 10,
       "match": {
@@ -4249,7 +4249,7 @@
       "seriesRaw": "ОКПС-97",
       "family": "97 / 111-97",
       "mapperCanonical": "111-97 (ОКПС-97)",
-      "textureSetId": "late_panel_97_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1989,
       "floors": 12,
       "match": {
@@ -4261,7 +4261,7 @@
       "seriesRaw": "111-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1990,
       "floors": 10,
       "match": {
@@ -4273,7 +4273,7 @@
       "seriesRaw": "111-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1990,
       "floors": 10,
       "match": {
@@ -4285,7 +4285,7 @@
       "seriesRaw": "111-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1990,
       "floors": 9,
       "match": {
@@ -4333,7 +4333,7 @@
       "seriesRaw": "ОКПС-97",
       "family": "97 / 111-97",
       "mapperCanonical": "111-97 (ОКПС-97)",
-      "textureSetId": "late_panel_97_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1992,
       "floors": 12,
       "match": {
@@ -4393,7 +4393,7 @@
       "seriesRaw": "111-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1993,
       "floors": 10,
       "match": {
@@ -4405,7 +4405,7 @@
       "seriesRaw": "111-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1997,
       "floors": 10,
       "match": {
@@ -4453,7 +4453,7 @@
       "seriesRaw": "97",
       "family": "97 / 111-97",
       "mapperCanonical": "111-97 (ОКПС-97)",
-      "textureSetId": "late_panel_97_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1994,
       "floors": null,
       "match": {
@@ -4465,7 +4465,7 @@
       "seriesRaw": "111-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1989,
       "floors": 9,
       "match": {
@@ -4489,7 +4489,7 @@
       "seriesRaw": "ОКПС-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1992,
       "floors": 10,
       "match": {
@@ -4501,7 +4501,7 @@
       "seriesRaw": "ОКПС-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1993,
       "floors": 10,
       "match": {
@@ -4609,7 +4609,7 @@
       "seriesRaw": "111-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1991,
       "floors": 9,
       "match": {
@@ -4633,7 +4633,7 @@
       "seriesRaw": "111-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1990,
       "floors": 9,
       "match": {
@@ -4645,7 +4645,7 @@
       "seriesRaw": "97 серия",
       "family": "97 / 111-97",
       "mapperCanonical": "111-97 (ОКПС-97)",
-      "textureSetId": "late_panel_97_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 2003,
       "floors": null,
       "match": {
@@ -4657,7 +4657,7 @@
       "seriesRaw": "Серия-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 2004,
       "floors": 10,
       "match": {
@@ -4681,7 +4681,7 @@
       "seriesRaw": "1-464-Д-80",
       "family": "1-464Д",
       "mapperCanonical": "1-464Д",
-      "textureSetId": "brezh_panel_464d",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1984,
       "floors": 9,
       "match": {
@@ -4693,7 +4693,7 @@
       "seriesRaw": "1-464-Д-80",
       "family": "1-464Д",
       "mapperCanonical": "1-464Д",
-      "textureSetId": "brezh_panel_464d",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1984,
       "floors": 9,
       "match": {
@@ -4705,7 +4705,7 @@
       "seriesRaw": "97",
       "family": "97 / 111-97",
       "mapperCanonical": "111-97 (ОКПС-97)",
-      "textureSetId": "late_panel_97_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1987,
       "floors": 9,
       "match": {
@@ -4729,7 +4729,7 @@
       "seriesRaw": "097",
       "family": "97 / 111-97",
       "mapperCanonical": "111-97 (ОКПС-97)",
-      "textureSetId": "late_panel_97_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1993,
       "floors": 12,
       "match": {
@@ -4789,7 +4789,7 @@
       "seriesRaw": "ОКПС-97",
       "family": "97 / 111-97",
       "mapperCanonical": "111-97 (ОКПС-97)",
-      "textureSetId": "late_panel_97_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1990,
       "floors": 12,
       "match": {
@@ -4801,7 +4801,7 @@
       "seriesRaw": "111-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1987,
       "floors": 9,
       "match": {
@@ -4813,7 +4813,7 @@
       "seriesRaw": "111-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1987,
       "floors": 9,
       "match": {
@@ -4825,7 +4825,7 @@
       "seriesRaw": "97",
       "family": "97 / 111-97",
       "mapperCanonical": "111-97 (ОКПС-97)",
-      "textureSetId": "late_panel_97_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1987,
       "floors": 9,
       "match": {
@@ -4837,7 +4837,7 @@
       "seriesRaw": "97",
       "family": "97 / 111-97",
       "mapperCanonical": "111-97 (ОКПС-97)",
-      "textureSetId": "late_panel_97_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1987,
       "floors": 9,
       "match": {
@@ -4861,7 +4861,7 @@
       "seriesRaw": "панельный 97 серии",
       "family": "97 / 111-97",
       "mapperCanonical": "111-97 (ОКПС-97)",
-      "textureSetId": "late_panel_97_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1997,
       "floors": 10,
       "match": {
@@ -5209,7 +5209,7 @@
       "seriesRaw": "90-0300.11390",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": null,
       "floors": null,
       "match": {
@@ -5233,7 +5233,7 @@
       "seriesRaw": "90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1994,
       "floors": 9,
       "match": {
@@ -5797,7 +5797,7 @@
       "seriesRaw": "90-05/1",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1989,
       "floors": 9,
       "match": {
@@ -5809,7 +5809,7 @@
       "seriesRaw": "90-05/1",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1989,
       "floors": 9,
       "match": {
@@ -5917,7 +5917,7 @@
       "seriesRaw": "90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": null,
       "floors": null,
       "match": {
@@ -5977,7 +5977,7 @@
       "seriesRaw": "I-464 Д",
       "family": "1-464Д",
       "mapperCanonical": "1-464Д",
-      "textureSetId": "brezh_panel_464d",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1989,
       "floors": 16,
       "match": {
@@ -5989,7 +5989,7 @@
       "seriesRaw": "111-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1986,
       "floors": 9,
       "match": {
@@ -6013,7 +6013,7 @@
       "seriesRaw": "111-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1977,
       "floors": 9,
       "match": {
@@ -6037,7 +6037,7 @@
       "seriesRaw": "ОКПС-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1976,
       "floors": 9,
       "match": {
@@ -6049,7 +6049,7 @@
       "seriesRaw": "111-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1976,
       "floors": 9,
       "match": {
@@ -6085,7 +6085,7 @@
       "seriesRaw": "1-464Д",
       "family": "1-464Д",
       "mapperCanonical": "1-464Д",
-      "textureSetId": "brezh_panel_464d",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1977,
       "floors": 9,
       "match": {
@@ -6121,7 +6121,7 @@
       "seriesRaw": "1-464Д",
       "family": "1-464Д",
       "mapperCanonical": "1-464Д",
-      "textureSetId": "brezh_panel_464d",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1974,
       "floors": 9,
       "match": {
@@ -6145,7 +6145,7 @@
       "seriesRaw": "111-90-4н",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1973,
       "floors": 9,
       "match": {
@@ -6193,7 +6193,7 @@
       "seriesRaw": "1-464Д",
       "family": "1-464Д",
       "mapperCanonical": "1-464Д",
-      "textureSetId": "brezh_panel_464d",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1976,
       "floors": 9,
       "match": {
@@ -6205,7 +6205,7 @@
       "seriesRaw": "ОКПС-97",
       "family": "97 / 111-97",
       "mapperCanonical": "111-97 (ОКПС-97)",
-      "textureSetId": "late_panel_97_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1991,
       "floors": 12,
       "match": {
@@ -6217,7 +6217,7 @@
       "seriesRaw": "90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1995,
       "floors": 9,
       "match": {
@@ -6229,7 +6229,7 @@
       "seriesRaw": "ОКПС-97",
       "family": "97 / 111-97",
       "mapperCanonical": "111-97 (ОКПС-97)",
-      "textureSetId": "late_panel_97_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1995,
       "floors": 12,
       "match": {
@@ -6241,7 +6241,7 @@
       "seriesRaw": "ОКПС-97",
       "family": "97 / 111-97",
       "mapperCanonical": "111-97 (ОКПС-97)",
-      "textureSetId": "late_panel_97_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1995,
       "floors": 12,
       "match": {
@@ -6253,7 +6253,7 @@
       "seriesRaw": "ОКПС-97",
       "family": "97 / 111-97",
       "mapperCanonical": "111-97 (ОКПС-97)",
-      "textureSetId": "late_panel_97_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1994,
       "floors": 12,
       "match": {
@@ -6265,7 +6265,7 @@
       "seriesRaw": "111-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1994,
       "floors": 9,
       "match": {
@@ -6277,7 +6277,7 @@
       "seriesRaw": "111-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1994,
       "floors": 9,
       "match": {
@@ -6289,7 +6289,7 @@
       "seriesRaw": "111-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1994,
       "floors": 9,
       "match": {
@@ -6301,7 +6301,7 @@
       "seriesRaw": "97",
       "family": "97 / 111-97",
       "mapperCanonical": "111-97 (ОКПС-97)",
-      "textureSetId": "late_panel_97_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1995,
       "floors": 12,
       "match": {
@@ -6325,7 +6325,7 @@
       "seriesRaw": "I-464 Д",
       "family": "1-464Д",
       "mapperCanonical": "1-464Д",
-      "textureSetId": "brezh_panel_464d",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1978,
       "floors": 12,
       "match": {
@@ -6349,7 +6349,7 @@
       "seriesRaw": "I-464 Д",
       "family": "1-464Д",
       "mapperCanonical": "1-464Д",
-      "textureSetId": "brezh_panel_464d",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1979,
       "floors": 12,
       "match": {
@@ -6373,7 +6373,7 @@
       "seriesRaw": "111-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1984,
       "floors": 9,
       "match": {
@@ -6385,7 +6385,7 @@
       "seriesRaw": "111-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1984,
       "floors": 9,
       "match": {
@@ -6397,7 +6397,7 @@
       "seriesRaw": "111-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1985,
       "floors": 9,
       "match": {
@@ -6409,7 +6409,7 @@
       "seriesRaw": "111-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1984,
       "floors": 9,
       "match": {
@@ -6421,7 +6421,7 @@
       "seriesRaw": "111-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1984,
       "floors": 9,
       "match": {
@@ -6445,7 +6445,7 @@
       "seriesRaw": "111-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1986,
       "floors": 9,
       "match": {
@@ -6457,7 +6457,7 @@
       "seriesRaw": "111-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1986,
       "floors": 9,
       "match": {
@@ -6493,7 +6493,7 @@
       "seriesRaw": "1-464-Д-354",
       "family": "1-464Д",
       "mapperCanonical": "1-464Д",
-      "textureSetId": "brezh_panel_464d",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1985,
       "floors": 14,
       "match": {
@@ -6505,7 +6505,7 @@
       "seriesRaw": "111-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1986,
       "floors": 9,
       "match": {
@@ -6529,7 +6529,7 @@
       "seriesRaw": "111-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1985,
       "floors": 9,
       "match": {
@@ -6553,7 +6553,7 @@
       "seriesRaw": "111-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1984,
       "floors": 9,
       "match": {
@@ -6565,7 +6565,7 @@
       "seriesRaw": "111-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1984,
       "floors": 9,
       "match": {
@@ -6589,7 +6589,7 @@
       "seriesRaw": "111-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1984,
       "floors": 9,
       "match": {
@@ -6601,7 +6601,7 @@
       "seriesRaw": "111-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1984,
       "floors": 9,
       "match": {
@@ -6613,7 +6613,7 @@
       "seriesRaw": "111-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1984,
       "floors": 9,
       "match": {
@@ -6637,7 +6637,7 @@
       "seriesRaw": "111-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1984,
       "floors": 9,
       "match": {
@@ -6649,7 +6649,7 @@
       "seriesRaw": "111-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1984,
       "floors": 9,
       "match": {
@@ -6961,7 +6961,7 @@
       "seriesRaw": "1-464-Д-84",
       "family": "1-464Д",
       "mapperCanonical": "1-464Д",
-      "textureSetId": "brezh_panel_464d",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1983,
       "floors": 9,
       "match": {
@@ -7321,7 +7321,7 @@
       "seriesRaw": "97",
       "family": "97 / 111-97",
       "mapperCanonical": "111-97 (ОКПС-97)",
-      "textureSetId": "late_panel_97_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 2017,
       "floors": 16,
       "match": {
@@ -7513,7 +7513,7 @@
       "seriesRaw": "Серия 111-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 2005,
       "floors": 10,
       "match": {
@@ -7537,7 +7537,7 @@
       "seriesRaw": "Серия-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 2004,
       "floors": 10,
       "match": {
@@ -7645,7 +7645,7 @@
       "seriesRaw": "1-464Д-Э54",
       "family": "1-464Д",
       "mapperCanonical": "1-464Д",
-      "textureSetId": "brezh_panel_464d",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1975,
       "floors": 12,
       "match": {
@@ -7681,7 +7681,7 @@
       "seriesRaw": "1-464Д-Э54",
       "family": "1-464Д",
       "mapperCanonical": "1-464Д",
-      "textureSetId": "brezh_panel_464d",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1987,
       "floors": 14,
       "match": {
@@ -7693,7 +7693,7 @@
       "seriesRaw": "1-464Д85",
       "family": "1-464Д",
       "mapperCanonical": "1-464Д",
-      "textureSetId": "brezh_panel_464d",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1971,
       "floors": 9,
       "match": {
@@ -7729,7 +7729,7 @@
       "seriesRaw": "464-Д",
       "family": "1-464Д",
       "mapperCanonical": "1-464Д",
-      "textureSetId": "brezh_panel_464d",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1972,
       "floors": null,
       "match": {
@@ -7813,7 +7813,7 @@
       "seriesRaw": "1-464Д-Э55",
       "family": "1-464Д",
       "mapperCanonical": "1-464Д",
-      "textureSetId": "brezh_panel_464d",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1975,
       "floors": 12,
       "match": {
@@ -7909,7 +7909,7 @@
       "seriesRaw": "111-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1978,
       "floors": 9,
       "match": {
@@ -7933,7 +7933,7 @@
       "seriesRaw": "111-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1977,
       "floors": 9,
       "match": {
@@ -7957,7 +7957,7 @@
       "seriesRaw": "1-464Д",
       "family": "1-464Д",
       "mapperCanonical": "1-464Д",
-      "textureSetId": "brezh_panel_464d",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1979,
       "floors": 9,
       "match": {
@@ -8041,7 +8041,7 @@
       "seriesRaw": "I-464 Д",
       "family": "1-464Д",
       "mapperCanonical": "1-464Д",
-      "textureSetId": "brezh_panel_464d",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1984,
       "floors": 14,
       "match": {
@@ -8089,7 +8089,7 @@
       "seriesRaw": "090",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1982,
       "floors": 9,
       "match": {
@@ -8281,7 +8281,7 @@
       "seriesRaw": "111-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1994,
       "floors": null,
       "match": {
@@ -8293,7 +8293,7 @@
       "seriesRaw": "90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1993,
       "floors": 10,
       "match": {
@@ -8317,7 +8317,7 @@
       "seriesRaw": "1-464 Д",
       "family": "1-464Д",
       "mapperCanonical": "1-464Д",
-      "textureSetId": "brezh_panel_464d",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1988,
       "floors": 9,
       "match": {
@@ -8413,7 +8413,7 @@
       "seriesRaw": "1-464Д-Э54",
       "family": "1-464Д",
       "mapperCanonical": "1-464Д",
-      "textureSetId": "brezh_panel_464d",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1987,
       "floors": 14,
       "match": {
@@ -8425,7 +8425,7 @@
       "seriesRaw": "1-464Д",
       "family": "1-464Д",
       "mapperCanonical": "1-464Д",
-      "textureSetId": "brezh_panel_464d",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1971,
       "floors": 9,
       "match": {
@@ -8533,7 +8533,7 @@
       "seriesRaw": "90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1987,
       "floors": 9,
       "match": {
@@ -8545,7 +8545,7 @@
       "seriesRaw": "97",
       "family": "97 / 111-97",
       "mapperCanonical": "111-97 (ОКПС-97)",
-      "textureSetId": "late_panel_97_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1988,
       "floors": 12,
       "match": {
@@ -8557,7 +8557,7 @@
       "seriesRaw": "90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1988,
       "floors": 9,
       "match": {
@@ -8569,7 +8569,7 @@
       "seriesRaw": "90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1988,
       "floors": 9,
       "match": {
@@ -8581,7 +8581,7 @@
       "seriesRaw": "90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1987,
       "floors": 10,
       "match": {
@@ -8593,7 +8593,7 @@
       "seriesRaw": "90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1987,
       "floors": 9,
       "match": {
@@ -8605,7 +8605,7 @@
       "seriesRaw": "97",
       "family": "97 / 111-97",
       "mapperCanonical": "111-97 (ОКПС-97)",
-      "textureSetId": "late_panel_97_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1988,
       "floors": 12,
       "match": {
@@ -8617,7 +8617,7 @@
       "seriesRaw": "90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1987,
       "floors": 9,
       "match": {
@@ -8629,7 +8629,7 @@
       "seriesRaw": "90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1986,
       "floors": 9,
       "match": {
@@ -8641,7 +8641,7 @@
       "seriesRaw": "90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1986,
       "floors": 9,
       "match": {
@@ -8653,7 +8653,7 @@
       "seriesRaw": "90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1985,
       "floors": 9,
       "match": {
@@ -8665,7 +8665,7 @@
       "seriesRaw": "90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1986,
       "floors": 9,
       "match": {
@@ -8677,7 +8677,7 @@
       "seriesRaw": "97",
       "family": "97 / 111-97",
       "mapperCanonical": "111-97 (ОКПС-97)",
-      "textureSetId": "late_panel_97_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1988,
       "floors": 12,
       "match": {
@@ -8701,7 +8701,7 @@
       "seriesRaw": "90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1986,
       "floors": 9,
       "match": {
@@ -8713,7 +8713,7 @@
       "seriesRaw": "90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1985,
       "floors": 9,
       "match": {
@@ -8737,7 +8737,7 @@
       "seriesRaw": "90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1985,
       "floors": 9,
       "match": {
@@ -8749,7 +8749,7 @@
       "seriesRaw": "90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1987,
       "floors": 9,
       "match": {
@@ -8761,7 +8761,7 @@
       "seriesRaw": "Серия 111-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 2003,
       "floors": 9,
       "match": {
@@ -8773,7 +8773,7 @@
       "seriesRaw": "90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1986,
       "floors": 9,
       "match": {
@@ -8785,7 +8785,7 @@
       "seriesRaw": "90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1994,
       "floors": 10,
       "match": {
@@ -8797,7 +8797,7 @@
       "seriesRaw": "97",
       "family": "97 / 111-97",
       "mapperCanonical": "111-97 (ОКПС-97)",
-      "textureSetId": "late_panel_97_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1988,
       "floors": 12,
       "match": {
@@ -8809,7 +8809,7 @@
       "seriesRaw": "90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1985,
       "floors": 9,
       "match": {
@@ -8821,7 +8821,7 @@
       "seriesRaw": "90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1985,
       "floors": 9,
       "match": {
@@ -8833,7 +8833,7 @@
       "seriesRaw": "90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1986,
       "floors": null,
       "match": {
@@ -8845,7 +8845,7 @@
       "seriesRaw": "1-464д",
       "family": "1-464Д",
       "mapperCanonical": "1-464Д",
-      "textureSetId": "brezh_panel_464d",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1987,
       "floors": 9,
       "match": {
@@ -8857,7 +8857,7 @@
       "seriesRaw": "90-3",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1988,
       "floors": 9,
       "match": {
@@ -8869,7 +8869,7 @@
       "seriesRaw": "97",
       "family": "97 / 111-97",
       "mapperCanonical": "111-97 (ОКПС-97)",
-      "textureSetId": "late_panel_97_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 2004,
       "floors": null,
       "match": {
@@ -8881,7 +8881,7 @@
       "seriesRaw": "97",
       "family": "97 / 111-97",
       "mapperCanonical": "111-97 (ОКПС-97)",
-      "textureSetId": "late_panel_97_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1996,
       "floors": 12,
       "match": {
@@ -8893,7 +8893,7 @@
       "seriesRaw": "90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 2004,
       "floors": null,
       "match": {
@@ -8929,7 +8929,7 @@
       "seriesRaw": "90-05",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1985,
       "floors": 9,
       "match": {
@@ -8941,7 +8941,7 @@
       "seriesRaw": "97",
       "family": "97 / 111-97",
       "mapperCanonical": "111-97 (ОКПС-97)",
-      "textureSetId": "late_panel_97_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1989,
       "floors": 12,
       "match": {
@@ -8953,7 +8953,7 @@
       "seriesRaw": "90-05",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1986,
       "floors": 9,
       "match": {
@@ -8977,7 +8977,7 @@
       "seriesRaw": "97",
       "family": "97 / 111-97",
       "mapperCanonical": "111-97 (ОКПС-97)",
-      "textureSetId": "late_panel_97_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": null,
       "floors": null,
       "match": {
@@ -8989,7 +8989,7 @@
       "seriesRaw": "97",
       "family": "97 / 111-97",
       "mapperCanonical": "111-97 (ОКПС-97)",
-      "textureSetId": "late_panel_97_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 2005,
       "floors": 10,
       "match": {
@@ -9097,7 +9097,7 @@
       "seriesRaw": "97",
       "family": "97 / 111-97",
       "mapperCanonical": "111-97 (ОКПС-97)",
-      "textureSetId": "late_panel_97_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 2008,
       "floors": 7,
       "match": {
@@ -9109,7 +9109,7 @@
       "seriesRaw": "97",
       "family": "97 / 111-97",
       "mapperCanonical": "111-97 (ОКПС-97)",
-      "textureSetId": "late_panel_97_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 2007,
       "floors": 10,
       "match": {
@@ -9121,7 +9121,7 @@
       "seriesRaw": "97",
       "family": "97 / 111-97",
       "mapperCanonical": "111-97 (ОКПС-97)",
-      "textureSetId": "late_panel_97_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 2021,
       "floors": null,
       "match": {
@@ -9169,7 +9169,7 @@
       "seriesRaw": "111-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1989,
       "floors": 10,
       "match": {
@@ -9181,7 +9181,7 @@
       "seriesRaw": "90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1988,
       "floors": 9,
       "match": {
@@ -9193,7 +9193,7 @@
       "seriesRaw": "111-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1989,
       "floors": 10,
       "match": {
@@ -9229,7 +9229,7 @@
       "seriesRaw": "90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 2007,
       "floors": 10,
       "match": {
@@ -9469,7 +9469,7 @@
       "seriesRaw": "1-464Д-Э54",
       "family": "1-464Д",
       "mapperCanonical": "1-464Д",
-      "textureSetId": "brezh_panel_464d",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1980,
       "floors": 14,
       "match": {
@@ -9481,7 +9481,7 @@
       "seriesRaw": "Серия 90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 2006,
       "floors": 10,
       "match": {
@@ -9493,7 +9493,7 @@
       "seriesRaw": "111-90",
       "family": "111-90 (ОКПС-90 / Омск-90)",
       "mapperCanonical": "111-90 (ОКПС-90)",
-      "textureSetId": "late_panel_90_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 1984,
       "floors": 9,
       "match": {
@@ -9553,7 +9553,7 @@
       "seriesRaw": "серия 97",
       "family": "97 / 111-97",
       "mapperCanonical": "111-97 (ОКПС-97)",
-      "textureSetId": "late_panel_97_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 2007,
       "floors": 10,
       "match": {
@@ -9589,7 +9589,7 @@
       "seriesRaw": "97",
       "family": "97 / 111-97",
       "mapperCanonical": "111-97 (ОКПС-97)",
-      "textureSetId": "late_panel_97_omsk",
+      "textureSetId": "fallback_panel_brezh",
       "year": 2006,
       "floors": 10,
       "match": {

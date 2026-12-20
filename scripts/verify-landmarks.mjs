@@ -44,12 +44,12 @@ console.log('детализация:', city.landmarkMeshes.map((m) => `${m.metad
 
 // 3.1: нет дублей в тайлах, баланс записей
 const landmarkIds = new Set(Object.keys(LANDMARK_MODELS));
-const inWallTiles = city.tileMeshes
+const inWallTiles = new Set(city.tileMeshes
   .filter((m) => m.metadata.part === 'wall')
-  .reduce((s, m) => s + m.metadata.records.length, 0);
-const inRoofTiles = city.tileMeshes
+  .flatMap((m) => m.metadata.records.map((r) => r.id))).size;
+const inRoofTiles = new Set(city.tileMeshes
   .filter((m) => m.metadata.part === 'roof')
-  .reduce((s, m) => s + m.metadata.records.length, 0);
+  .flatMap((m) => m.metadata.records.map((r) => r.id))).size;
 assert.equal(inWallTiles + city.landmarkMeshes.length, records.length, 'стены в тайлах + лендмарки = всего записей');
 assert.equal(inRoofTiles, inWallTiles, 'крыши в тайлах = стены в тайлах');
 for (const m of city.tileMeshes) {

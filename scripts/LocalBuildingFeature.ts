@@ -40,6 +40,9 @@ export interface LocalBuildingFeature {
   seriesFamily?: string | null;
   /** Признак fallback-серии */
   seriesFallback?: boolean;
+  /** Нижние этажи другим материалом (напр. красный кирпич в высотках Красный Путь 101–105) */
+  lowerTextureSetId?: string;
+  lowerFloors?: number;
   /** Контекст кровли для деталей (из записи здания) */
   recognizedRoofMaterial?: string | null;
   buildingType?: string;
@@ -80,6 +83,10 @@ export interface PreparedSeriesFeature {
   tileHeightMeters: number;
   /** Физический размер тайла базовой текстуры (м) для UV в метрах; null — UV по байкам/этажам. */
   uvTileSize?: { width: number; height: number } | null;
+  lowerTextureSetId?: string;
+  lowerFloors?: number;
+  splitY?: number;
+  lowerUvTileSize?: { width: number; height: number } | null;
   windowedWalls: boolean;
 }
 
@@ -194,6 +201,20 @@ export function prepareSeriesFeature(
     ? residentialHeight / floors
     : metrics.tileHeightMeters;
 
+  let lowerTextureSetId: string | undefined;
+  let lowerFloors = 0;
+  let splitY: number | undefined;
+  let lowerUvTileSize: { width: number; height: number } | null | undefined;
+  if (feature.lowerTextureSetId && pool.hasTextureSet(feature.lowerTextureSetId)) {
+    const lf = Math.max(1, Math.floor(Number(feature.lowerFloors) || 0));
+    if (lf > 0 && lf < floors) {
+      lowerTextureSetId = feature.lowerTextureSetId;
+      lowerFloors = lf;
+      splitY = baseElevation + lf * floorHeight;
+      lowerUvTileSize = pool.getUvTileSize(lowerTextureSetId);
+    }
+  }
+
   return {
     feature,
     textureSetId,
@@ -211,15 +232,19 @@ export function prepareSeriesFeature(
     tileWidthMeters: metrics.tileWidthMeters,
     tileHeightMeters: metrics.tileHeightMeters,
     uvTileSize: pool.getUvTileSize(textureSetId),
+    lowerTextureSetId,
+    lowerFloors,
+    splitY,
+    lowerUvTileSize,
     windowedWalls: Boolean(options.windowedWalls),
   };
 }
 
 /** Legacy-стена: цельные квады по рёбрам (текстурные окна, режим off). */
-function buildLegacyWallData(prep: PreparedSeriesFeature) {
+function buildLegacyWallData(prep: PreparedSeriesFeature, yLow?: number, yHigh?: number) {
   const { feature, layout, height, baseElevation, foundation, floorHeight, tileWidthMeters } = prep;
-  const bottomY = baseElevation - foundation;
-  const topY = baseElevation + height;
+  const bottomY = yLow !== undefined ? yLow : baseElevation - foundation;
+  const topY = yHigh !== undefined ? yHigh : baseElevation + height;
   const data = { positions: [] as number[], normals: [] as number[], uvs: [] as number[], indices: [] as number[] };
 
   const addQuad = (ax: number, az: number, bx: number, bz: number, nx: number, nz: number, u0: number, u1: number) => {
@@ -263,12 +288,26 @@ function buildLegacyWallData(prep: PreparedSeriesFeature) {
  * full/silhouette — сетка участков вокруг проёмов (окна/двери), U по байкам;
  * off (windowedWalls) — цельные квады с legacy-текстурой.
  */
-export function buildFeatureWallData(prep: PreparedSeriesFeature) {
-  if (prep.windowedWalls) return buildLegacyWallData(prep);
-  const { height, baseElevation, foundation, floorHeight, template, tileWidthMeters, uvTileSize } = prep;
+/**
+ * Геометрия полосы стены [yLow; yHigh]: foundation + проёмы + earcut.
+ * Позволяет разрезать фасад по границе этажей для разных материалов
+ * (например, красный кирпич 2 нижних этажа + белый/жёлтый выше).
+ */
+export function buildFeatureWallBandData(
+  prep: PreparedSeriesFeature,
+  yLow: number,
+  yHigh: number,
+  uvOverride?: { width: number; height: number } | null,
+) {
+  if (prep.windowedWalls) return buildLegacyWallData(prep, yLow, yHigh);
+  const { height, baseElevation, foundation, floorHeight, template, tileWidthMeters } = prep;
+  const uvTileSize = uvOverride !== undefined ? uvOverride : prep.uvTileSize;
   const bottomY = baseElevation - foundation;
   const topY = baseElevation + height;
+  const low = Math.max(yLow, bottomY);
+  const high = Math.min(yHigh, topY);
   const data = { positions: [] as number[], normals: [] as number[], uvs: [] as number[], indices: [] as number[] };
+  if (high - low < 1e-4) return data;
   const plan = buildFacadePlan(prep);
   const fallbackBay = Number(template?.bayWidthMeters) > 0
     ? Number(template.bayWidthMeters) : tileWidthMeters || 3.0;
@@ -299,22 +338,29 @@ export function buildFeatureWallData(prep: PreparedSeriesFeature) {
   for (const edgePlan of plan.edges) {
     const edge = edgePlan.edge;
     if (!edgePlan.bays || edgePlan.bays <= 0) {
-      if (foundation > 0) addWallQuad(edge, 0, edge.length, bottomY, baseElevation, fallbackBay);
-      addWallQuad(edge, 0, edge.length, baseElevation, topY, fallbackBay);
+      addWallQuad(edge, 0, edge.length, low, high, fallbackBay);
       continue;
     }
     const uScale = edgePlan.bayWidth;
-    if (foundation > 0) addWallQuad(edge, 0, edge.length, bottomY, baseElevation, uScale);
+    if (foundation > 0 && low < baseElevation - 1e-4) {
+      addWallQuad(edge, 0, edge.length, low, Math.min(baseElevation, high), uScale);
+    }
+    const wallLow = Math.max(low, baseElevation);
+    if (high - wallLow < 1e-4) continue;
 
     // Фасад — один прямоугольник с дырками-проёмами, триангуляция earcut:
     // вершины только в углах проёмов, а не 4 квада на каждый проём (меньше память).
-    const flat: number[] = [0, baseElevation, edge.length, baseElevation, edge.length, topY, 0, topY];
+    const flat: number[] = [0, wallLow, edge.length, wallLow, edge.length, high, 0, high];
     const holeIndices: number[] = [];
     for (const mod of edgePlan.modules) {
       const { type, openingT0, openingT1, y0, y1 } = mod;
       if (type === 'blank' || openingT1 - openingT0 < 0.05 || y1 - y0 < 0.1) continue;
+      if (y1 <= wallLow + 1e-3 || y0 >= high - 1e-3) continue;
+      const hy0 = Math.max(y0, wallLow);
+      const hy1 = Math.min(y1, high);
+      if (hy1 - hy0 < 0.1) continue;
       holeIndices.push(flat.length / 2);
-      flat.push(openingT0, y0, openingT0, y1, openingT1, y1, openingT1, y0);
+      flat.push(openingT0, hy0, openingT0, hy1, openingT1, hy1, openingT1, hy0);
     }
     const tris = earcut(flat, holeIndices, 2);
     const base = data.positions.length / 3;
@@ -343,6 +389,15 @@ export function buildFeatureWallData(prep: PreparedSeriesFeature) {
     }
   }
   return data;
+}
+
+export function buildFeatureWallData(prep: PreparedSeriesFeature) {
+  return buildFeatureWallBandData(
+    prep,
+    prep.baseElevation - prep.foundation,
+    prep.baseElevation + prep.height,
+    prep.uvTileSize
+  );
 }
 
 function createMeshFromData(name: string, scene: Scene, data: any, material: any): Mesh {
@@ -381,18 +436,43 @@ export function buildOmskSeriesBatches(
     });
     if (!prep) continue;
 
-    const data = buildFeatureWallData(prep);
-    const material = pool.getOrCreateMaterial(prep.textureSetId);
-    const mesh = createMeshFromData(`series_${feature.id}`, scene, data, material);
-
     const groupKey = options.groupKey ? String(options.groupKey(feature)) : '';
-    const key = `${groupKey}|${prep.textureSetId}`;
-    let group = groups.get(key);
-    if (!group) {
-      group = { groupKey, textureSetId: prep.textureSetId, entries: [] };
-      groups.set(key, group);
+    const bands: Array<{ textureSetId: string; data: any }> = [];
+    if (prep.lowerTextureSetId && prep.splitY !== undefined) {
+      bands.push({
+        textureSetId: prep.lowerTextureSetId,
+        data: buildFeatureWallBandData(
+          prep,
+          prep.baseElevation - prep.foundation,
+          prep.splitY,
+          prep.lowerUvTileSize
+        ),
+      });
+      bands.push({
+        textureSetId: prep.textureSetId,
+        data: buildFeatureWallBandData(
+          prep,
+          prep.splitY,
+          prep.baseElevation + prep.height,
+          prep.uvTileSize
+        ),
+      });
+    } else {
+      bands.push({ textureSetId: prep.textureSetId, data: buildFeatureWallData(prep) });
     }
-    group.entries.push({ mesh, featureId: feature.id, triangles: mesh.getTotalIndices() / 3 });
+
+    for (const band of bands) {
+      if (!band.data.positions.length) continue;
+      const material = pool.getOrCreateMaterial(band.textureSetId);
+      const mesh = createMeshFromData(`series_${feature.id}`, scene, band.data, material);
+      const key = `${groupKey}|${band.textureSetId}`;
+      let group = groups.get(key);
+      if (!group) {
+        group = { groupKey, textureSetId: band.textureSetId, entries: [] };
+        groups.set(key, group);
+      }
+      group.entries.push({ mesh, featureId: feature.id, triangles: mesh.getTotalIndices() / 3 });
+    }
   }
 
   const results: SeriesBatchResult[] = [];

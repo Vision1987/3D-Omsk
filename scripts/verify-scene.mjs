@@ -36,8 +36,10 @@ assert.ok(city.tileMeshes.length < 1000, 'draw calls ограничены тай
 // 2.2: все здания присутствуют в тайлах (лендмарки — отдельными моделями)
 const wallTiles = city.tileMeshes.filter((m) => m.metadata.part === 'wall');
 const roofTiles = city.tileMeshes.filter((m) => m.metadata.part === 'roof');
-const inWallTiles = wallTiles.reduce((s, m) => s + m.metadata.records.length, 0);
-const inRoofTiles = roofTiles.reduce((s, m) => s + m.metadata.records.length, 0);
+const wallTileIds = new Set(wallTiles.flatMap((m) => m.metadata.records.map((r) => r.id)));
+const roofTileIds = new Set(roofTiles.flatMap((m) => m.metadata.records.map((r) => r.id)));
+const inWallTiles = wallTileIds.size;
+const inRoofTiles = roofTileIds.size;
 assert.equal(inWallTiles + city.landmarkMeshes.length, records.length, 'все здания распределены: стены в тайлах + лендмарки');
 assert.equal(inRoofTiles, inWallTiles, 'у каждого здания в тайле есть и крыша');
 

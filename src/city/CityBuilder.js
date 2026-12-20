@@ -278,6 +278,8 @@ export class CityBuilder {
           foundation,
           seriesTextureSet,
           templateKey: resolvedSeries?.templateKey || undefined,
+          lowerTextureSetId: resolvedSeries?.lowerTextureSetId || undefined,
+          lowerFloors: resolvedSeries?.lowerFloors || undefined,
           recognizedRoofMaterial: record.recognizedRoofMaterial || null,
           buildingType: record.type,
           area: Number(record.area) || 0,
@@ -487,7 +489,34 @@ export class CityBuilder {
       return this.landmarkMeshes.find((m) => m.metadata.record.id === record.id) || null;
     }
     const buckets = this.tileMeshes.filter((m) => m.metadata.records.includes(record));
-    for (const bucket of buckets) this.rebuildTileWithout(bucket, [record.id]);
+    // Серийные стены одного тайла могут быть разбиты на несколько мешей по материалам
+    // (напр. нижние этажи красным кирпичом); пересобираем их вместе один раз на тайл.
+    const seriesWallBuckets = buckets.filter((m) => m.metadata.part === 'wall' && m.metadata.series);
+    if (seriesWallBuckets.length) {
+      const tileKeys = [...new Set(seriesWallBuckets.map((m) => m.metadata.tileKey))];
+      for (const tileKey of tileKeys) {
+        const sameTile = this.tileMeshes.filter((m) => m.metadata.part === 'wall'
+          && m.metadata.series && m.metadata.tileKey === tileKey);
+        const remaining = new Map();
+        for (const mesh of sameTile) {
+          for (const rec of mesh.metadata.records || []) {
+            if (rec && rec.id !== record.id) remaining.set(rec.id, rec);
+          }
+        }
+        for (const mesh of sameTile) {
+          const idx = this.tileMeshes.indexOf(mesh);
+          if (idx >= 0) this.tileMeshes.splice(idx, 1);
+          mesh.dispose();
+        }
+        if (remaining.size > 0) this._createSeriesWallBuckets([...remaining.values()], tileKey);
+      }
+    }
+    for (const bucket of buckets) {
+      if (!bucket.metadata) continue;
+      if (bucket.metadata.part === 'wall' && bucket.metadata.series) continue;
+      if (!this.tileMeshes.includes(bucket)) continue;
+      this.rebuildTileWithout(bucket, [record.id]);
+    }
     const mesh = this.factory.createEditableMesh(record);
     mesh.parent = this.layers.buildings;
     for (const detailMesh of mesh.metadata?.detailMeshes || []) {

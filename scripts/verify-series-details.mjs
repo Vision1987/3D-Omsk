@@ -202,7 +202,7 @@ console.log('sidecar/матчер/резолвер: OK');
 
 // --- 2. Шаблоны и байковая раскладка ---
 const keys = allTemplateKeys();
-assert.equal(keys.length, 13, '7 точных/специальных шаблонов + 6 fallback-архетипов (включая высотные)');
+assert.equal(keys.length, 14, '8 точных/специальных шаблонов + 6 fallback-архетипов (включая высотные)');
 for (const key of keys) {
   const t = getTemplateByKey(key);
   assert.ok(t, `шаблон ${key} существует`);
@@ -950,6 +950,35 @@ const wallIdSet = new Set(wallsFull.flatMap((m) => m.metadata.records.map((r) =>
 const roofIdSet = new Set(roofsFull.flatMap((m) => m.metadata.records.map((r) => r.id)));
 assert.equal(wallIdSet.size, regularFull.length, 'все обычные здания в стеновых батчах');
 assert.equal(roofIdSet.size, regularFull.length, 'все обычные здания в кровельных батчах');
+
+// Группа высоток Красный Путь 101–105: белый/жёлтый кирпич + 2 нижних этажа красным.
+const kp101Ids = new Set([
+  'way/377451734', 'way/377451731', 'way/523223110', 'way/523223104',
+  'way/377451725', 'way/523223112', 'way/523223106',
+  'way/377451726', 'way/377451729', 'way/377451732', 'way/377451728',
+  'way/523223108', 'way/478014882', 'way/159965172',
+]);
+const kpUpper = wallsFull.filter((m) => m.metadata.series === 'kp_white_yellow_brick');
+const kpLower = wallsFull.filter((m) => m.metadata.series === 'kp_red_brick');
+const kpUpperIds = new Set(kpUpper.flatMap((m) => m.metadata.records.map((r) => r.id)));
+const kpLowerIds = new Set(kpLower.flatMap((m) => m.metadata.records.map((r) => r.id)));
+assert.equal(kpUpperIds.size, 14, '14 высоток Красный Путь 101–105 (включая 105В): белый/жёлтый кирпич');
+assert.equal(kpLowerIds.size, 14, '14 высоток Красный Путь 101–105 (включая 105В): красный кирпич нижних 2 этажей');
+assert.ok([...kpUpperIds].every((id) => kp101Ids.has(id)) && [...kpLowerIds].every((id) => kp101Ids.has(id)),
+  'текстуры группы назначены только 14 домам участка');
+const kpLowerTris = kpLower.reduce((s, m) => s + m.getTotalIndices() / 3, 0);
+const kpUpperTris = kpUpper.reduce((s, m) => s + m.getTotalIndices() / 3, 0);
+assert.ok(kpLowerTris > 0 && kpUpperTris > kpLowerTris * 2, 'нижняя полоса красного кирпича — 2 этажа, верхняя — остальные');
+for (const id of kp101Ids) {
+  const rec = fullRecords.find((r) => r.id === id);
+  const ser = resolveSeriesForRecord(rec);
+  assert.equal(ser?.textureSetId, 'kp_white_yellow_brick', `${id}: верх — белый/жёлтый кирпич`);
+  assert.equal(ser?.lowerTextureSetId, 'kp_red_brick', `${id}: низ — красный кирпич`);
+  assert.equal(ser?.lowerFloors, 2, `${id}: красные 2 нижних этажа`);
+}
+const kpAdjacent = fullRecords.find((r) => r.id === 'way/1227277066'); // Красный Путь, 105А — вне группы
+assert.notEqual(resolveSeriesForRecord(kpAdjacent)?.textureSetId, 'kp_white_yellow_brick',
+  '105А вне группы не перекрашивается');
 assert.ok(detailsFull.length > 0 && detailsFull.length < regularFull.length / 10, 'детали слиты в тайловые батчи');
 let fullDetailTris = 0;
 const detailRecordIds = new Set();
@@ -1028,6 +1057,16 @@ const records111 = regularFull.filter((r) => {
 assert.ok(records111.length > 0, 'в полном городе есть дома 111-90');
 assert.ok(records111.every((r) => r.roofMaterial === 'roof_flat_light'),
   `111-90 в городе получает светлую плоскую кровлю (${records111.length} домов)`);
+assert.ok(records111.every((r) => resolveSeriesForRecord(r)?.textureSetId === 'fallback_panel_brezh'),
+  `все дома 111-90 получают текстуру «Брежневка панель» (${records111.length} домов)`);
+const records97 = regularFull.filter((r) => resolveSeriesForRecord(r)?.family === '97 / 111-97');
+assert.ok(records97.length > 0, 'в полном городе есть дома 111-97');
+assert.ok(records97.every((r) => resolveSeriesForRecord(r)?.textureSetId === 'fallback_panel_brezh'),
+  `все дома 111-97 получают текстуру «Брежневка панель» (${records97.length} домов)`);
+const records464d = regularFull.filter((r) => resolveSeriesForRecord(r)?.family === '1-464Д');
+assert.ok(records464d.length > 0, 'в полном городе есть дома 1-464Д');
+assert.ok(records464d.every((r) => resolveSeriesForRecord(r)?.textureSetId === 'fallback_panel_brezh'),
+  `все дома 1-464Д получают текстуру «Брежневка панель» (${records464d.length} домов)`);
 const shopSignBatches = detailsFull.filter((m) => m.metadata.detailClass === 'shopSign');
 assert.ok(shopSignBatches.length > 0, 'у центральных хрущёвок есть витрины/синие вывески');
 const shopSignIds = new Set(shopSignBatches.flatMap((m) => m.metadata.records.map((r) => r.id)));
